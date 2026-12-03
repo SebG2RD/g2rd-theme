@@ -15,6 +15,7 @@ import {
   PanelBody,
   RangeControl,
   TextControl,
+  SelectControl,
   ToggleControl,
   Button,
   DropdownMenu,
@@ -147,6 +148,7 @@ export default function Edit({ attributes, setAttributes }) {
     margin,
     numberFontSize,
     titleFontSize,
+    titleTag,
   } = attributes;
 
   const iconSize = attributes.iconSize || 48;
@@ -244,7 +246,7 @@ export default function Edit({ attributes, setAttributes }) {
     const number = renderNumber();
     const titleElement = (
       <RichText
-        tagName="h3"
+        tagName={titleTag || "h3"}
         value={title}
         onChange={(value) => setAttributes({ title: value })}
         placeholder={__("Saisir un titre...", "g2rd")}
@@ -534,6 +536,25 @@ export default function Edit({ attributes, setAttributes }) {
 
         {/* Mise en page : disposition, alignement, position du média */}
         <PanelBody title={__("Mise en page", "g2rd")} initialOpen={false}>
+          {/* Balise du libellé : un libellé de chiffre clé n'est pas un titre de
+              section. « Paragraphe » évite de casser la hiérarchie H1 → H2 (SEO, RGAA). */}
+          <SelectControl
+            label={__("Balise du libellé", "g2rd")}
+            value={titleTag || "h3"}
+            options={[
+              { label: __("Paragraphe (recommandé)", "g2rd"), value: "p" },
+              { label: "H2", value: "h2" },
+              { label: "H3", value: "h3" },
+              { label: "H4", value: "h4" },
+              { label: "H5", value: "h5" },
+              { label: "H6", value: "h6" },
+              { label: "div", value: "div" },
+              { label: "span", value: "span" },
+            ]}
+            onChange={(value) => setAttributes({ titleTag: value })}
+            help={__("Un libellé de chiffre clé n'est pas un titre : préférez Paragraphe pour garder une hiérarchie de titres propre.", "g2rd")}
+            __nextHasNoMarginBottom
+          />
           {/* Choix parmi 3 → ToggleGroupControl */}
           <ToggleGroupControl
             label={__("Disposition", "g2rd")}

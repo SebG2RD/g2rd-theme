@@ -33,6 +33,7 @@ export default function save({ attributes }) {
     margin,
     numberFontSize,
     titleFontSize,
+    titleTag,
   } = attributes;
 
   const iconSize = attributes.iconSize || 48;
@@ -158,7 +159,7 @@ export default function save({ attributes }) {
     const number = renderNumber();
     const titleElement = (
       <RichText.Content
-        tagName="h3"
+        tagName={titleTag || "h3"}
         value={title}
         className="counter-title"
         style={{ color: titleColor, fontSize: titleFontSize || undefined }}

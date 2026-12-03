@@ -103,12 +103,20 @@ class CounterAnimation {
 	 * Start the counter animation
 	 */
 	startAnimation() {
-		const startTime = performance.now();
 		const range = this.endValue - this.startValue;
+		// L'origine du temps est le premier horodatage requestAnimationFrame, pas
+		// performance.now() : certains moteurs de rendu (Googlebot, navigateurs sans
+		// tête à temps virtuel) livrent un horodatage antérieur, ce qui rendait la
+		// progression négative et affichait des valeurs comme « -2 386 974 € ».
+		let startTime = null;
 
 		const animate = ( currentTime ) => {
+			if ( startTime === null ) {
+				startTime = currentTime;
+			}
 			const elapsed = currentTime - startTime;
-			const progress = Math.min( elapsed / this.duration, 1 );
+			// Bornage strict 0..1 : jamais de valeur hors de l'intervalle début/fin.
+			const progress = Math.min( Math.max( elapsed / this.duration, 0 ), 1 );
 			const easedProgress = this.easeOutQuart( progress );
 			const currentValue = this.startValue + range * easedProgress;
 
@@ -211,10 +219,18 @@ document.addEventListener( "DOMContentLoaded", function () {
 	window.addEventListener( "resize", handleResize );
 } );
 
-// Éditeur Gutenberg (canvas iframe) : MutationObserver pour les blocs rendus par React
+// Éditeur Gutenberg (canvas iframe) : MutationObserver pour les blocs rendus par React.
+// Les rappels sont regroupés sur une frame : sans cela, chaque mutation du DOM
+// (animations, carte, lazy load) relançait une recherche dans toute la page.
 if ( typeof MutationObserver !== "undefined" ) {
+	let _counterScheduled = false;
 	var _counterObserver = new MutationObserver( function () {
-		initAllCounters();
+		if ( _counterScheduled ) return;
+		_counterScheduled = true;
+		requestAnimationFrame( function () {
+			_counterScheduled = false;
+			initAllCounters();
+		} );
 	} );
 
 	if ( document.body ) {
