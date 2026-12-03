@@ -85,17 +85,97 @@ class ThemeSetup {
             return;
         }
 
-        $uri = \get_template_directory_uri();
-
-        // Précharger les polices principales du thème
-        echo '<link rel="preload" href="' . \esc_url($uri) . '/assets/fonts/Inter_28pt-Regular.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high">' . "\n";
-        echo '<link rel="preload" href="' . \esc_url($uri) . '/assets/fonts/PlusJakartaSans-Regular.woff2" as="font" type="font/woff2" crossorigin>' . "\n";
+        // Précharger uniquement les polices réellement utilisées par le style actif
+        // (corps de texte puis titres). Avant, Inter et Plus Jakarta Sans étaient
+        // préchargées sur tous les sites, même quand la variation active (ex. Bela
+        // Vista en Poppins) ne les utilise pas : deux téléchargements inutiles.
+        $first = true;
+        foreach ($this->getPreloadFontUrls() as $font_url) {
+            echo '<link rel="preload" href="' . \esc_url($font_url) . '" as="font" type="font/woff2" crossorigin' . ($first ? ' fetchpriority="high"' : '') . '>' . "\n";
+            $first = false;
+        }
 
         // Préconnexion au CDN Typed.js uniquement si le bloc est présent sur la page
         if (\has_block('g2rd/typed')) {
             echo '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>' . "\n";
             echo '<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">' . "\n";
         }
+    }
+
+    /**
+     * URL des fichiers WOFF2 à précharger, déduites des styles globaux actifs.
+     *
+     * Lit la police du corps de texte puis celle des titres (styles globaux,
+     * variation et personnalisations comprises), retrouve la famille dans
+     * settings.typography.fontFamilies et retient le fichier local (file:./…) de la
+     * graisse la plus proche (400 pour le texte, 700 pour les titres). Les polices
+     * distantes ne sont jamais préchargées. Filtrable : `g2rd_preload_fonts`.
+     *
+     * @return string[] URL absolues, deux au plus.
+     */
+    private function getPreloadFontUrls(): array {
+        $targets = [];
+
+        $body_family = \wp_get_global_styles(['typography', 'fontFamily']);
+        if (\is_string($body_family) && '' !== $body_family) {
+            $targets[] = [$body_family, '400'];
+        }
+        // Le h1 (souvent l'élément LCP) prime : le style par défaut règle h1/h2 sans `heading`.
+        $heading_family = \wp_get_global_styles(['elements', 'h1', 'typography', 'fontFamily']);
+        if (!\is_string($heading_family) || '' === $heading_family) {
+            $heading_family = \wp_get_global_styles(['elements', 'heading', 'typography', 'fontFamily']);
+        }
+        if (\is_string($heading_family) && '' !== $heading_family) {
+            $targets[] = [$heading_family, '700'];
+        }
+
+        $families_by_origin = \wp_get_global_settings(['typography', 'fontFamilies']);
+        $families           = [];
+        if (\is_array($families_by_origin)) {
+            // Ordre de priorité : personnalisations, thème, valeurs par défaut.
+            foreach (['custom', 'theme', 'default'] as $origin) {
+                if (!empty($families_by_origin[ $origin ]) && \is_array($families_by_origin[ $origin ])) {
+                    foreach ($families_by_origin[ $origin ] as $family) {
+                        if (!empty($family['slug']) && !isset($families[ $family['slug'] ])) {
+                            $families[ $family['slug'] ] = $family;
+                        }
+                    }
+                }
+            }
+        }
+
+        $urls = [];
+        foreach ($targets as [$value, $weight]) {
+            if (!\preg_match('/font-family(?:--|\\|)([a-z0-9-]+)/', $value, $m) || empty($families[ $m[1] ]['fontFace'])) {
+                continue;
+            }
+            $best = null;
+            foreach ((array) $families[ $m[1] ]['fontFace'] as $face) {
+                $src = \is_array($face['src'] ?? null) ? ($face['src'][0] ?? '') : ($face['src'] ?? '');
+                if (!\is_string($src) || 0 !== \strpos($src, 'file:./') || !\str_ends_with($src, '.woff2')) {
+                    continue;
+                }
+                $face_weight = (string) ($face['fontWeight'] ?? '400');
+                if (null === $best || $face_weight === $weight) {
+                    $best = $src;
+                }
+                if ($face_weight === $weight) {
+                    break;
+                }
+            }
+            if (null !== $best) {
+                $urls[] = \get_theme_file_uri(\substr($best, 7));
+            }
+        }
+
+        $urls = \array_slice(\array_values(\array_unique($urls)), 0, 2);
+
+        /**
+         * Filtre la liste des polices WOFF2 préchargées dans <head>.
+         *
+         * @param string[] $urls URL absolues des fichiers de police.
+         */
+        return (array) \apply_filters('g2rd_preload_fonts', $urls);
     }
 
     /**
@@ -119,6 +199,15 @@ class ThemeSetup {
             '/(<img\b(?![^>]*fetchpriority)[^>]*)(>)/',
             '$1 fetchpriority="high"$2',
             $block_content
+        );
+        // Exclure l'image LCP du lazy load de LiteSpeed Cache (et des extensions qui
+        // respectent data-no-lazy / skip-lazy) : sinon elle est remplacée par un SVG
+        // d'attente et ne se charge qu'après le JavaScript (LCP mobile 4,4 s mesuré).
+        $block_content = \preg_replace(
+            '/(<img\b(?![^>]*data-no-lazy)[^>]*)(>)/',
+            '$1 data-no-lazy="1"$2',
+            $block_content,
+            1
         );
         return $block_content;
     }
