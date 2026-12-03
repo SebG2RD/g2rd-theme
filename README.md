@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.43.0** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.44.0** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,17 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.44.0**
+
+- **Fix compteur** : plus de valeurs aberrantes (ex. « -2 386 974 € ») chez Googlebot et les navigateurs sans tête — l'animation part du premier rafraîchissement d'écran et reste bornée entre la valeur de départ et la valeur finale. Dans l'éditeur, l'observateur ne relance plus une recherche dans toute la page à chaque mutation du DOM.
+- **Compteur — balise du libellé** : nouveau réglage « Balise du libellé » (Paragraphe recommandé, H2 à H6, div, span) pour ne plus casser la hiérarchie des titres (SEO, RGAA). Par défaut `h3` : les blocs existants ne changent pas.
+- **Performance** : seules les polices du style actif sont préchargées (texte, puis h1 ou titres ; fichiers WOFF2 locaux uniquement ; filtre `g2rd_preload_fonts`). Inter et Plus Jakarta Sans ne sont plus téléchargées sur les variations qui ne s'en servent pas. L'image LCP est exclue du lazy load de LiteSpeed Cache (`data-no-lazy`).
+- **Fix fil d'Ariane** : JSON-LD conservé avec SEOPress quand son option fil d'Ariane est désactivée ; filtre `g2rd_breadcrumb_seo_plugin_handles_schema`.
+- **Fix mode maintenance** : `noindex, nofollow` sur la page d'attente et sur la redirection.
+- **Accessibilité** : les boutons A- / A+ du widget d'accessibilité sont nommés pour les lecteurs d'écran.
+- **Variation de styles** : Créa Pub.
+- **Maintenance** : dépendances de build corrigées (http-proxy-middleware, websocket-driver, ws, cross-spawn, terser, webpack-dev-middleware, minimatch), PHPUnit 10.5.67, PHPStan 2.3.7 ; aucun fichier livré concerné.
 
 ### **1.43.0**
 
