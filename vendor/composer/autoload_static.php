@@ -173,6 +173,7 @@ class ComposerStaticInit28de9bce36293c473162ad03e9cc6112
         'G2RD\\Tests\\AccessibilityTest' => __DIR__ . '/../..' . '/tests/phpunit/AccessibilityTest.php',
         'G2RD\\Tests\\ContactTrackingTest' => __DIR__ . '/../..' . '/tests/phpunit/ContactTrackingTest.php',
         'G2RD\\Tests\\CoreClassesSmokeTest' => __DIR__ . '/../..' . '/tests/phpunit/CoreClassesSmokeTest.php',
+        'G2RD\\Tests\\PreloadFontsTest' => __DIR__ . '/../..' . '/tests/phpunit/PreloadFontsTest.php',
         'G2RD\\ThemeAdmin' => __DIR__ . '/../..' . '/classes/class-theme-admin.php',
         'G2RD\\ThemeDownload' => __DIR__ . '/../..' . '/classes/class-theme-download.php',
         'G2RD\\ThemeOptions' => __DIR__ . '/../..' . '/classes/class-theme-options.php',

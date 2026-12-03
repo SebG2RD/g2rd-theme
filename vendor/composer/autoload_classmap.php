@@ -103,6 +103,7 @@ return array(
     'G2RD\\Tests\\AccessibilityTest' => $baseDir . '/tests/phpunit/AccessibilityTest.php',
     'G2RD\\Tests\\ContactTrackingTest' => $baseDir . '/tests/phpunit/ContactTrackingTest.php',
     'G2RD\\Tests\\CoreClassesSmokeTest' => $baseDir . '/tests/phpunit/CoreClassesSmokeTest.php',
+    'G2RD\\Tests\\PreloadFontsTest' => $baseDir . '/tests/phpunit/PreloadFontsTest.php',
     'G2RD\\ThemeAdmin' => $baseDir . '/classes/class-theme-admin.php',
     'G2RD\\ThemeDownload' => $baseDir . '/classes/class-theme-download.php',
     'G2RD\\ThemeOptions' => $baseDir . '/classes/class-theme-options.php',
