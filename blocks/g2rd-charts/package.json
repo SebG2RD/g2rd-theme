@@ -6,7 +6,7 @@
     "start": "webpack --config webpack.config.js --mode development --watch"
   },
   "dependencies": {
-    "chart.js": "^4.6.1"
+    "chart.js": "^4.6.2"
   },
   "devDependencies": {}
 }
