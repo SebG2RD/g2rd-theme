@@ -95,7 +95,7 @@
     "smol-toml": ">=1.9.0",
     "serialize-javascript": "^7.1.4",
     "webpack-dev-server": "^5.2.5",
-    "http-proxy-middleware": "^2.0.10",
+    "http-proxy-middleware": "^2.0.12",
     "js-yaml": "^4.3.2",
     "@babel/core": "^7.29.6",
     "@opentelemetry/core": "^2.8.0",
