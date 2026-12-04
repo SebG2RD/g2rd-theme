@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.44.2** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.44.3** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,10 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.44.3**
+
+- **Fix gabarits FSE** : activer le thème ne supprime plus les gabarits et parties personnalisés dans l'éditeur de site. Jusqu'ici, passer sur un autre thème puis revenir effaçait définitivement toutes ces personnalisations ; seuls les brouillons automatiques sont désormais nettoyés à l'activation, comme à chaque nouvelle version.
 
 ### **1.44.2**
 
