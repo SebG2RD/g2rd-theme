@@ -107,39 +107,15 @@ class FseSync {
 	}
 
 	/**
-	 * Supprime toutes les entrées DB des templates/template-parts du thème
-	 * afin de forcer WordPress à les recharger depuis le filesystem.
+	 * À l'activation du thème : même nettoyage que sync_fse_once(), puis
+	 * rafraîchissement des caches. Ne supprime plus les gabarits publiés : ce
+	 * sont les personnalisations faites dans l'éditeur de site, qu'un aller-retour
+	 * de thème effaçait définitivement.
 	 *
 	 * @return void
 	 */
 	public function sync_fse_templates(): void {
-		$slugs = [ \get_stylesheet(), 'G2RD-theme', 'g2rd-theme' ];
-
-		$stale_posts = \get_posts(
-			[
-				'post_type'      => [ 'wp_template_part', 'wp_template' ],
-				'posts_per_page' => -1,
-				'post_status'    => [ 'trash', 'auto-draft', 'publish' ],
-				'tax_query'      => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
-					[
-						'taxonomy' => 'wp_theme',
-						'field'    => 'name',
-						'terms'    => $slugs,
-						'operator' => 'IN',
-					],
-				],
-			]
-		);
-
-		foreach ( $stale_posts as $post ) {
-			\wp_delete_post( $post->ID, true );
-		}
-
-		\wp_clean_themes_cache();
-
-		if ( \class_exists( 'WP_Theme_JSON_Resolver' ) ) {
-			\WP_Theme_JSON_Resolver::clean_cached_data();
-		}
+		$this->cleanup_stale_templates();
 	}
 
 	/**
@@ -175,7 +151,7 @@ class FseSync {
 	 *
 	 * Préserve les templates publiés (personnalisations utilisateur) et la
 	 * corbeille : chaque mise à jour du thème la viderait, sans retour possible.
-	 * Appelé par sync_fse_once() — jamais lors d'un changement de thème.
+	 * Appelé par sync_fse_once() et sync_fse_templates() (activation du thème).
 	 *
 	 * @return void
 	 */
