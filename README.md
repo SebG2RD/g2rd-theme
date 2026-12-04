@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.44.1** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.44.2** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,10 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.44.2**
+
+- **Fix gabarits FSE** : une mise à jour du thème ne vide plus la corbeille des gabarits et des parties. Jusqu'ici, le premier passage dans l'administration après chaque nouvelle version supprimait définitivement les gabarits mis à la corbeille ; ils restent désormais restaurables pendant les 30 jours de la corbeille de WordPress. Seuls les brouillons automatiques sont encore nettoyés.
 
 ### **1.44.1**
 
