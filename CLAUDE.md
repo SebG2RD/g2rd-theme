@@ -177,8 +177,6 @@ g2rd-theme/
 │   ├── single-prestations.html
 │   ├── single-qui-sommes-nous.html
 │   └── page-*.html                  # Pages spécialisées (accueil, agence, artisan, contact, etc.)
-├── child-themes/                    # Thèmes enfants de référence (exemples clients) — JAMAIS dans le ZIP de prod
-│   └── README.md                    # Convention + procédure de démarrage d'un nouveau projet
 ├── categories/
 ├── .github/workflows/
 │   ├── auto-tag.yml                 # Crée le tag vX.Y.Z sur commit "release:" — déclenche release.yml
@@ -373,18 +371,15 @@ sa position dans le sélecteur de styles.
 - Sans thème enfant (`$child_dir === $dir`), le comportement est strictement
   celui d'avant la 1.39.0.
 
-## Thèmes enfants de référence (`child-themes/`)
+## Thèmes enfants (hors de ce dépôt)
 
-Les thèmes enfants des projets clients sont versionnés dans `child-themes/<g2rd-child-client>/`
-comme **exemples de départ** pour les prochains projets. Ce dossier est **exclu du ZIP de
-production** à trois endroits : `tools/export-theme.ps1` (`$excludedFolders`),
-`.github/workflows/release.yml` (`--exclude="child-themes"`) et `tools/verify-theme-zip.sh`
-(échec si le dossier apparaît dans l'archive). Conserver ces trois exclusions à chaque
-refonte du process de release. Convention et procédure : `child-themes/README.md`.
+Les thèmes enfants des projets clients ne sont plus versionnés ici : ils sont dans le dépôt
+privé de l'agence. Ne pas recréer de dossier `child-themes/` dans ce dépôt public.
 
-Le dossier est aussi **ignoré par les audits PHPCS globaux** (`--ignore=…,child-themes/*` dans les
-jobs Security Audit et PHPCompatibility de `phpcs-security.yml`) : ce code de référence n'est pas
-livré et ne doit pas bloquer la CI du parent. Le job WordPress Standards ne le voit pas (scope ciblé).
+Les exclusions de `child-themes` restent en place comme garde-fou : `tools/export-theme.ps1`
+(`$excludedFolders`), `.github/workflows/release.yml` (`--exclude="child-themes"`),
+`tools/verify-theme-zip.sh` (échec si le dossier apparaît dans l'archive) et les `--ignore`
+de `phpcs-security.yml`. Les conserver à chaque refonte du process de release.
 
 ## Module MCP (v1.12.0+)
 
