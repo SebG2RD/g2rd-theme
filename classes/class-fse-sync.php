@@ -6,6 +6,10 @@
  * et la base de données WordPress afin d'éviter les erreurs
  * "Template part has been deleted or is unavailable".
  *
+ * Ne recopie jamais les fichiers en base : une copie masque les mises à jour
+ * du fichier, et l'insertion sans wp_slash y effaçait les « \ »
+ * (var(--wp--…) devenait var(u002du002dwp--…)). WordPress lit les fichiers.
+ *
  * @package G2RD
  * @since   1.5.0
  * @license EUPL-1.2
@@ -25,12 +29,6 @@ class FseSync {
 	 */
 	private const SYNC_VERSION_OPTION = 'g2rd_sync_version';
 
-	/**
-	 * Clé d'option (persistante) stockant la version du thème au dernier
-	 * passage de recreate_fse_templates. Remplace l'ancien transient.
-	 */
-	private const RECREATE_VERSION_OPTION = 'g2rd_recreate_version';
-
 	/** Clé de l'option stockant la version au dernier flush des permaliens. */
 	private const REWRITE_VERSION_OPTION = 'g2rd_rewrite_flushed_version';
 
@@ -45,7 +43,6 @@ class FseSync {
 	 */
 	public function register_hooks(): void {
 		\add_action( 'admin_init', [ $this, 'sync_fse_once' ] );
-		\add_action( 'admin_init', [ $this, 'recreate_fse_templates' ], 20 );
 		\add_action( 'admin_init', [ $this, 'maybe_flush_rewrite_rules' ], 30 );
 		\add_filter( 'render_block_data', [ $this, 'normalize_template_part_theme' ] );
 	}
@@ -208,142 +205,6 @@ class FseSync {
 		if ( \class_exists( 'WP_Theme_JSON_Resolver' ) ) {
 			\WP_Theme_JSON_Resolver::clean_cached_data();
 		}
-	}
-
-	/**
-	 * Recrée en DB les template parts et templates FSE manquants depuis le filesystem.
-	 *
-	 * S'exécute une seule fois par version de thème (wp_option, résistante aux
-	 * flush de transients). Ne touche jamais aux templates déjà présents en DB.
-	 *
-	 * @return void
-	 */
-	public function recreate_fse_templates(): void {
-		// Thème enfant : ne rien recopier. Les fichiers lus ici sont ceux du PARENT
-		// mais insérés sous le slug de l'ENFANT et publiés : en base, ils priment sur
-		// les parts/templates de l'enfant (qui « disparaissaient » au profit du
-		// parent). WordPress résout déjà seul enfant → parent depuis les fichiers.
-		if ( \is_child_theme() ) {
-			return;
-		}
-
-		$current_version = \G2RD_THEME_VERSION;
-
-		if ( \get_option( self::RECREATE_VERSION_OPTION ) === $current_version ) {
-			return;
-		}
-
-		// Nettoyage des anciens transients hérités des versions précédentes.
-		\delete_transient( 'g2rd_tpl_recreated_v1' );
-		\delete_transient( 'g2rd_tpl_recreated_v2' );
-		\delete_transient( 'g2rd_tpl_recreated_v3' );
-
-		$theme_slug = \get_stylesheet();
-		$theme_dir  = \get_template_directory();
-
-		// ── Template parts (parts/*.html) ──────────────────────────────────────
-		$parts_config = [
-			'header'       => [ 'title' => 'Header',         'area' => 'header'        ],
-			'header-color' => [ 'title' => 'Header Couleur', 'area' => 'header'        ],
-			'footer'       => [ 'title' => 'Footer',         'area' => 'footer'        ],
-			'sidebar'      => [ 'title' => 'Sidebar',        'area' => 'uncategorized' ],
-		];
-
-		foreach ( $parts_config as $slug => $meta ) {
-			$file = $theme_dir . '/parts/' . $slug . '.html';
-			if ( ! \file_exists( $file ) ) {
-				continue;
-			}
-
-			$existing = \get_posts(
-				[
-					'post_type'      => 'wp_template_part',
-					'post_status'    => 'any',
-					'posts_per_page' => 1,
-					'post_name__in'  => [ $slug ],
-					'tax_query'      => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
-						[
-							'taxonomy' => 'wp_theme',
-							'field'    => 'name',
-							'terms'    => [ $theme_slug ],
-						],
-					],
-				]
-			);
-
-			if ( ! empty( $existing ) ) {
-				continue;
-			}
-
-			$content = (string) \file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			$post_id = \wp_insert_post(
-				[
-					'post_title'   => $meta['title'],
-					'post_name'    => $slug,
-					'post_content' => $content,
-					'post_status'  => 'publish',
-					'post_type'    => 'wp_template_part',
-				]
-			);
-
-			if ( $post_id && ! \is_wp_error( $post_id ) ) {
-				\wp_set_object_terms( $post_id, $theme_slug, 'wp_theme' );
-
-				if ( ! empty( $meta['area'] ) ) {
-					\wp_set_object_terms( $post_id, $meta['area'], 'wp_template_part_area' );
-				}
-			}
-		}
-
-		// ── Templates (templates/*.html) ───────────────────────────────────────
-		$template_files = \glob( $theme_dir . '/templates/*.html' ) ?: [];
-
-		foreach ( $template_files as $file ) {
-			$slug = basename( $file, '.html' );
-
-			$existing = \get_posts(
-				[
-					'post_type'      => 'wp_template',
-					'post_status'    => 'any',
-					'posts_per_page' => 1,
-					'post_name__in'  => [ $slug ],
-					'tax_query'      => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
-						[
-							'taxonomy' => 'wp_theme',
-							'field'    => 'name',
-							'terms'    => [ $theme_slug ],
-						],
-					],
-				]
-			);
-
-			if ( ! empty( $existing ) ) {
-				continue;
-			}
-
-			$content = (string) \file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			$post_id = \wp_insert_post(
-				[
-					'post_title'   => ucfirst( str_replace( '-', ' ', $slug ) ),
-					'post_name'    => $slug,
-					'post_content' => $content,
-					'post_status'  => 'publish',
-					'post_type'    => 'wp_template',
-				]
-			);
-
-			if ( $post_id && ! \is_wp_error( $post_id ) ) {
-				\wp_set_object_terms( $post_id, $theme_slug, 'wp_theme' );
-			}
-		}
-
-		\wp_clean_themes_cache();
-
-		if ( \class_exists( 'WP_Theme_JSON_Resolver' ) ) {
-			\WP_Theme_JSON_Resolver::clean_cached_data();
-		}
-
-		\update_option( self::RECREATE_VERSION_OPTION, $current_version, false );
 	}
 
 	/**
