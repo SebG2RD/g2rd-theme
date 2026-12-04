@@ -350,10 +350,10 @@ Autres points d'entrée pour un enfant, sans contourner le parent :
 - **En-tête** : sur un enfant qui livre `parts/header.html` sans
   `header-color.html`, le part `header-color` appelé par les gabarits du parent
   est servi par `header` (`FseSync::normalize_template_part_theme()`).
-- **Gabarits** : `FseSync::recreate_fse_templates()` ne recopie plus rien en base
-  sous un enfant (les copies du parent, publiées sous le slug de l'enfant,
-  masquaient ses fichiers). Les copies déjà en base sur les sites existants ne
-  sont pas purgées par le parent.
+- **Gabarits** : `FseSync` ne recopie plus aucun gabarit en base, sous le parent
+  comme sous un enfant : ces copies masquaient les fichiers à jour, et l'insertion
+  sans `wp_slash` effaçait les `\` (`var(u002du002dwp--…)`). Les copies déjà en
+  base sur les sites existants ne sont pas purgées par le parent.
 - **Version** : `G2RD_THEME_VERSION` (functions.php) = version du **parent**. Ne
   jamais utiliser `wp_get_theme()->get( 'Version' )`, qui renvoie celle de
   l'enfant actif (le `?ver=` des assets du parent ne changeait plus).
