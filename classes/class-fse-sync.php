@@ -146,8 +146,9 @@ class FseSync {
 	 * Nettoyage conservateur une seule fois par version de thème.
 	 *
 	 * Utilise wp_option (non effacée par les flush de transients ou les mises
-	 * à jour) et supprime uniquement les entrées auto-draft / trash — jamais
-	 * les templates publiés que l'utilisateur a personnalisés dans l'éditeur.
+	 * à jour) et supprime uniquement les entrées auto-draft — jamais les
+	 * templates publiés que l'utilisateur a personnalisés dans l'éditeur, ni
+	 * ceux mis à la corbeille, que WordPress garde restaurables 30 jours.
 	 *
 	 * @return void
 	 */
@@ -170,9 +171,10 @@ class FseSync {
 	}
 
 	/**
-	 * Supprime uniquement les entrées auto-draft et trash du thème.
+	 * Supprime uniquement les entrées auto-draft du thème.
 	 *
-	 * Préserve les templates publiés (personnalisations utilisateur).
+	 * Préserve les templates publiés (personnalisations utilisateur) et la
+	 * corbeille : chaque mise à jour du thème la viderait, sans retour possible.
 	 * Appelé par sync_fse_once() — jamais lors d'un changement de thème.
 	 *
 	 * @return void
@@ -184,7 +186,7 @@ class FseSync {
 			[
 				'post_type'      => [ 'wp_template_part', 'wp_template' ],
 				'posts_per_page' => -1,
-				'post_status'    => [ 'trash', 'auto-draft' ], // publish intentionnellement exclu
+				'post_status'    => [ 'auto-draft' ], // publish et trash intentionnellement exclus
 				'tax_query'      => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 					[
 						'taxonomy' => 'wp_theme',

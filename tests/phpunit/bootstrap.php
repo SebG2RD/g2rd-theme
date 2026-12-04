@@ -601,6 +601,37 @@ if (!function_exists('delete_transient')) {
     }
 }
 
+// ── Stubs FseSync : get_posts enregistre ses requêtes, wp_delete_post ses suppressions ─
+
+global $g2rd_get_posts_calls, $g2rd_get_posts_result, $g2rd_deleted_posts;
+$g2rd_get_posts_calls  = [];
+$g2rd_get_posts_result = [];
+$g2rd_deleted_posts    = [];
+
+if (!function_exists('get_posts')) {
+    function get_posts($args = null) {
+        global $g2rd_get_posts_calls, $g2rd_get_posts_result;
+        $g2rd_get_posts_calls[] = $args;
+        return $g2rd_get_posts_result;
+    }
+}
+if (!function_exists('wp_delete_post')) {
+    function wp_delete_post($postid = 0, $force_delete = false) {
+        global $g2rd_deleted_posts;
+        $g2rd_deleted_posts[] = $postid;
+        return true;
+    }
+}
+if (!function_exists('wp_clean_themes_cache')) {
+    function wp_clean_themes_cache($clear_update_cache = true) {
+    }
+}
+if (!function_exists('get_stylesheet')) {
+    function get_stylesheet() {
+        return 'g2rd-theme';
+    }
+}
+
 // ── Stubs licensing (LicenseManager + GitHubUpdater) ─────────────────────────
 
 if (!function_exists('home_url')) {
