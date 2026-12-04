@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.44.0** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.44.1** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,11 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.44.1**
+
+- **Fix gabarits FSE** : le thème ne recopie plus ses gabarits et ses parties en base de données à chaque mise à jour. Ces copies masquaient les fichiers à jour du thème, et l'insertion effaçait leurs barres obliques inverses : sur `archive` et sur les gabarits d'archive et de contenu des CPT (portfolio, prestations, qui-sommes-nous), les couleurs `var(--wp--preset--…)` devenaient invalides. Les copies déjà enregistrées en base ne sont pas supprimées par cette mise à jour.
+- **Maintenance** : chart.js 4.6.2 (bloc Graphiques).
 
 ### **1.44.0**
 

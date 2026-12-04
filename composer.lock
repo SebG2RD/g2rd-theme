@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8879127721b93c51b741d2ff96b26a1d",
+    "content-hash": "f1c556f095e7c681d598e82cd383bd11",
     "packages": [
         {
             "name": "scrivo/highlight.php",
