@@ -345,14 +345,14 @@ class McpProducts {
 		$data = $check['data'];
 
 		$post_id = \wp_insert_post(
-			[
+			\wp_slash( [
 				'post_title'   => $data['title'],
 				'post_name'    => $data['slug'],
 				'post_content' => $data['content'],
 				'post_excerpt' => $data['excerpt'],
 				'post_status'  => $data['status'],
 				'post_type'    => self::POST_TYPE,
-			],
+			] ),
 			true
 		);
 
@@ -601,7 +601,7 @@ class McpProducts {
 		}
 
 		if ( \count( $postarr ) > 1 ) {
-			$updated = \wp_update_post( $postarr, true );
+			$updated = \wp_update_post( \wp_slash( $postarr ), true );
 
 			if ( \is_wp_error( $updated ) ) {
 				return [

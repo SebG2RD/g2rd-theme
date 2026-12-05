@@ -187,7 +187,11 @@ if (!function_exists('register_rest_route')) {
 }
 if (!function_exists('wp_unslash')) {
     function wp_unslash($value) {
-        return is_array($value) ? array_map('wp_unslash', $value) : stripslashes((string) $value);
+        // Comme stripslashes_deep() : seules les chaînes perdent une barre oblique.
+        if (is_array($value)) {
+            return array_map('wp_unslash', $value);
+        }
+        return is_string($value) ? stripslashes($value) : $value;
     }
 }
 
@@ -402,9 +406,31 @@ if (!function_exists('current_user_can')) {
 global $g2rd_wp_insert_post_result;
 $g2rd_wp_insert_post_result = null; // null = auto-generate ID
 
+// wp_slash / map_deep (wp_unslash est défini plus haut) : comme WordPress, wp_insert_post(),
+// wp_update_post() et update_post_meta() retirent une barre oblique aux données
+// reçues. Les doublures ci-dessous font de même, pour que les tests détectent
+// un appel qui oublierait wp_slash() (attributs de blocs \u002d abîmés).
+if (!function_exists('map_deep')) {
+    function map_deep($value, $callback) {
+        if (is_array($value)) {
+            foreach ($value as $index => $item) {
+                $value[$index] = map_deep($item, $callback);
+            }
+            return $value;
+        }
+        return call_user_func($callback, $value);
+    }
+}
+if (!function_exists('wp_slash')) {
+    function wp_slash($value) {
+        return map_deep($value, static function ($v) { return is_string($v) ? addslashes($v) : $v; });
+    }
+}
+
 if (!function_exists('wp_insert_post')) {
     function wp_insert_post(array $postarr, bool $wp_error = false) {
         global $g2rd_wp_insert_post_result, $g2rd_post_store;
+        $postarr = wp_unslash($postarr);
         if (null !== $g2rd_wp_insert_post_result) {
             return $g2rd_wp_insert_post_result;
         }
@@ -427,6 +453,7 @@ $g2rd_wp_update_post_result = null; // null = auto (return ID from store)
 if (!function_exists('wp_update_post')) {
     function wp_update_post(array $postarr, bool $wp_error = false) {
         global $g2rd_wp_update_post_result, $g2rd_post_store;
+        $postarr = wp_unslash($postarr);
         if (null !== $g2rd_wp_update_post_result) {
             return $g2rd_wp_update_post_result;
         }
@@ -827,7 +854,7 @@ $g2rd_post_meta_store = [];
 if (!function_exists('update_post_meta')) {
     function update_post_meta($post_id, $key, $value, $prev = '') {
         global $g2rd_post_meta_store;
-        $g2rd_post_meta_store[(int) $post_id][$key] = $value;
+        $g2rd_post_meta_store[(int) $post_id][$key] = wp_unslash($value);
         return true;
     }
 }
