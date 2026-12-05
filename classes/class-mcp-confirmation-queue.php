@@ -857,7 +857,7 @@ class McpConfirmationQueue {
 			'post_excerpt' => \sanitize_textarea_field( (string) ( $args['excerpt'] ?? '' ) ),
 		];
 
-		$result = \wp_insert_post( $postarr, true );
+		$result = \wp_insert_post( \wp_slash( $postarr ), true );
 
 		return ! \is_wp_error( $result ) && $result > 0;
 	}
@@ -924,7 +924,7 @@ class McpConfirmationQueue {
 			return false;
 		}
 
-		$result = \wp_update_post( $postarr, true );
+		$result = \wp_update_post( \wp_slash( $postarr ), true );
 
 		if ( \is_wp_error( $result ) || ! $result ) {
 			return false;
@@ -1472,9 +1472,38 @@ class McpConfirmationQueue {
 			return false;
 		}
 
-		$result = \update_post_meta( $post_id, $meta_key, \sanitize_text_field( $meta_value ) );
+		$result = \update_post_meta( $post_id, $meta_key, \wp_slash( self::prepare_meta_value( $meta_value ) ) );
 
 		return false !== $result;
+	}
+
+	/**
+	 * Prepares a meta value received as a string from an MCP client.
+	 *
+	 * A JSON object or array (e.g. a FluentCart gallery) is stored as a PHP array,
+	 * as WordPress and plugins expect, instead of a JSON string they cannot read.
+	 * Every scalar is sanitized. Any other value is stored as sanitized text.
+	 *
+	 * @param string $meta_value Raw value from the tool arguments.
+	 * @return mixed Array or sanitized string.
+	 */
+	private static function prepare_meta_value( string $meta_value ) {
+		$trimmed = \trim( $meta_value );
+		$first   = \substr( $trimmed, 0, 1 );
+
+		if ( '[' === $first || '{' === $first ) {
+			$decoded = \json_decode( $trimmed, true );
+			if ( \is_array( $decoded ) && JSON_ERROR_NONE === \json_last_error() ) {
+				return \map_deep(
+					$decoded,
+					static function ( $value ) {
+						return \is_string( $value ) ? \sanitize_text_field( $value ) : $value;
+					}
+				);
+			}
+		}
+
+		return \sanitize_text_field( $meta_value );
 	}
 
 	/**
@@ -1741,7 +1770,7 @@ class McpConfirmationQueue {
 		}
 
 		if ( \count( $postarr ) > 1 ) {
-			$result = \wp_update_post( $postarr, true );
+			$result = \wp_update_post( \wp_slash( $postarr ), true );
 			if ( \is_wp_error( $result ) ) {
 				return false;
 			}
@@ -2540,7 +2569,7 @@ class McpConfirmationQueue {
 			$update_data['post_content'] = \wp_kses_post( $meta['description'] );
 		}
 		if ( \count( $update_data ) > 1 ) {
-			\wp_update_post( $update_data );
+			\wp_update_post( \wp_slash( $update_data ) );
 		}
 
 		return (int) $attachment_id;
@@ -2791,7 +2820,7 @@ class McpConfirmationQueue {
 			$postarr['post_name'] = \sanitize_title( (string) $args['slug'] );
 		}
 
-		$post_id = \wp_insert_post( $postarr, true );
+		$post_id = \wp_insert_post( \wp_slash( $postarr ), true );
 
 		if ( \is_wp_error( $post_id ) || ! $post_id ) {
 			$steps['post'] = 'failed';

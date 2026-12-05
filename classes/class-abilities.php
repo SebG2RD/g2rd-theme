@@ -603,12 +603,12 @@ class Abilities {
 
 	/** @param array $input Paramètres d'entrée validés. */
 	public function executePortfolioCreate( array $input ): array {
-		$post_id = \wp_insert_post( [
+		$post_id = \wp_insert_post( \wp_slash( [
 			'post_title'   => \sanitize_text_field( $input['title'] ),
 			'post_content' => \wp_kses_post( $input['content'] ?? '' ),
 			'post_status'  => \in_array( $input['status'] ?? 'draft', [ 'draft', 'publish' ], true ) ? $input['status'] : 'draft',
 			'post_type'    => 'portfolio',
-		] );
+		] ) );
 
 		if ( \is_wp_error( $post_id ) ) {
 			return [ 'error' => $post_id->get_error_message() ];
@@ -630,7 +630,7 @@ class Abilities {
 		if ( isset( $input['status']  ) && \in_array( $input['status'], [ 'draft', 'publish' ], true ) ) {
 			$data['post_status'] = $input['status'];
 		}
-		$result = \wp_update_post( $data, true );
+		$result = \wp_update_post( \wp_slash( $data ), true );
 		if ( \is_wp_error( $result ) ) {
 			return [ 'error' => $result->get_error_message() ];
 		}
@@ -683,12 +683,12 @@ class Abilities {
 
 	/** @param array $input Paramètres d'entrée validés. */
 	public function executePrestationCreate( array $input ): array {
-		$post_id = \wp_insert_post( [
+		$post_id = \wp_insert_post( \wp_slash( [
 			'post_title'   => \sanitize_text_field( $input['title'] ),
 			'post_content' => \wp_kses_post( $input['content'] ?? '' ),
 			'post_status'  => \in_array( $input['status'] ?? 'draft', [ 'draft', 'publish' ], true ) ? $input['status'] : 'draft',
 			'post_type'    => 'prestations',
-		] );
+		] ) );
 		if ( \is_wp_error( $post_id ) ) {
 			return [ 'error' => $post_id->get_error_message() ];
 		}
@@ -708,7 +708,7 @@ class Abilities {
 		if ( isset( $input['status']  ) && \in_array( $input['status'], [ 'draft', 'publish' ], true ) ) {
 			$data['post_status'] = $input['status'];
 		}
-		$result = \wp_update_post( $data, true );
+		$result = \wp_update_post( \wp_slash( $data ), true );
 		if ( \is_wp_error( $result ) ) {
 			return [ 'error' => $result->get_error_message() ];
 		}
@@ -758,11 +758,11 @@ class Abilities {
 
 	/** @param array $input Paramètres d'entrée validés. */
 	public function executeMembreCreate( array $input ): array {
-		$post_id = \wp_insert_post( [
+		$post_id = \wp_insert_post( \wp_slash( [
 			'post_title'  => \sanitize_text_field( $input['title'] ),
 			'post_status' => \in_array( $input['status'] ?? 'draft', [ 'draft', 'publish' ], true ) ? $input['status'] : 'draft',
 			'post_type'   => 'qui-sommes-nous',
-		] );
+		] ) );
 		if ( \is_wp_error( $post_id ) ) {
 			return [ 'error' => $post_id->get_error_message() ];
 		}
@@ -782,7 +782,7 @@ class Abilities {
 		if ( isset( $input['status'] ) && \in_array( $input['status'], [ 'draft', 'publish' ], true ) ) {
 			$data['post_status'] = $input['status'];
 		}
-		$result = \wp_update_post( $data, true );
+		$result = \wp_update_post( \wp_slash( $data ), true );
 		if ( \is_wp_error( $result ) ) {
 			return [ 'error' => $result->get_error_message() ];
 		}

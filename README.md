@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.44.3** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.44.4** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,12 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.44.4**
+
+- **Fix outils MCP (écriture)** : les pages, articles, produits et projets enregistrés par les outils MCP gardent leurs barres obliques inverses. Jusqu'ici, WordPress les retirait à l'enregistrement : les attributs de blocs échappés (`\u002d` pour `--`, par exemple `g2rd-btn--accent`) devenaient `u002d`, et l'éditeur affichait ces blocs comme invalides. Les données passent désormais par `wp_slash()` avant `wp_insert_post()` et `wp_update_post()`.
+- **Fix `g2rd_update-post-meta`** : une valeur JSON (objet ou tableau, comme la galerie d'un produit FluentCart) est enregistrée comme un tableau PHP, chaque valeur étant nettoyée. Elle était jusqu'ici stockée comme du texte, illisible pour l'extension.
+- **Tests** : 4 tests de non-régression (`McpSlashesTest`), doublures `wp_slash`, `map_deep` et `wp_unslash` alignées sur WordPress.
 
 ### **1.44.3**
 
