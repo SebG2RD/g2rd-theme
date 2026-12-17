@@ -10,7 +10,7 @@ Thème WordPress Full Site Editing développé par G2RD Agence Web.
 - `@wordpress/scripts` pour le build (webpack)
 - npm workspaces (monorepo) : un package par bloc compilé
 - Git + GitHub (mises à jour via GitHub Updater)
-- Node.js >= 18.0.0, npm >= 8.0.0
+- Node.js >= 20.19.0, npm >= 8.0.0
 
 ## Structure du projet
 
@@ -637,7 +637,7 @@ LiteSpeed Cache convertit tous les scripts en `type="litespeed/javascript"` (def
 
 - WordPress 6.6+ minimum (testé jusqu'à 7.0)
 - PHP 8.0+
-- Node.js >= 18.0.0
+- Node.js >= 20.19.0
 - Navigateurs : 2 dernières versions majeures (Chrome, Firefox, Safari, Edge)
 
 ## SEO

@@ -58,7 +58,7 @@ npm install
 composer install
 ```
 
-- PHP **8.0+**, WordPress **6.6+**, Node **18+**.
+- PHP **8.0+**, WordPress **6.6+**, Node **20.19+**.
 - Pour un site local : activer le thème comme tout thème WordPress (dossier dans `wp-content/themes/` ou ZIP fourni par une release).
 
 ---

@@ -70,7 +70,7 @@
     "g2rd-mcp-bridge": "tools/g2rd-mcp-bridge.js"
   },
   "engines": {
-    "node": ">=18.0.0",
+    "node": ">=20.19.0",
     "npm": ">=8.0.0"
   },
   "devDependencies": {
@@ -100,6 +100,7 @@
     "terser": "^5.51.3",
     "webpack-dev-middleware": "^7.4.6",
     "glob": "^14.0.6",
+    "css-what": "^8.1.0",
     "test-exclude": "^7.0.2",
     "js-yaml": "^4.3.2",
     "@babel/core": "^7.29.6",
