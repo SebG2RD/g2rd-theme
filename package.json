@@ -75,7 +75,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "@wordpress/scripts": "^33.0.0",
+    "@wordpress/scripts": "^33.0.1",
     "dotenv": "^18.0.10"
   },
   "overrides": {
