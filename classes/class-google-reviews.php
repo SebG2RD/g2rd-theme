@@ -25,6 +25,17 @@ class GoogleReviews {
 	private const CACHE_TTL      = 12 * \HOUR_IN_SECONDS;
 	private const PLACES_API_URL = 'https://maps.googleapis.com/maps/api/place/details/json';
 
+	/** Format d'un Place ID Google (base64 URL-safe). */
+	private const PLACE_ID_PATTERN = '/^[A-Za-z0-9_-]{10,200}$/';
+
+	/** Appels sortants vers Google (facturés) autorisés par heure : par IP, puis tous visiteurs. */
+	private const UPSTREAM_PER_IP  = 10;
+	private const UPSTREAM_GLOBAL  = 60;
+
+	/** Registre des copies permanentes (stale) et son plafond, pour borner wp_options. */
+	private const STALE_REGISTRY = 'g2rd_gr_stale_keys';
+	private const STALE_MAX      = 50;
+
 	// ── Init ─────────────────────────────────────────────────────────────
 
 	/**
@@ -58,7 +69,7 @@ class GoogleReviews {
 						'type'              => 'string',
 						'sanitize_callback' => 'sanitize_text_field',
 						'validate_callback' => static function ( $val ) {
-							return ! empty( $val ) && \strlen( $val ) <= 300;
+							return \is_string( $val ) && 1 === \preg_match( self::PLACE_ID_PATTERN, $val );
 						},
 					],
 					'min_rating' => [
@@ -135,6 +146,19 @@ class GoogleReviews {
 			);
 		}
 
+		// 2bis. Endpoint public : chaque appel Google est facturé, on le plafonne.
+		if ( ! self::consume_upstream_budget() ) {
+			$stale = \get_option( $stale_key );
+			if ( ! empty( $stale ) ) {
+				return self::filtered_response( $stale, $min_rating, $max );
+			}
+			return new \WP_Error(
+				'rate_limited',
+				\__( 'Trop de requêtes. Réessayez plus tard.', 'g2rd' ),
+				[ 'status' => 429 ]
+			);
+		}
+
 		$locale  = \get_locale();
 		$lang    = 'fr_FR' === $locale ? 'fr' : \substr( $locale, 0, 2 );
 
@@ -186,6 +210,7 @@ class GoogleReviews {
 
 		\set_transient( $cache_key, $raw_data, self::CACHE_TTL );
 		\update_option( $stale_key, $raw_data, false ); // autoload=false, stockage permanent
+		self::register_stale( \md5( $place_id ) );
 
 		return self::filtered_response( $raw_data, $min_rating, $max );
 	}
@@ -201,6 +226,11 @@ class GoogleReviews {
 		$hash      = \md5( $place_id );
 		\delete_transient( 'g2rd_gr_' . $hash );
 		\delete_option( 'g2rd_gr_stale_' . $hash );
+		\update_option(
+			self::STALE_REGISTRY,
+			\array_values( \array_diff( (array) \get_option( self::STALE_REGISTRY, [] ), [ $hash ] ) ),
+			false
+		);
 
 		return new \WP_REST_Response( [ 'cleared' => true ], 200 );
 	}
@@ -222,6 +252,72 @@ class GoogleReviews {
 	}
 
 	// ── Helpers ──────────────────────────────────────────────────────────
+
+	/**
+	 * Décompte un appel sortant vers Google, par IP puis pour tout le site.
+	 *
+	 * Limite connue : compteurs en transients, lecture puis écriture non atomiques
+	 * (un pic simultané peut dépasser la limite de quelques appels) ; passer à un
+	 * compteur SQL atomique si le site a un cache d'objet partagé très sollicité.
+	 *
+	 * @return bool False si une limite est atteinte (aucun appel ne doit partir).
+	 */
+	private static function consume_upstream_budget(): bool {
+		$limits = [
+			'g2rd_gr_budget_all'                      => self::UPSTREAM_GLOBAL,
+			'g2rd_gr_budget_' . \md5( self::client_ip() ) => self::UPSTREAM_PER_IP,
+		];
+
+		foreach ( $limits as $key => $max ) {
+			if ( (int) \get_transient( $key ) >= $max ) {
+				return false;
+			}
+		}
+		foreach ( $limits as $key => $max ) {
+			\set_transient( $key, (int) \get_transient( $key ) + 1, \HOUR_IN_SECONDS );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Mémorise une copie permanente et supprime les plus anciennes au-delà du plafond.
+	 *
+	 * Sans plafond, un visiteur anonyme pourrait créer une option par Place ID réel.
+	 *
+	 * @param string $hash Empreinte md5 du Place ID.
+	 * @return void
+	 */
+	private static function register_stale( string $hash ): void {
+		$registry = \array_values( \array_diff( (array) \get_option( self::STALE_REGISTRY, [] ), [ $hash ] ) );
+		$registry[] = $hash;
+
+		foreach ( \array_splice( $registry, 0, \max( 0, \count( $registry ) - self::STALE_MAX ) ) as $oldest ) {
+			\delete_option( 'g2rd_gr_stale_' . $oldest );
+		}
+
+		\update_option( self::STALE_REGISTRY, $registry, false );
+	}
+
+	/**
+	 * Adresse IP du visiteur, pour la limitation du débit uniquement.
+	 *
+	 * REMOTE_ADDR est la seule valeur non falsifiable par le client. Derrière un
+	 * CDN ou un proxy, brancher le filtre « g2rd_client_ip » sur l'en-tête de
+	 * confiance de l'hébergeur.
+	 *
+	 * @return string Adresse IP valide, ou « unknown ».
+	 */
+	private static function client_ip(): string {
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) && \is_string( $_SERVER['REMOTE_ADDR'] )
+			? \sanitize_text_field( \wp_unslash( $_SERVER['REMOTE_ADDR'] ) )
+			: '';
+
+		$filtered = \apply_filters( 'g2rd_client_ip', $ip );
+		$filtered = \is_string( $filtered ) ? $filtered : $ip;
+
+		return (string) ( \filter_var( $filtered, \FILTER_VALIDATE_IP ) ?: 'unknown' );
+	}
 
 	/**
 	 * Retourne la clé API stockée dans wp_options.

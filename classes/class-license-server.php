@@ -187,7 +187,7 @@ class LicenseServer {
      * @return \WP_REST_Response
      */
     public function handle_activate( \WP_REST_Request $request ): \WP_REST_Response {
-        if (!$this->check_rate_limit($request)) {
+        if (!$this->check_rate_limit()) {
             return $this->error_response('rate_limit_exceeded', __('Trop de tentatives. Réessayez dans quelques minutes.', 'g2rd'), 429);
         }
 
@@ -239,7 +239,7 @@ class LicenseServer {
         }
 
         // Enregistrer l'activation
-        $this->add_activation($license_key, $site_url, $request->get_header('X-Forwarded-For') ?: $request->get_header('REMOTE_ADDR') ?: '');
+        $this->add_activation($license_key, $site_url, $this->client_ip());
 
         $new_count = $active_count + 1;
 
@@ -286,7 +286,7 @@ class LicenseServer {
      * @return \WP_REST_Response
      */
     public function handle_check( \WP_REST_Request $request ): \WP_REST_Response {
-        if (!$this->check_rate_limit($request)) {
+        if (!$this->check_rate_limit()) {
             return $this->error_response('rate_limit_exceeded', __('Trop de tentatives.', 'g2rd'), 429);
         }
 
@@ -819,16 +819,34 @@ class LicenseServer {
     // ── Rate limiting ─────────────────────────────────────────────────────
 
     /**
+     * Adresse IP du client, pour la limitation de débit et le journal d'activation.
+     *
+     * REMOTE_ADDR est la seule valeur que le client ne peut pas falsifier : un
+     * en-tête X-Forwarded-For permettrait de changer d'IP à chaque requête et de
+     * contourner la limite. Derrière un CDN ou un proxy, brancher le filtre
+     * « g2rd_client_ip » sur l'en-tête de confiance de l'hébergeur.
+     *
+     * @return string Adresse IP valide, ou « unknown ».
+     */
+    private function client_ip(): string {
+        $ip = isset($_SERVER['REMOTE_ADDR']) && \is_string($_SERVER['REMOTE_ADDR'])
+            ? \sanitize_text_field(\wp_unslash($_SERVER['REMOTE_ADDR']))
+            : '';
+
+        // Un filtre tiers peut retourner n'importe quoi : on ne garde qu'une IP valide.
+        $filtered = \apply_filters('g2rd_client_ip', $ip);
+        $filtered = \is_string($filtered) ? $filtered : $ip;
+
+        return (string) (\filter_var($filtered, \FILTER_VALIDATE_IP) ?: 'unknown');
+    }
+
+    /**
      * Vérifie et incrémente le compteur de rate limit par IP.
      *
-     * @param \WP_REST_Request $request
      * @return bool True si la requête est autorisée.
      */
-    private function check_rate_limit( \WP_REST_Request $request ): bool {
-        $ip          = $request->get_header('X-Forwarded-For') ?: (sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'] ?? '')));
-        $ip          = preg_replace('/[^0-9a-fA-F.:,]/', '', $ip); // Nettoyer l'IP
-        $ip          = explode(',', $ip)[0]; // Prendre la première IP si plusieurs
-        $key         = 'g2rd_rl_' . md5($ip);
+    private function check_rate_limit(): bool {
+        $key         = 'g2rd_rl_' . md5($this->client_ip());
         $count       = (int) \get_transient($key);
 
         if ($count >= self::RATE_LIMIT_MAX) {
