@@ -126,3 +126,6 @@ playwright-report/
 # /wp-content/backups/
 # /wp-content/debug.log
 # /.maintenance
+
+# Thèmes enfants des clients : dépôt privé de l'agence, jamais dans ce dépôt public
+/child-themes/
