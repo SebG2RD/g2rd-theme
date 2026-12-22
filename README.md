@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.44.4** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.44.5** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,14 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.44.5**
+
+- **Sécurité — avis Google** : l'endpoint public `/g2rd/v1/google-reviews` n'est plus un moyen de consommer le quota de l'API Google ni de remplir `wp_options`. Le Place ID est validé par format ; les appels sortants sont plafonnés (10 par heure et par IP, 60 par heure pour le site) ; les copies permanentes sont limitées à 50. Quand la limite est atteinte, la copie conservée est servie, sinon la réponse est un `429`. Les avis déjà en cache ne comptent pas.
+- **Sécurité — licences** : la limite de débit des routes `activate` et `check`, et l'IP enregistrée à l'activation, se fondent sur `REMOTE_ADDR`. L'en-tête `X-Forwarded-For`, que le client peut changer à chaque requête, n'est plus utilisé. Derrière un CDN ou un proxy, le filtre `g2rd_client_ip` permet d'indiquer l'en-tête de confiance de l'hébergeur.
+- **Graphiques** : chart.js passe en 4.6.3.
+- **Outillage** : alertes de dépendances de build corrigées (glob, css-what, parse5, semver) ; Node 20.19 minimum.
+- **Tests** : `PublicEndpointLimitsTest` (9 tests) couvre ces limites.
 
 ### **1.44.4**
 

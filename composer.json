@@ -28,7 +28,7 @@
     }
   },
   "extra": {
-    "g2rd_theme_version": "1.44.4"
+    "g2rd_theme_version": "1.44.5"
   },
   "config": {
     "optimize-autoloader": true,

@@ -105,6 +105,7 @@ return array(
     'G2RD\\Tests\\CoreClassesSmokeTest' => $baseDir . '/tests/phpunit/CoreClassesSmokeTest.php',
     'G2RD\\Tests\\FseSyncTest' => $baseDir . '/tests/phpunit/FseSyncTest.php',
     'G2RD\\Tests\\PreloadFontsTest' => $baseDir . '/tests/phpunit/PreloadFontsTest.php',
+    'G2RD\\Tests\\PublicEndpointLimitsTest' => $baseDir . '/tests/phpunit/PublicEndpointLimitsTest.php',
     'G2RD\\ThemeAdmin' => $baseDir . '/classes/class-theme-admin.php',
     'G2RD\\ThemeDownload' => $baseDir . '/classes/class-theme-download.php',
     'G2RD\\ThemeOptions' => $baseDir . '/classes/class-theme-options.php',
