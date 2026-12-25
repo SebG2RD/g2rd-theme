@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.44.5** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.44.6** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,13 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.44.6**
+
+- **Thèmes enfants** : le parent ne prend plus le dessus. Les feuilles d’en-tête, de pied de page, d’accessibilité et d’animations du parent se chargent avant celles de l’enfant, le `style.css` de l’enfant passe après elles, et le `theme.json` comme les motifs de l’enfant ne sont plus écrasés.
+- **Avis Google** : le nombre d’avis et les textes en cache sont aussi écrits dans la page, dans un `<noscript>`, pour les robots et outils d’audit sans JavaScript. Aucun changement pour les visiteurs.
+- **Fix — éditeur** : suppression de 69 attributs JSX en double et correction de l’ordre des hooks du panneau IA.
+- **Outillage** : alertes de dépendances de build corrigées (domutils, postcss-selector-parser).
 
 ### **1.44.5**
 
