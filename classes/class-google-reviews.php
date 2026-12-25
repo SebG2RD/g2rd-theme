@@ -46,6 +46,7 @@ class GoogleReviews {
 	public static function init(): void {
 		\add_action( 'rest_api_init', [ __CLASS__, 'register_routes' ] );
 		\add_action( 'wp_head',       [ __CLASS__, 'maybe_print_endpoint' ] );
+		\add_filter( 'render_block_g2rd/testimonial', [ __CLASS__, 'render_cached_reviews' ], 10, 2 );
 	}
 
 	// ── REST Routes ──────────────────────────────────────────────────────
@@ -249,6 +250,69 @@ class GoogleReviews {
 		\wp_print_inline_script_tag(
 			'window.G2RDGoogleReviewsEndpoint=' . \wp_json_encode( \rest_url( 'g2rd/v1/google-reviews' ) ) . ';'
 		);
+	}
+
+	/**
+	 * Remplace les squelettes du bloc par les avis en cache.
+	 *
+	 * Sans cela, robots et outils d'audit (sans JavaScript) ne voient ni le nombre d'avis
+	 * ni les textes. Aucun appel à Google ici : sans cache, le bloc reste inchangé.
+	 *
+	 * @param string               $content HTML enregistré du bloc.
+	 * @param array<string, mixed> $block   Bloc analysé.
+	 * @return string
+	 */
+	public static function render_cached_reviews( string $content, array $block ): string {
+		$attrs    = $block['attrs'] ?? [];
+		$place_id = (string) ( $attrs['googlePlaceId'] ?? '' );
+		if ( empty( $attrs['googleMode'] ) || '' === $place_id ) {
+			return $content;
+		}
+
+		$data = \get_transient( 'g2rd_gr_' . \md5( $place_id ) );
+		if ( false === $data ) {
+			$data = \get_option( 'g2rd_gr_stale_' . \md5( $place_id ) );
+		}
+		if ( empty( $data['total_ratings'] ) ) {
+			return $content;
+		}
+
+		$html = '';
+		if ( $attrs['googleShowHeader'] ?? true ) {
+			$html .= \sprintf(
+				'<div class="g2rd-testimonial__google-header"><div class="g2rd-testimonial__google-overall"><span class="g2rd-testimonial__google-overall-rating">%s</span> <span class="g2rd-testimonial__google-count">%d avis</span></div></div>',
+				\esc_html( \number_format( (float) $data['overall_rating'], 1 ) ),
+				(int) $data['total_ratings']
+			);
+		}
+
+		$min      = (int) ( $attrs['googleMinRating'] ?? 4 );
+		$max      = (int) ( $attrs['googleMaxReviews'] ?? 5 );
+		$max_text = (int) ( $attrs['googleMaxTextLength'] ?? 0 );
+		$reviews  = \array_filter( $data['reviews'] ?? [], static fn( $r ) => ( $r['rating'] ?? 0 ) >= $min );
+
+		foreach ( \array_slice( $reviews, 0, $max ) as $review ) {
+			$text = (string) $review['text'];
+			if ( $max_text > 0 && \mb_strlen( $text ) > $max_text ) {
+				$text = \rtrim( \mb_substr( $text, 0, $max_text ) ) . '…';
+			}
+			$html .= \sprintf(
+				'<blockquote class="g2rd-testimonial__card"><p class="g2rd-testimonial__quote">%s</p><cite class="g2rd-testimonial__name">%s</cite> <span class="g2rd-testimonial__role">%d/5</span></blockquote>',
+				\esc_html( $text ),
+				\esc_html( $review['author'] ),
+				(int) $review['rating']
+			);
+		}
+
+		// phpcs:ignore PHPCS_SecurityAudit.BadFunctions.PregReplace.PregReplaceWeird -- motif constant, sans modificateur /e.
+		$content = (string) \preg_replace( '#<div class="g2rd-testimonial__(?:google-header|card) is-skeleton"[^>]*></div>#', '', $content );
+		$end     = \strrpos( $content, '</div>' );
+
+		if ( false === $end ) {
+			return $content;
+		}
+
+		return \str_replace( ' aria-busy="true"', '', \substr_replace( $content, $html, $end, 0 ) );
 	}
 
 	// ── Helpers ──────────────────────────────────────────────────────────
