@@ -46,7 +46,8 @@ class ThemeSetup {
      */
     public function register_hooks(): void {
         \add_action('after_setup_theme', [$this, 'loadThemeTextdomain']);
-        \add_action('wp_enqueue_scripts', [$this, 'registerAssets']);
+        // style.css de l'enfant en dernier des feuilles du parent (dont le mode sombre, en priorité 10).
+        \add_action('wp_enqueue_scripts', [$this, 'registerAssets'], \is_child_theme() ? 11 : 10);
         // Sous un thème enfant, les feuilles du parent partent avant les siennes (cascade CSS).
         \add_action('wp_enqueue_scripts', [$this, 'registerFeatureAssets'], \is_child_theme() ? 5 : 10);
         \add_filter('upload_mimes', [$this, 'allowMimeTypes']);

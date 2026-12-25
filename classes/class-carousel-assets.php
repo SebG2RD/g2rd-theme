@@ -13,7 +13,7 @@ class CarouselAssets {
      * Enregistre les hooks WordPress
      */
     public function register_hooks() {
-        \add_action('wp_enqueue_scripts', [ $this, 'enqueueCarouselAssets' ], \is_child_theme() ? 5 : 10);
+        \add_action('wp_enqueue_scripts', [ $this, 'enqueueCarouselAssets' ]);
         \add_action('enqueue_block_assets', [ $this, 'enqueueCarouselEditorAssets' ]);
     }
 

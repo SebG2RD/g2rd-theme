@@ -337,10 +337,10 @@ par-dessus les données de l'enfant (il ne remplace pas la couche « theme »). 
   `apply_default_variation()` (filtre `wp_theme_json_data_theme` priorité 20) des
   enfants, qui continuent de fonctionner. Valeur incluse dans la clé de cache.
 
-**Ordre de chargement** : sous un thème enfant, `composeThemeJson` passe en priorité 5 et les
-feuilles de fonctionnalités du parent sont mises en file en priorité 5 (`is_child_theme() ? 5 : 10`),
-donc avant les filtres et les feuilles de l'enfant. Toute nouvelle feuille front du parent doit
-suivre la même règle. Les motifs de l'enfant ne sont plus écrasés par ceux du parent de même slug.
+**Ordre de chargement** (sous un thème enfant) : `composeThemeJson` passe en priorité 5 ; les
+feuilles `header`, `footer`, `micro-interactions` et `accessibility` du parent en priorité 5 ;
+le `style.css` de l'enfant (`main`) en 11. `dark-mode.css` reste en 10 : il redéfinit les
+variables de palette et doit suivre les styles globaux de WordPress. Les motifs de l'enfant ne sont plus écrasés par ceux du parent de même slug.
 
 Autres points d'entrée pour un enfant, sans contourner le parent :
 

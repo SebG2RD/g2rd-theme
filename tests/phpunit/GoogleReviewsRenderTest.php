@@ -27,7 +27,7 @@ namespace G2RD\Tests {
             $this->assertSame(self::HTML, GoogleReviews::render_cached_reviews(self::HTML, self::BLOCK));
         }
 
-        public function test_cached_reviews_replace_skeletons_and_are_escaped(): void
+        public function test_cached_reviews_are_added_in_noscript_and_escaped(): void
         {
             global $g2rd_option_store;
             $g2rd_option_store['g2rd_gr_stale_' . md5('ChIJtest12345')] = [
@@ -44,9 +44,8 @@ namespace G2RD\Tests {
             $this->assertStringContainsString('14 avis', $html);
             $this->assertStringContainsString('&lt;script&gt;x&lt;/script&gt; Parfait', $html);
             $this->assertStringNotContainsString('Sous le seuil', $html);
-            $this->assertStringNotContainsString('is-skeleton', $html);
-            $this->assertStringNotContainsString('aria-busy', $html);
-            $this->assertStringEndsWith('</blockquote></div>', $html);
+            $this->assertStringContainsString('is-skeleton', $html);
+            $this->assertStringEndsWith('</blockquote></noscript></div>', $html);
         }
     }
 }

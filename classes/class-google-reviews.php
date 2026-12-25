@@ -253,7 +253,7 @@ class GoogleReviews {
 	}
 
 	/**
-	 * Remplace les squelettes du bloc par les avis en cache.
+	 * Ajoute au bloc les avis en cache, pour les lecteurs sans JavaScript.
 	 *
 	 * Sans cela, robots et outils d'audit (sans JavaScript) ne voient ni le nombre d'avis
 	 * ni les textes. Aucun appel à Google ici : sans cache, le bloc reste inchangé.
@@ -304,15 +304,16 @@ class GoogleReviews {
 			);
 		}
 
-		// phpcs:ignore PHPCS_SecurityAudit.BadFunctions.PregReplace.PregReplaceWeird -- motif constant, sans modificateur /e.
-		$content = (string) \preg_replace( '#<div class="g2rd-testimonial__(?:google-header|card) is-skeleton"[^>]*></div>#', '', $content );
 		$end     = \strrpos( $content, '</div>' );
 
 		if ( false === $end ) {
 			return $content;
 		}
 
-		return \str_replace( ' aria-busy="true"', '', \substr_replace( $content, $html, $end, 0 ) );
+		// <noscript> : lisible par les robots sans JavaScript, sans rien changer pour les visiteurs.
+		$noscript = '<noscript><style>.g2rd-testimonial--google .is-skeleton{display:none}</style>' . $html . '</noscript>';
+
+		return \substr_replace( $content, $noscript, $end, 0 );
 	}
 
 	// ── Helpers ──────────────────────────────────────────────────────────

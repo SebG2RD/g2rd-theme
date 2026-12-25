@@ -265,13 +265,10 @@ function initBlock( el ) {
 		+ '&min_rating=' + encodeURIComponent( minRating )
 		+ '&max='        + encodeURIComponent( max );
 
-	/* Échec : on ne retire que les squelettes, les avis rendus par le serveur restent. */
-	const dropSkeletons = () => el.querySelectorAll( '.is-skeleton' ).forEach( ( n ) => n.remove() );
-
 	fetch( url )
 		.then( ( r ) => r.json() )
 		.then( ( data ) => {
-			if ( data.code ) { dropSkeletons(); return; }
+			if ( data.code ) { el.innerHTML = ''; return; }
 
 			const header    = showHeader ? renderGoogleBadge( data, opts ) : '';
 			const cardsHTML = ( data.reviews || [] )
@@ -294,7 +291,7 @@ function initBlock( el ) {
 				el.insertAdjacentHTML( 'beforeend', cardsHTML );
 			}
 		} )
-		.catch( dropSkeletons );
+		.catch( () => { el.innerHTML = ''; } );
 }
 
 document.querySelectorAll( '.g2rd-testimonial--google[data-google-place-id]' )
