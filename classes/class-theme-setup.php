@@ -47,6 +47,8 @@ class ThemeSetup {
     public function register_hooks(): void {
         \add_action('after_setup_theme', [$this, 'loadThemeTextdomain']);
         \add_action('wp_enqueue_scripts', [$this, 'registerAssets']);
+        // Sous un thème enfant, les feuilles du parent partent avant les siennes (cascade CSS).
+        \add_action('wp_enqueue_scripts', [$this, 'registerFeatureAssets'], \is_child_theme() ? 5 : 10);
         \add_filter('upload_mimes', [$this, 'allowMimeTypes']);
         \add_filter('wp_check_filetype_and_ext', [$this, 'allowFileTypes'], 10, 4);
         \add_filter('sanitize_file_name', 'remove_accents');
@@ -237,7 +239,19 @@ class ThemeSetup {
      */
     public function registerAssets(): void {
         // Styles principaux avec version du thème
-        \wp_enqueue_style('main', \get_stylesheet_uri(), [], $this->theme_version);
+        // La version du parent ne change pas quand on édite l'enfant : mtime pour invalider son cache.
+        $version = \is_child_theme()
+            ? (string) \filemtime(\get_stylesheet_directory() . '/style.css')
+            : $this->theme_version;
+        \wp_enqueue_style('main', \get_stylesheet_uri(), [], $version);
+    }
+
+    /**
+     * Feuilles et scripts du parent liés aux fonctionnalités.
+     *
+     * @return void
+     */
+    public function registerFeatureAssets(): void {
 
         // Panneau d'accessibilité + bouton retour en haut — features indépendantes.
         // Le CSS/JS est chargé si au moins l'une des deux est activée ; le script

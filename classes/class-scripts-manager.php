@@ -58,7 +58,7 @@ class ScriptsManager {
      * @return void
      */
     public function register_hooks(): void {
-        \add_action('wp_enqueue_scripts', [$this, 'enqueueScripts']);
+        \add_action('wp_enqueue_scripts', [$this, 'enqueueScripts'], \is_child_theme() ? 5 : 10);
         \add_action('wp_enqueue_scripts', [$this, 'dequeuePluginAssets'], 100);
         \add_action('wp_enqueue_scripts', [$this, 'applyDeferStrategy'], 999);
         \add_action('admin_enqueue_scripts', [$this, 'enqueueAdminScripts']);

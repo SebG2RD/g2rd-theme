@@ -104,8 +104,11 @@ class BlockPatterns {
 		$restrict = ThemeOptions::isFeatureEnabled('patterns_require_license')
 			&& ! LicenseManager::is_active();
 
+		// Hors transient : un motif ajouté à l'enfant doit être pris en compte tout de suite.
+		$child_slugs = $this->childPatternSlugs();
+
 		foreach ($patterns as $pattern) {
-			if (!$this->isValidPattern($pattern)) {
+			if (!$this->isValidPattern($pattern) || in_array($pattern['name'], $child_slugs, true)) {
 				continue;
 			}
 			if ($restrict && !empty($pattern['has_g2rd_blocks'])) {
@@ -116,6 +119,24 @@ class BlockPatterns {
 				$pattern['properties']
 			);
 		}
+	}
+
+	/**
+	 * Slugs des motifs du thème enfant, déjà enregistrés par WordPress : ne pas les écraser.
+	 *
+	 * @return string[]
+	 */
+	private function childPatternSlugs(): array {
+		if (!\is_child_theme()) {
+			return [];
+		}
+
+		$slugs = [];
+		foreach (\glob(\get_stylesheet_directory() . '/patterns/*.php') ?: [] as $file) {
+			$slugs[] = \get_file_data($file, ['slug' => 'Slug'])['slug'];
+		}
+
+		return $slugs;
 	}
 
 	/**

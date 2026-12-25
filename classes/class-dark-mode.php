@@ -55,7 +55,7 @@ class DarkMode {
      */
     public function register_hooks(): void {
         \add_action('wp_head', [$this, 'outputAntiFoucScript'], 1);
-        \add_action('wp_enqueue_scripts', [$this, 'enqueueDarkModeAssets']);
+        \add_action('wp_enqueue_scripts', [$this, 'enqueueDarkModeAssets'], \is_child_theme() ? 5 : 10);
         \add_filter('body_class', [$this, 'addDarkModeBodyClass']);
         \add_action('wp_ajax_g2rd_toggle_dark_mode', [$this, 'toggleDarkMode']);
         \add_action('wp_ajax_nopriv_g2rd_toggle_dark_mode', [$this, 'toggleDarkMode']);

@@ -65,7 +65,8 @@ class BlockEditorAutoload {
     public function register_hooks(): void {
         \add_action('init', [$this, 'registerCustomBlocks']);
         \add_action('init', [$this, 'registerBlocksAssets']);
-        \add_filter('wp_theme_json_data_theme', [$this, 'composeThemeJson']);
+        // Priorité 5 : un thème enfant branché à la priorité par défaut doit passer après.
+        \add_filter('wp_theme_json_data_theme', [$this, 'composeThemeJson'], 5);
         \add_action('enqueue_block_editor_assets', [$this, 'enqueueLicenseEditorNotice']);
         \add_action('enqueue_block_editor_assets', [$this, 'localizeEffectKitsEditor'], 15);
 
