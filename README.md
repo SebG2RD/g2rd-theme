@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.44.6** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.44.7** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,10 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.44.7**
+
+- **Fix — bandeau cookies** : les boutons flottants (accessibilité, haut de page, mode sombre) se placent au-dessus du bandeau SEOPress tant qu’il est affiché, et le panneau d’accessibilité reste dans l’écran.
 
 ### **1.44.6**
 
