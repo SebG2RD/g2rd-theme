@@ -120,7 +120,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						max={ 10000 }
 						step={ 100 }
 						help={ __( 'Distance de scroll pendant laquelle le bloc reste épinglé et la séquence s\'anime.', 'g2rd' ) }
-						__nextHasNoMarginBottom
 					/>
 				</PanelBody>
 
@@ -137,7 +136,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							? __( 'Nécessite de définir les dimensions exactes de l\'image source.', 'g2rd' )
 							: __( 'Adapte automatiquement l\'image au conteneur.', 'g2rd' )
 						}
-						__nextHasNoMarginBottom
 					/>
 					{ renderMode === 'canvas' && (
 						<>
@@ -190,7 +188,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								step={ 5 }
 								style={ { marginTop: '8px' } }
 								help={ __( 'Ex : 30 = le texte apparaît après 30% du scroll épinglé.', 'g2rd' ) }
-								__nextHasNoMarginBottom
 							/>
 							<ToggleControl
 								label={ __( 'Effet fondu enchaîné (intro + outro)', 'g2rd' ) }
@@ -207,7 +204,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								max={ 120 }
 								step={ 2 }
 								style={ { marginTop: '8px' } }
-								__nextHasNoMarginBottom
 							/>
 							<SelectControl __next40pxDefaultSize __nextHasNoMarginBottom
 								label={ __( 'Graisse du texte', 'g2rd' ) }
@@ -221,7 +217,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								] }
 								onChange={ ( v ) => setAttributes( { overlayTextWeight: v } ) }
 								style={ { marginTop: '8px' } }
-								__nextHasNoMarginBottom
 							/>
 						</>
 					) }

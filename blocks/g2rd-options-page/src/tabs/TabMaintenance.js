@@ -43,7 +43,6 @@ export function TabMaintenance( { settings, update } ) {
 								onChange={ ( val ) =>
 									update( [ 'comingSoon', 'page_id' ], parseInt( val, 10 ) )
 								}
-								__nextHasNoMarginBottom
 							/>
 						</div>
 					) }

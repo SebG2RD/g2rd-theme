@@ -430,8 +430,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						{ value: 'image',    label: __( 'Image', 'g2rd' ) },
 					] }
 					onChange={ ( v ) => setAttributes( { bgType: v } ) }
-					__next40pxDefaultSize={ true }
-					__nextHasNoMarginBottom={ true }
 				/>
 				{ bgType === 'color' && (
 					<PanelColorSettings
@@ -453,8 +451,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 						placeholder="linear-gradient(135deg, #667eea, #764ba2)"
-						__next40pxDefaultSize={ true }
-						__nextHasNoMarginBottom={ true }
 					/>
 				) }
 				{ bgType === 'image' && (
@@ -485,8 +481,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								{ value: 'auto',    label: 'Auto' },
 							] }
 							onChange={ ( v ) => setAttributes( { bgImageSize: v } ) }
-							__next40pxDefaultSize={ true }
-							__nextHasNoMarginBottom={ true }
 						/>
 						<TextControl
 							label={ __( 'Position', 'g2rd' ) }
@@ -495,8 +489,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							__next40pxDefaultSize
 							__nextHasNoMarginBottom
 							placeholder="center center"
-							__next40pxDefaultSize={ true }
-							__nextHasNoMarginBottom={ true }
 						/>
 					</>
 				) }
@@ -552,8 +544,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						{ value: 'double', label: 'Double' },
 					] }
 					onChange={ ( v ) => setAttributes( { borderStyle: v } ) }
-					__next40pxDefaultSize={ true }
-					__nextHasNoMarginBottom={ true }
 				/>
 				{ borderWidth && (
 					<PanelColorSettings
@@ -576,8 +566,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						{ value: 'auto',    label: 'Auto' },
 					] }
 					onChange={ ( v ) => setAttributes( { overflow: v } ) }
-					__next40pxDefaultSize={ true }
-					__nextHasNoMarginBottom={ true }
 				/>
 			</PanelBody>
 	);
@@ -614,8 +602,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				value={ animation }
 				options={ ANIMATIONS }
 				onChange={ ( v ) => setAttributes( { animation: v } ) }
-				__next40pxDefaultSize={ true }
-				__nextHasNoMarginBottom={ true }
 			/>
 				{ animation !== 'none' && (
 					<>
@@ -624,16 +610,12 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							value={ animationDelay }
 							onChange={ ( v ) => setAttributes( { animationDelay: v } ) }
 							min={ 0 } max={ 2000 } step={ 50 }
-							__next40pxDefaultSize={ true }
-							__nextHasNoMarginBottom={ true }
 						/>
 						<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom
 							label={ __( 'Durée (ms)', 'g2rd' ) }
 							value={ animationDuration }
 							onChange={ ( v ) => setAttributes( { animationDuration: v } ) }
 							min={ 100 } max={ 3000 } step={ 50 }
-							__next40pxDefaultSize={ true }
-							__nextHasNoMarginBottom={ true }
 						/>
 						<SelectControl __next40pxDefaultSize __nextHasNoMarginBottom
 							label={ __( 'Accélération', 'g2rd' ) }
@@ -646,8 +628,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								{ value: 'linear',      label: 'Linear' },
 							] }
 							onChange={ ( v ) => setAttributes( { animationEasing: v } ) }
-							__next40pxDefaultSize={ true }
-							__nextHasNoMarginBottom={ true }
 						/>
 					</>
 				) }

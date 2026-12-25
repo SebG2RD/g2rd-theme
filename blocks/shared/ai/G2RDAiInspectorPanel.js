@@ -63,10 +63,6 @@ export function G2RDAiInspectorPanel( { blockType, attributes, setAttributes } )
 	const config  = window.g2rdAiConfig ?? {};
 	const actions = BLOCK_ACTIONS[ blockType ] ?? [];
 
-	if ( ! config.enabled || ! config.blocksEnabled || ! actions.length ) {
-		return null;
-	}
-
 	const [ currentAction, setCurrentAction ] = useState( null );
 
 	const { generate, loading, result, parsed, error, reset } = useG2RDAi();
@@ -120,6 +116,10 @@ export function G2RDAiInspectorPanel( { blockType, attributes, setAttributes } )
 			document.body.removeChild( el );
 		} );
 	}, [ result ] );
+
+	if ( ! config.enabled || ! config.blocksEnabled || ! actions.length ) {
+		return null;
+	}
 
 	return (
 		<InspectorControls>

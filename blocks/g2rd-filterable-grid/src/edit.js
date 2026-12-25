@@ -715,7 +715,6 @@ export default function Edit({ attributes, setAttributes, clientId }) {
               { label: __("None — taille originale",   "g2rd"), value: "none" },
             ] }
             onChange={ (v) => setAttributes({ imageObjectFit: v }) }
-            __nextHasNoMarginBottom
           />
         </PanelBody>
 

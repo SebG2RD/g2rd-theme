@@ -103,9 +103,9 @@ function ShadowRow( { index, attrs, set } ) {
 					clearable={ true }
 					__experimentalIsRenderedInSidebar
 				/>
-					<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label="X (px)" value={ attrs[ xKey ] } onChange={ ( v ) => set( { [ xKey ]: v } ) } min={ -20 } max={ 20 } __nextHasNoMarginBottom />
-					<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label="Y (px)" value={ attrs[ yKey ] } onChange={ ( v ) => set( { [ yKey ]: v } ) } min={ -20 } max={ 20 } __nextHasNoMarginBottom />
-					<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label={ __( "Flou (px)", "g2rd" ) } value={ attrs[ bKey ] } onChange={ ( v ) => set( { [ bKey ]: v } ) } min={ 0 } max={ 40 } __nextHasNoMarginBottom />
+					<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label="X (px)" value={ attrs[ xKey ] } onChange={ ( v ) => set( { [ xKey ]: v } ) } min={ -20 } max={ 20 } />
+					<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label="Y (px)" value={ attrs[ yKey ] } onChange={ ( v ) => set( { [ yKey ]: v } ) } min={ -20 } max={ 20 } />
+					<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label={ __( "Flou (px)", "g2rd" ) } value={ attrs[ bKey ] } onChange={ ( v ) => set( { [ bKey ]: v } ) } min={ 0 } max={ 40 } />
 				</>
 			) }
 		</div>
@@ -328,8 +328,8 @@ export default function Edit( { attributes, setAttributes } ) {
 							<ColorPalette value={ highlightBgColor } onChange={ ( v ) => setAttributes( { highlightBgColor: v || "" } ) } clearable __experimentalIsRenderedInSidebar />
 							<p style={{ fontSize: "11px", fontWeight: 600, margin: "8px 0 4px", textTransform: "uppercase" }}>{ __( "Texte", "g2rd" ) }</p>
 							<ColorPalette value={ highlightTextColor } onChange={ ( v ) => setAttributes( { highlightTextColor: v || "" } ) } clearable __experimentalIsRenderedInSidebar />
-							<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label={ __( "Padding horizontal (px)", "g2rd" ) } value={ highlightPadding }      onChange={ ( v ) => setAttributes( { highlightPadding: v } ) }      min={ 0 } max={ 40 } __nextHasNoMarginBottom />
-							<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label={ __( "Arrondi (px)", "g2rd" ) }            value={ highlightBorderRadius } onChange={ ( v ) => setAttributes( { highlightBorderRadius: v } ) } min={ 0 } max={ 50 } __nextHasNoMarginBottom />
+							<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label={ __( "Padding horizontal (px)", "g2rd" ) } value={ highlightPadding }      onChange={ ( v ) => setAttributes( { highlightPadding: v } ) }      min={ 0 } max={ 40 } />
+							<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label={ __( "Arrondi (px)", "g2rd" ) }            value={ highlightBorderRadius } onChange={ ( v ) => setAttributes( { highlightBorderRadius: v } ) } min={ 0 } max={ 50 } />
 						</>
 					) }
 					<p className="g2rd-control-label">{ __( "Élément décoratif", "g2rd" ) }</p>
@@ -352,12 +352,12 @@ export default function Edit( { attributes, setAttributes } ) {
 						</>
 					) }
 					{ ( decoratorType === "zigzag" || decoratorType === "border" || decoratorType === "circle" ) && (
-						<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label={ __( "Épaisseur (px)", "g2rd" ) } value={ decoratorSize } onChange={ ( v ) => setAttributes( { decoratorSize: v } ) } min={ 1 } max={ 10 } __nextHasNoMarginBottom />
+						<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label={ __( "Épaisseur (px)", "g2rd" ) } value={ decoratorSize } onChange={ ( v ) => setAttributes( { decoratorSize: v } ) } min={ 1 } max={ 10 } />
 					) }
 					{ decoratorType === "number" && (
 						<>
-							<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label={ __( "Numéro affiché", "g2rd" ) } value={ numberValue } onChange={ ( v ) => setAttributes( { numberValue: v } ) } min={ 0 } max={ 99 } __nextHasNoMarginBottom />
-							<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label={ __( "Taille du badge (px)", "g2rd" ) } value={ numberSize } onChange={ ( v ) => setAttributes( { numberSize: v } ) } min={ 24 } max={ 120 } __nextHasNoMarginBottom />
+							<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label={ __( "Numéro affiché", "g2rd" ) } value={ numberValue } onChange={ ( v ) => setAttributes( { numberValue: v } ) } min={ 0 } max={ 99 } />
+							<RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label={ __( "Taille du badge (px)", "g2rd" ) } value={ numberSize } onChange={ ( v ) => setAttributes( { numberSize: v } ) } min={ 24 } max={ 120 } />
 							<p style={{ fontSize: "11px", fontWeight: 600, margin: "8px 0 4px", textTransform: "uppercase" }}>{ __( "Fond du badge", "g2rd" ) }</p>
 							<ColorPalette value={ numberBgColor } onChange={ ( v ) => setAttributes( { numberBgColor: v || "" } ) } clearable __experimentalIsRenderedInSidebar />
 							<p style={{ fontSize: "11px", fontWeight: 600, margin: "8px 0 4px", textTransform: "uppercase" }}>{ __( "Couleur du numéro", "g2rd" ) }</p>
@@ -482,7 +482,6 @@ export default function Edit( { attributes, setAttributes } ) {
 						value={ animationSpeed }
 						onChange={ ( v ) => setAttributes( { animationSpeed: v } ) }
 						min={ 500 } max={ 8000 } step={ 100 }
-						__nextHasNoMarginBottom
 					/>
 				</PanelBody>
 			</InspectorControls>

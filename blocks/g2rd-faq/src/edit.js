@@ -171,7 +171,6 @@ export default function Edit({ attributes, setAttributes }) {
                 __next40pxDefaultSize
                 __nextHasNoMarginBottom
                 help={__("Emoji ou caractère (ex. ❓ 💬 🙋)", "g2rd")}
-                __nextHasNoMarginBottom
               />
               <TextControl
                 label={__("Texte de l'en-tête", "g2rd")}
@@ -300,7 +299,6 @@ export default function Edit({ attributes, setAttributes }) {
                     __nextHasNoMarginBottom
                     onClick={(e) => e.stopPropagation()}
                     className="g2rd-faq__question-input"
-                    __nextHasNoMarginBottom
                   />
                   <span className="g2rd-faq__icon">
                     {isOpen ? icons.open : icons.closed}
@@ -316,7 +314,6 @@ export default function Edit({ attributes, setAttributes }) {
                       onChange={(v) => updateItem(idx, "answer", v)}
                       __nextHasNoMarginBottom
                       rows={4}
-                      __nextHasNoMarginBottom
                     />
                     <div className="g2rd-faq__item-actions">
                       <Button

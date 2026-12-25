@@ -339,21 +339,18 @@ export default function Edit( { attributes, setAttributes } ) {
                     </a>.
                   </span>
                 }
-                __nextHasNoMarginBottom
               />
               <RangeControl __next40pxDefaultSize __nextHasNoMarginBottom
                 label={ __( "Note minimum", "g2rd" ) }
                 value={ googleMinRating }
                 onChange={ ( v ) => setAttributes( { googleMinRating: v } ) }
                 min={ 1 } max={ 5 }
-                __nextHasNoMarginBottom
               />
               <RangeControl __next40pxDefaultSize __nextHasNoMarginBottom
                 label={ __( "Nombre d'avis à afficher (max 5)", "g2rd" ) }
                 value={ googleMaxReviews }
                 onChange={ ( v ) => setAttributes( { googleMaxReviews: v } ) }
                 min={ 1 } max={ 5 }
-                __nextHasNoMarginBottom
               />
               <Notice status="info" isDismissible={ false } style={ { marginTop: 8 } }>
                 { __( "L'API Google Places retourne au maximum 5 avis. Pour un mode marquee avec tous vos avis, utilisez des témoignages manuels.", "g2rd" ) }
@@ -392,7 +389,6 @@ export default function Edit( { attributes, setAttributes } ) {
                   value={ googleColumns || 3 }
                   onChange={ ( v ) => setAttributes( { googleColumns: v } ) }
                   min={ 1 } max={ 4 }
-                  __nextHasNoMarginBottom
                 />
               ) }
 
@@ -403,7 +399,6 @@ export default function Edit( { attributes, setAttributes } ) {
                   onChange={ ( v ) => setAttributes( { googleMarqueeSpeed: v } ) }
                   min={ 5 } max={ 120 } step={ 5 }
                   help={ __( "Durée d'un cycle complet. Faible = rapide, élevé = lent.", "g2rd" ) }
-                  __nextHasNoMarginBottom
                 />
               ) }
 
@@ -493,7 +488,6 @@ export default function Edit( { attributes, setAttributes } ) {
                   onChange={ ( v ) => setAttributes( { googleMaxTextLength: v } ) }
                   min={ 0 } max={ 500 } step={ 25 }
                   help={ __( "0 = illimité. Tronque les longs avis pour uniformiser.", "g2rd" ) }
-                  __nextHasNoMarginBottom
                 />
               </div>
 

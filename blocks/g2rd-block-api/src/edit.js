@@ -252,7 +252,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						placeholder="Authorization"
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
-placeholder="Authorization"/>
+					/>
 					<TextControl
 						label={ __( 'Valeur', 'g2rd' ) }
 						value={ newHeaderValue }
@@ -260,7 +260,7 @@ placeholder="Authorization"/>
 						placeholder="Authorization: valeur côté serveur uniquement…"
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
-placeholder="Authorization: valeur côté serveur uniquement…"/>
+					/>
 					<Button variant="primary" size="small" onClick={ addHeader }>
 						{ __( "Ajouter l'en-tête", 'g2rd' ) }
 					</Button>
@@ -409,7 +409,7 @@ placeholder="Authorization: valeur côté serveur uniquement…"/>
 							placeholder=".titre-element"
 							__next40pxDefaultSize
 							__nextHasNoMarginBottom
-placeholder=".titre-element"/>
+						/>
 						<TextControl
 							label={ __( "Clé de l'API", 'g2rd' ) }
 							value={ newMapKey }
@@ -417,7 +417,7 @@ placeholder=".titre-element"/>
 							placeholder="title ou urls[small]"
 							__next40pxDefaultSize
 							__nextHasNoMarginBottom
-placeholder="title ou urls[small]"/>
+						/>
 						<Button variant="primary" size="small" onClick={ addMapping }>
 							{ __( 'Ajouter le mapping', 'g2rd' ) }
 						</Button>

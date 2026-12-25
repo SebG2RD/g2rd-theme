@@ -155,8 +155,6 @@ export default function Edit({ attributes, setAttributes }) {
             min={20}
             max={160}
             step={8}
-            __next40pxDefaultSize
-            __nextHasNoMarginBottom
           />
         </PanelBody>
       </InspectorControls>

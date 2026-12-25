@@ -471,8 +471,6 @@ export default function Edit({ attributes, setAttributes }) {
               { label: __("Étirer (stretch)", "g2rd"), value: "stretch" },
             ]}
             onChange={(v) => setAttributes({ alignItems: v })}
-            __next40pxDefaultSize
-            __nextHasNoMarginBottom
           />
           <TextControl
             label={__("Écart média / contenu", "g2rd")}

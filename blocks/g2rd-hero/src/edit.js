@@ -150,8 +150,6 @@ export default function Edit({ attributes, setAttributes }) {
               { label: __("Centré", "g2rd"), value: "center" },
             ]}
             onChange={(val) => setAttributes({ alignment: val })}
-            __next40pxDefaultSize
-            __nextHasNoMarginBottom
           />
         </PanelBody>
       </InspectorControls>
@@ -168,8 +166,6 @@ export default function Edit({ attributes, setAttributes }) {
               { label: __("Image", "g2rd"), value: "image" },
             ]}
             onChange={(val) => setAttributes({ backgroundType: val })}
-            __next40pxDefaultSize
-            __nextHasNoMarginBottom
           />
           {backgroundType === "image" && (
             <>
@@ -202,8 +198,6 @@ export default function Edit({ attributes, setAttributes }) {
                 onChange={(val) => setAttributes({ overlayOpacity: val })}
                 min={0}
                 max={100}
-                __next40pxDefaultSize
-                __nextHasNoMarginBottom
               />
             </>
           )}
@@ -275,8 +269,6 @@ export default function Edit({ attributes, setAttributes }) {
             min={300}
             max={1000}
             step={20}
-            __next40pxDefaultSize
-            __nextHasNoMarginBottom
           />
           <RangeControl __next40pxDefaultSize __nextHasNoMarginBottom
             label={__("Espacement vertical (px)", "g2rd")}
@@ -285,8 +277,6 @@ export default function Edit({ attributes, setAttributes }) {
             min={20}
             max={160}
             step={8}
-            __next40pxDefaultSize
-            __nextHasNoMarginBottom
           />
         </PanelBody>
       </InspectorControls>

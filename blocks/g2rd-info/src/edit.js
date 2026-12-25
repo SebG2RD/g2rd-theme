@@ -436,8 +436,6 @@ export default function Edit({ attributes, setAttributes }) {
                   onChange={(value) => setAttributes({ imageAlt: value })}
                   __next40pxDefaultSize
                   __nextHasNoMarginBottom
-                  __next40pxDefaultSize
-                  __nextHasNoMarginBottom
                 />
               )}
             </>
@@ -451,8 +449,6 @@ export default function Edit({ attributes, setAttributes }) {
             value={layout}
             options={layoutOptions}
             onChange={(value) => setAttributes({ layout: value })}
-            __next40pxDefaultSize
-            __nextHasNoMarginBottom
           />
         </PanelBody>
       </InspectorControls>
@@ -511,8 +507,6 @@ export default function Edit({ attributes, setAttributes }) {
               min={16}
               max={128}
               step={1}
-              __next40pxDefaultSize
-              __nextHasNoMarginBottom
             />
           )}
         </PanelBody>
