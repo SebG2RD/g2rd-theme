@@ -496,6 +496,24 @@
     }
   }
 
+  /* Bandeau cookies (SEOPress) ancré en bas : les boutons flottants passent au-dessus.
+     L'observateur suit aussi sa fermeture et sa réouverture (taille nulle quand masqué). */
+  function liftAboveConsentBanner() {
+    var banner = document.querySelector(".seopress-user-consent.seopress-user-message");
+    if (!banner || !window.ResizeObserver) return;
+    new ResizeObserver(function () {
+      var rect = banner.getBoundingClientRect();
+      var offset = rect.bottom >= window.innerHeight - 1 ? rect.height : 0;
+      document.documentElement.style.setProperty("--g2rd-consent-offset", offset + "px");
+    }).observe(banner);
+  }
+
+  if (document.readyState === "complete") {
+    liftAboveConsentBanner();
+  } else {
+    window.addEventListener("load", liftAboveConsentBanner);
+  }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
   } else {

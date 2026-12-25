@@ -20,7 +20,7 @@ html.has-modal-open .g2rd-dark-mode-toggle {
 
 .g2rd-dark-mode-toggle {
 	position: fixed;
-	bottom: calc(100px + var(--g2rd-float-offset, 0px));
+	bottom: calc(100px + var(--g2rd-float-offset, 0px) + var(--g2rd-consent-offset, 0px));
 	right: 20px;
 	z-index: 9998;
 	display: flex;

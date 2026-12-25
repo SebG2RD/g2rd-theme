@@ -205,10 +205,11 @@ body.a11y-grayscale > *:not(.a11y-widget):not(.a11y-scroll-top) {
    sous un ancêtre transformé (transform/filter/will-change capturent sinon le
    position:fixed du panneau et l'envoient en bas du document). */
 /* --g2rd-float-offset : un thème enfant remonte tous les boutons flottants
-   (accessibilité, haut de page, mode sombre) au-dessus de sa barre fixe. */
+   (accessibilité, haut de page, mode sombre) au-dessus de sa barre fixe.
+   --g2rd-consent-offset : posé par accessibility.js tant qu'un bandeau cookies est affiché. */
 .a11y-widget {
   position: fixed;
-  bottom: calc(32px + var(--g2rd-float-offset, 0px));
+  bottom: calc(32px + var(--g2rd-float-offset, 0px) + var(--g2rd-consent-offset, 0px));
   left: 32px;
   z-index: 10000;
 }
@@ -262,7 +263,7 @@ html.has-modal-open .a11y-scroll-top {
      Repli : couleur primaire du thème, puis navy neutre. */
   --_accent: var(--g2rd-top-accent, var(--wp--preset--color--primary, #0f172a));
   position: fixed;
-  bottom: calc(32px + var(--g2rd-float-offset, 0px));
+  bottom: calc(32px + var(--g2rd-float-offset, 0px) + var(--g2rd-consent-offset, 0px));
   right: 32px;
   z-index: 10000;
   background: var(--_accent);
@@ -309,7 +310,7 @@ html.has-modal-open .a11y-scroll-top {
   z-index: 1;
   width: 300px;
   max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 120px);
+  max-height: calc(100vh - 120px - var(--g2rd-float-offset, 0px) - var(--g2rd-consent-offset, 0px));
   background: var(--wp--preset--color--white, #fff);
   border-radius: 16px;
   box-shadow:
@@ -564,18 +565,18 @@ html.has-modal-open .a11y-scroll-top {
 
 @media (max-width: 480px) {
   .a11y-widget {
-    bottom: calc(16px + var(--g2rd-float-offset, 0px));
+    bottom: calc(16px + var(--g2rd-float-offset, 0px) + var(--g2rd-consent-offset, 0px));
     left: 16px;
   }
 
   .a11y-panel {
     width: calc(100vw - 32px);
     max-width: none;
-    max-height: calc(100vh - 100px);
+    max-height: calc(100vh - 100px - var(--g2rd-float-offset, 0px) - var(--g2rd-consent-offset, 0px));
   }
 
   .a11y-scroll-top {
-    bottom: calc(16px + var(--g2rd-float-offset, 0px));
+    bottom: calc(16px + var(--g2rd-float-offset, 0px) + var(--g2rd-consent-offset, 0px));
     right: 16px;
   }
 }
