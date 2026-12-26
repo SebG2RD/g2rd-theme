@@ -5,7 +5,8 @@
 
 const { test } = require( 'node:test' );
 const assert = require( 'node:assert' );
-const { spawnSync } = require( 'node:child_process' );
+const { spawn, spawnSync } = require( 'node:child_process' );
+const http = require( 'node:http' );
 const path = require( 'node:path' );
 
 const BRIDGE = path.join( __dirname, '../../tools/g2rd-mcp-bridge.js' );
@@ -19,13 +20,35 @@ const start = ( url ) =>
 	} ).status;
 
 test( 'refuse le HTTP vers un hôte distant', () => {
-	for ( const url of [ 'http://example.com/mcp', 'http://localhost.example.com/mcp', 'ftp://example.com/mcp' ] ) {
+	for ( const url of [ 'http://example.com/mcp', 'http://localhost.example.com/mcp', 'http://site.local/mcp', 'ftp://example.com/mcp' ] ) {
 		assert.strictEqual( start( url ), 1, url );
 	}
 } );
 
 test( 'accepte HTTPS et le HTTP de développement local', () => {
-	for ( const url of [ 'https://example.com/mcp', 'http://localhost:8080/mcp', 'http://127.0.0.1/mcp', 'http://[::1]/mcp', 'http://site.local/mcp', 'http://site.test/mcp' ] ) {
+	for ( const url of [ 'https://example.com/mcp', 'http://localhost:8080/mcp', 'http://127.0.0.1/mcp', 'http://[::1]/mcp', 'http://site.localhost/mcp' ] ) {
 		assert.strictEqual( start( url ), 0, url );
 	}
+} );
+
+test( 'un refus sans identifiant reste rattaché à la requête', async () => {
+	// Le serveur refuse le transport avant de lire le contenu : il ne connaît pas l’id.
+	const server = http.createServer( ( req, res ) => {
+		res.writeHead( 403, { 'Content-Type': 'application/json' } );
+		res.end( JSON.stringify( { jsonrpc: '2.0', error: { code: -32001, message: 'HTTPS required' }, id: null } ) );
+	} );
+	await new Promise( ( done ) => server.listen( 0, '127.0.0.1', done ) );
+
+	const child = spawn( process.execPath, [ BRIDGE ], {
+		env: { ...process.env, G2RD_MCP_URL: `http://127.0.0.1:${ server.address().port }/mcp`, G2RD_MCP_TOKEN: 'jeton-factice' },
+	} );
+	let out = '';
+	child.stdout.on( 'data', ( chunk ) => { out += chunk; } );
+	child.stdin.end( JSON.stringify( { jsonrpc: '2.0', method: 'tools/list', id: 42 } ) + '\n' );
+	await new Promise( ( done ) => child.on( 'close', done ) );
+	server.close();
+
+	const reply = JSON.parse( out.trim() );
+	assert.strictEqual( reply.id, 42 );
+	assert.strictEqual( reply.error.message, 'HTTPS required' );
 } );

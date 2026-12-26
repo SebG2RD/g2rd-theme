@@ -163,6 +163,7 @@ class McpSecurityGate {
 			'user_id'      => $user_id,
 			'token_id'     => 0,
 			'ip_address'   => $client_ip,
+			'user_agent'   => \sanitize_text_field( \wp_unslash( (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ) ) ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- ?? fournit le défaut.
 			'ability_name' => $ability_name,
 			'input'        => $input,
 			'decision'     => 'allowed',

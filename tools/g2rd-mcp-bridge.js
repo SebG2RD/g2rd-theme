@@ -75,8 +75,8 @@ try {
 	process.exit( 1 );
 }
 
-// Le jeton part dans chaque requête : HTTP n'est toléré que vers la machine de développement.
-const isLocalHost = /^(localhost|127(\.\d{1,3}){3}|\[::1\]|.+\.(local|localhost|test))$/i.test( parsedUrl.hostname );
+// Le jeton part dans chaque requête : HTTP n'est toléré que vers cette machine (pas .local, qui désigne le réseau).
+const isLocalHost = /^(localhost|127(\.\d{1,3}){3}|\[::1\]|.+\.localhost)$/i.test( parsedUrl.hostname );
 if ( parsedUrl.protocol !== 'https:' && ! ( parsedUrl.protocol === 'http:' && isLocalHost ) ) {
 	process.stderr.write( '[g2rd-mcp-bridge] Erreur : G2RD_MCP_URL doit commencer par https:// (le jeton serait envoyé en clair).\n' );
 	process.exit( 1 );
@@ -144,6 +144,8 @@ rl.on( 'line', ( line ) => {
 				parsed.jsonrpc === '2.0' &&
 				! ( 'code' in parsed && 'message' in parsed && ! ( 'result' in parsed || 'error' in parsed ) )
 			) {
+				// Un refus émis avant lecture du contenu n'a pas d'id : sans lui le client attend.
+				parsed.id = parsed.id ?? body.id ?? null;
 				process.stdout.write( JSON.stringify( parsed ) + '\n' );
 				return;
 			}
