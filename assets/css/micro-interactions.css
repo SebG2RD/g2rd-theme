@@ -22,6 +22,14 @@
   transform: translateY(0);
 }
 
+/* Sans JavaScript, personne n'ajoute .is-visible : le contenu doit rester lisible. */
+@media (scripting: none) {
+  .scroll-animation {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* Variantes de direction */
 .scroll-animation--left {
   transform: translateX(-32px);

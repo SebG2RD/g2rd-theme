@@ -63,6 +63,7 @@ class ScriptsManager {
         \add_action('wp_enqueue_scripts', [$this, 'applyDeferStrategy'], 999);
         \add_action('admin_enqueue_scripts', [$this, 'enqueueAdminScripts']);
         \add_filter('litespeed_optm_js_exc',  [$this, 'excludeFromLitespeed']);
+        \add_filter('litespeed_optm_js_defer_exc', [$this, 'excludeDelayFromLitespeed']);
         \add_filter('litespeed_optm_css_exc', [$this, 'excludeCssFromLitespeed']);
         \add_action('wp', [$this, 'conditionalMagicPageStyle']);
     }
@@ -84,10 +85,25 @@ class ScriptsManager {
         $excludes[] = 'clickable-articles.js';
         $excludes[] = 'gsap-animation.js';
         $excludes[] = 'carousel-frontend.js';
+        $excludes[] = 'micro-interactions.js';
         // Suivi de contact : un premier tap sur un lien tel: ne doit pas précéder
         // le chargement différé du script, sinon le clic est perdu.
         $excludes[] = 'contact-tracking.js';
         $excludes[] = 'g2rdContactTracking';
+        return $excludes;
+    }
+
+    /**
+     * Exclut du chargement différé ou retardé de LiteSpeed (filtre distinct de
+     * l'exclusion ci-dessus, qui ne couvre que la minification et la fusion).
+     *
+     * Les blocs « scroll-animation » sont invisibles tant que ce script n'a pas tourné.
+     *
+     * @param array $excludes Liste des patterns d'exclusion.
+     * @return array
+     */
+    public function excludeDelayFromLitespeed( array $excludes ): array {
+        $excludes[] = 'micro-interactions.js';
         return $excludes;
     }
 
