@@ -1367,7 +1367,7 @@ class McpAbilities {
 			],
 			'g2rd_list-form-entries' => [
 				'name'           => 'g2rd_list-form-entries',
-				'description'    => 'Lists the entries of a Fluent Forms form. Personal data is masked: only answers matching a predefined option (select, radio, checkbox, rating) are readable. Entries cannot be searched.',
+				'description'    => 'Lists the entries of a Fluent Forms form, newest first; trashed entries only with status=trashed. Personal data is masked: only answers matching a predefined option (select, radio, checkbox, rating) are readable. Entries cannot be searched.',
 				'required_scope' => 'read_only',
 				'wp_capability'  => 'manage_options',
 				'inputSchema'    => [

@@ -1112,6 +1112,33 @@ if (!function_exists('wp_remote_request')) {
 // Fluent Forms : les tests fournissent les deux modules de son API PHP.
 if (!function_exists('fluentFormApi')) {
     function fluentFormApi(string $module = 'forms') {
-        return $GLOBALS['g2rd_fluent'][$module];
+        return $GLOBALS['g2rd_fluent'][$module] ?? throw new \Exception('No Module found with name ' . $module);
     }
+}
+
+// Modèle Fluent Forms des entrées : filtre, compte et pagine en mémoire.
+if (!class_exists('FluentForm\\App\\Models\\Submission', false)) {
+    class G2rdFluentSubmissionStub {
+        private array $rows;
+        private int $skip = 0;
+        private ?int $take = null;
+        public function __construct(array $rows) { $this->rows = $rows; }
+        public static function __callStatic(string $name, array $args): self {
+            return (new self($GLOBALS['g2rd_fluent_entries'] ?? []))->__call($name, $args);
+        }
+        public function __call(string $name, array $args): self {
+            [$column, $operator, $value] = 3 === count($args) ? $args : [$args[0], '=', $args[1]];
+            $this->rows = array_filter($this->rows, static fn($row) => '!=' === $operator ? $row->$column != $value : $row->$column == $value);
+            return $this;
+        }
+        public function orderBy(string $column, string $direction): self {
+            usort($this->rows, static fn($a, $b) => 'DESC' === $direction ? $b->$column <=> $a->$column : $a->$column <=> $b->$column);
+            return $this;
+        }
+        public function limit(int $take): self { $this->take = $take; return $this; }
+        public function offset(int $skip): self { $this->skip = $skip; return $this; }
+        public function count(): int { return count($this->rows); }
+        public function get(): array { return array_slice(array_values($this->rows), $this->skip, $this->take); }
+    }
+    class_alias(G2rdFluentSubmissionStub::class, 'FluentForm\\App\\Models\\Submission');
 }

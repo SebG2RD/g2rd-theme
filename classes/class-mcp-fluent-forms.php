@@ -2,7 +2,9 @@
 /**
  * MCP Fluent Forms — lecture seule des formulaires et des entrées.
  *
- * Passe par l'API PHP du plugin (fluentFormApi), jamais par du SQL.
+ * Passe par l'API PHP du plugin (fluentFormApi) et son modèle Submission, jamais
+ * par du SQL. L'API des entrées compte après avoir paginé (total faux dès la
+ * page 2) et ne sait pas exclure la corbeille : d'où le modèle.
  *
  * Données personnelles : une réponse n'est lisible que si elle correspond à une
  * option prédéfinie du formulaire. Tout le reste est masqué, ce qui retire aussi
@@ -35,9 +37,9 @@ class McpFluentForms {
 	/** Taille de page maximale. */
 	private const MAX_PER_PAGE = 50;
 
-	/** @return bool True si Fluent Forms est actif. */
+	/** @return bool True si Fluent Forms est actif et expose ce qui est lu ici. */
 	public static function is_available(): bool {
-		return \function_exists( 'fluentFormApi' );
+		return \function_exists( 'fluentFormApi' ) && \class_exists( '\FluentForm\App\Models\Submission' );
 	}
 
 	/**
@@ -45,10 +47,32 @@ class McpFluentForms {
 	 * @return array<string, mixed>
 	 */
 	public static function list_forms( array $args ): array {
-		if ( ! self::is_available() ) {
-			return self::error( 'Fluent Forms is not active on this site.' );
-		}
+		return self::guard( static fn(): array => self::read_forms( $args ) );
+	}
 
+	/**
+	 * @param array<string, mixed> $args form_id.
+	 * @return array<string, mixed>
+	 */
+	public static function get_form( array $args ): array {
+		return self::guard( static fn(): array => self::read_form( $args ) );
+	}
+
+	/**
+	 * @param array<string, mixed> $args form_id, page, per_page, status.
+	 * @return array<string, mixed>
+	 */
+	public static function list_entries( array $args ): array {
+		return self::guard( static fn(): array => self::read_entries( $args ) );
+	}
+
+	// ── Lectures ──────────────────────────────────────────────────────────────
+
+	/**
+	 * @param array<string, mixed> $args page, per_page, search.
+	 * @return array<string, mixed>
+	 */
+	private static function read_forms( array $args ): array {
 		$result = \fluentFormApi( 'forms' )->forms(
 			[
 				'page'     => self::page( $args ),
@@ -78,7 +102,7 @@ class McpFluentForms {
 	 * @param array<string, mixed> $args form_id.
 	 * @return array<string, mixed>
 	 */
-	public static function get_form( array $args ): array {
+	private static function read_form( array $args ): array {
 		$form = self::find_form( $args );
 		if ( \is_array( $form ) ) {
 			return $form;
@@ -110,26 +134,31 @@ class McpFluentForms {
 	 * @param array<string, mixed> $args form_id, page, per_page, status.
 	 * @return array<string, mixed>
 	 */
-	public static function list_entries( array $args ): array {
+	private static function read_entries( array $args ): array {
 		$form = self::find_form( $args );
 		if ( \is_array( $form ) ) {
 			return $form;
 		}
 
 		$status = (string) ( $args['status'] ?? 'all' );
-		$result = \fluentFormApi( 'submissions' )->get(
-			[
-				'form_ids'   => [ (int) $form->id ],
-				'per_page'   => self::per_page( $args ),
-				'page'       => self::page( $args ),
-				'entry_type' => \in_array( $status, self::STATUSES, true ) ? $status : 'all',
-			]
-		);
+		$query  = \FluentForm\App\Models\Submission::where( 'form_id', (int) $form->id );
+		// « all » exclut la corbeille, comme le compteur de g2rd_list-forms.
+		if ( 'all' !== $status && \in_array( $status, self::STATUSES, true ) ) {
+			$query->where( 'status', $status );
+		} else {
+			$query->where( 'status', '!=', 'trashed' );
+		}
+
+		$total = (int) $query->count();
+		$rows  = $query->orderBy( 'id', 'DESC' )
+			->limit( self::per_page( $args ) )
+			->offset( ( self::page( $args ) - 1 ) * self::per_page( $args ) )
+			->get();
 		$inputs = self::inputs( $form );
 
 		$entries = [];
-		foreach ( $result['data'] as $entry ) {
-			$response = (array) $entry->response;
+		foreach ( $rows as $entry ) {
+			$response = (array) \json_decode( (string) $entry->response, true );
 			$values   = [];
 			// Seuls les champs du formulaire : les clés techniques restent sur le site.
 			foreach ( $inputs as $name => $input ) {
@@ -149,12 +178,30 @@ class McpFluentForms {
 		return [
 			'ok'      => true,
 			'form_id' => (int) $form->id,
-			'total'   => (int) $result['total'],
+			'total'   => $total,
 			'entries' => $entries,
 		];
 	}
 
 	// ── Aides privées ─────────────────────────────────────────────────────────
+
+	/**
+	 * Une version inattendue du plugin donne une erreur d'outil, pas un HTTP 500.
+	 *
+	 * @param callable $read Lecture à exécuter.
+	 * @return array<string, mixed>
+	 */
+	private static function guard( callable $read ): array {
+		if ( ! self::is_available() ) {
+			return self::error( 'Fluent Forms is not active on this site, or its version is not supported.' );
+		}
+
+		try {
+			return $read();
+		} catch ( \Throwable $e ) {
+			return self::error( 'Fluent Forms could not be read. Check that the plugin is up to date.' );
+		}
+	}
 
 	/**
 	 * Retourne la réponse si chaque valeur est une option du champ, le masque sinon.
@@ -187,10 +234,6 @@ class McpFluentForms {
 	 * @return object|array<string, mixed> Le formulaire, ou la réponse d'erreur.
 	 */
 	private static function find_form( array $args ): object|array {
-		if ( ! self::is_available() ) {
-			return self::error( 'Fluent Forms is not active on this site.' );
-		}
-
 		$id   = \absint( $args['form_id'] ?? 0 );
 		$form = $id > 0 ? \fluentFormApi( 'forms' )->find( $id ) : null;
 

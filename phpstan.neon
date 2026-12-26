@@ -19,3 +19,4 @@ parameters:
         - '#Instantiated class \\?WC_Product_(Simple|Variable|Variation) not found\.#'
         # Fluent Forms : même règle, McpFluentForms::is_available() précède chaque appel.
         - '#Function fluentFormApi not found\.#'
+        - '#unknown class FluentForm\\App\\Models\\Submission\.#'
