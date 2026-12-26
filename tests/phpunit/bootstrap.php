@@ -276,6 +276,12 @@ if (!function_exists('site_url')) {
     }
 }
 
+if (!function_exists('wp_register_ability')) {
+    function wp_register_ability(string $name, array $args): void {
+        $GLOBALS['g2rd_registered_abilities'][$name] = $args;
+    }
+}
+
 // WordPress post stubs for McpAbilities tests.
 if (!class_exists('WP_Post')) {
     class WP_Post {

@@ -22,6 +22,47 @@ namespace G2RD;
  */
 class Abilities {
 
+	/** @var McpSecurityGate|null Contrôle d'accès partagé avec le serveur MCP. */
+	private ?McpSecurityGate $gate;
+
+	/**
+	 * @param McpSecurityGate|null $gate Null : construit à la première exécution.
+	 */
+	public function __construct( ?McpSecurityGate $gate = null ) {
+		$this->gate = $gate;
+	}
+
+	/**
+	 * Enregistre une capacité dont l'exécution passe par le contrôle d'accès.
+	 *
+	 * @param string               $name Identifiant de la capacité.
+	 * @param array<string, mixed> $args Arguments de wp_register_ability().
+	 * @return void
+	 */
+	private function register( string $name, array $args ): void {
+		$execute = $args['execute_callback'];
+
+		$args['execute_callback'] = function ( ...$input ) use ( $name, $execute ) {
+			if ( ! $this->gate()->authorize_wp_user( $name, $input[0] ?? [] ) ) {
+				return new \WP_Error( 'g2rd_rate_limited', \__( 'Trop de requêtes. Réessayez dans une minute.', 'g2rd' ), [ 'status' => 429 ] );
+			}
+			return $execute( ...$input );
+		};
+
+		\wp_register_ability( $name, $args );
+	}
+
+	/** @return McpSecurityGate */
+	private function gate(): McpSecurityGate {
+		if ( null === $this->gate ) {
+			$crypto     = new McpEncryption();
+			$audit      = new McpAuditLog( $crypto );
+			$this->gate = new McpSecurityGate( new McpTokenManager( $crypto, $audit ), new McpRateLimiter( $crypto ), $audit );
+		}
+
+		return $this->gate;
+	}
+
 	/**
 	 * Enregistre les hooks si l'API est disponible et activée.
 	 *
@@ -105,7 +146,7 @@ class Abilities {
 	private function registerPortfolioAbilities(): void {
 
 		// ── Lister ────────────────────────────────────────────────────────────
-		\wp_register_ability(
+		$this->register(
 			'g2rd/portfolios',
 			[
 				'label'               => \__( 'Lister les projets portfolio', 'g2rd' ),
@@ -130,7 +171,7 @@ class Abilities {
 		);
 
 		// ── Voir ──────────────────────────────────────────────────────────────
-		\wp_register_ability(
+		$this->register(
 			'g2rd/view-portfolio',
 			[
 				'label'       => \__( 'Voir un projet portfolio', 'g2rd' ),
@@ -154,7 +195,7 @@ class Abilities {
 		);
 
 		// ── Créer ─────────────────────────────────────────────────────────────
-		\wp_register_ability(
+		$this->register(
 			'g2rd/create-portfolio',
 			[
 				'label'       => \__( 'Créer un projet portfolio', 'g2rd' ),
@@ -191,7 +232,7 @@ class Abilities {
 		);
 
 		// ── Modifier ──────────────────────────────────────────────────────────
-		\wp_register_ability(
+		$this->register(
 			'g2rd/update-portfolio',
 			[
 				'label'       => \__( 'Modifier un projet portfolio', 'g2rd' ),
@@ -229,7 +270,7 @@ class Abilities {
 		);
 
 		// ── Supprimer ─────────────────────────────────────────────────────────
-		\wp_register_ability(
+		$this->register(
 			'g2rd/delete-portfolio',
 			[
 				'label'       => \__( 'Supprimer un projet portfolio', 'g2rd' ),
@@ -271,7 +312,7 @@ class Abilities {
 	 */
 	private function registerPrestationsAbilities(): void {
 
-		\wp_register_ability(
+		$this->register(
 			'g2rd/prestations',
 			[
 				'label'       => \__( 'Lister les prestations', 'g2rd' ),
@@ -298,7 +339,7 @@ class Abilities {
 			]
 		);
 
-		\wp_register_ability(
+		$this->register(
 			'g2rd/view-prestation',
 			[
 				'label'       => \__( 'Voir une prestation', 'g2rd' ),
@@ -315,7 +356,7 @@ class Abilities {
 			]
 		);
 
-		\wp_register_ability(
+		$this->register(
 			'g2rd/create-prestation',
 			[
 				'label'       => \__( 'Créer une prestation', 'g2rd' ),
@@ -339,7 +380,7 @@ class Abilities {
 			]
 		);
 
-		\wp_register_ability(
+		$this->register(
 			'g2rd/update-prestation',
 			[
 				'label'       => \__( 'Modifier une prestation', 'g2rd' ),
@@ -364,7 +405,7 @@ class Abilities {
 			]
 		);
 
-		\wp_register_ability(
+		$this->register(
 			'g2rd/delete-prestation',
 			[
 				'label'       => \__( 'Supprimer une prestation', 'g2rd' ),
@@ -399,7 +440,7 @@ class Abilities {
 	 */
 	private function registerMembresAbilities(): void {
 
-		\wp_register_ability(
+		$this->register(
 			'g2rd/membres',
 			[
 				'label'       => \__( 'Lister les membres', 'g2rd' ),
@@ -425,7 +466,7 @@ class Abilities {
 			]
 		);
 
-		\wp_register_ability(
+		$this->register(
 			'g2rd/view-membre',
 			[
 				'label'       => \__( 'Voir un membre', 'g2rd' ),
@@ -442,7 +483,7 @@ class Abilities {
 			]
 		);
 
-		\wp_register_ability(
+		$this->register(
 			'g2rd/create-membre',
 			[
 				'label'       => \__( 'Créer un membre', 'g2rd' ),
@@ -469,7 +510,7 @@ class Abilities {
 			]
 		);
 
-		\wp_register_ability(
+		$this->register(
 			'g2rd/update-membre',
 			[
 				'label'       => \__( 'Modifier un membre', 'g2rd' ),
@@ -497,7 +538,7 @@ class Abilities {
 			]
 		);
 
-		\wp_register_ability(
+		$this->register(
 			'g2rd/delete-membre',
 			[
 				'label'       => \__( 'Supprimer un membre', 'g2rd' ),
@@ -532,7 +573,7 @@ class Abilities {
 	 */
 	private function registerThemeAbilities(): void {
 
-		\wp_register_ability(
+		$this->register(
 			'g2rd/theme-settings',
 			[
 				'label'       => \__( 'Lire la configuration du thème G2RD', 'g2rd' ),

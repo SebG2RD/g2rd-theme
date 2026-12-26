@@ -140,6 +140,37 @@ class McpSecurityGate {
 		];
 	}
 
+	/**
+	 * Entry for a user WordPress has already authenticated (Abilities API).
+	 *
+	 * There is no token here: the caller has checked the capability, this adds
+	 * the per-user quota and the audit trail. Never used by the MCP route.
+	 *
+	 * @param string $ability_name Ability identifier.
+	 * @param mixed  $input        Ability input (hashed before audit storage).
+	 * @return bool False when the user is over quota.
+	 */
+	public function authorize_wp_user( string $ability_name, mixed $input ): bool {
+		$user_id   = (int) \get_current_user_id();
+		$client_ip = ( new McpEnvironmentPolicy() )->client_ip();
+
+		if ( ! $this->limiter->check_requests( "user:{$user_id}" ) ) {
+			$this->deny( $user_id, 0, $ability_name, $input, $client_ip, 'rate_limited', 'Too many requests' );
+			return false;
+		}
+
+		$this->audit->log( [
+			'user_id'      => $user_id,
+			'token_id'     => 0,
+			'ip_address'   => $client_ip,
+			'ability_name' => $ability_name,
+			'input'        => $input,
+			'decision'     => 'allowed',
+		] );
+
+		return true;
+	}
+
 	// ── Private helpers ───────────────────────────────────────────────────────
 
 	/**
