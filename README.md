@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.44.8** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.44.9** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,14 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.44.9**
+
+- **Sécurité — bloc API** : les identifiants configurés en mode serveur ne sont plus publiés dans la page. Si vous les avez utilisés, renouvelez ces clés.
+- **Sécurité — proxy du bloc API** : les redirections du service distant sont refusées.
+- **Sécurité — carousel** : les liens et extraits affichés ne peuvent plus exécuter de script.
+- **Animation au défilement** : une seule animation, non retardée par LiteSpeed.
+- **Traduction** : chargement des traductions JavaScript depuis WordPress 6.6, titres de motifs traduits et mis en cache par langue, domaines corrigés (carousel, effet de verre, particules). Le thème n’est pas encore entièrement traduisible.
 
 ### **1.44.8**
 
