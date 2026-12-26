@@ -119,6 +119,16 @@ final class McpServerTest extends TestCase {
 		$this->assertSame( -32600, $data['error']['code'] );
 	}
 
+	public function test_cleartext_is_refused_even_for_initialize_and_notifications(): void {
+		$GLOBALS['g2rd_is_ssl'] = false;
+
+		foreach ( [ [ 'jsonrpc' => '2.0', 'method' => 'initialize', 'id' => 1 ], [ 'jsonrpc' => '2.0', 'method' => 'notifications/initialized' ] ] as $body ) {
+			$this->assertSame( 403, $this->make_server()->handle_request( $this->make_request( $body ) )->status );
+		}
+
+		unset( $GLOBALS['g2rd_is_ssl'] );
+	}
+
 	// ── Test 2 : notification (no id) ─────────────────────────────────────────
 
 	/**

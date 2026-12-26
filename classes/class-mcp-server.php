@@ -125,13 +125,18 @@ class McpServer {
 	/**
 	 * Main entry point — validates JSON-RPC structure and dispatches.
 	 *
-	 * Always returns HTTP 200 (JSON-RPC convention), except notifications
-	 * which return 202 (no body required per JSON-RPC 2.0 spec).
+	 * Returns HTTP 200 (JSON-RPC convention), except notifications (202) and
+	 * refused transports (403, 413).
 	 *
 	 * @param \WP_REST_Request $request Incoming REST request.
 	 * @return \WP_REST_Response JSON-RPC 2.0 response.
 	 */
 	public function handle_request( \WP_REST_Request $request ): \WP_REST_Response {
+		$violation = $this->policy->transport_violation( $request );
+		if ( null !== $violation ) {
+			return $this->rpc_error( null, -32001, $violation['message'], $violation['status'] );
+		}
+
 		$body = $request->get_json_params();
 
 		if ( ! $this->is_valid_jsonrpc( $body ) ) {
@@ -568,14 +573,15 @@ class McpServer {
 	}
 
 	/**
-	 * Returns a JSON-RPC 2.0 error response (HTTP 200 — JSON-RPC convention).
+	 * Returns a JSON-RPC 2.0 error response (HTTP 200 unless a status is given).
 	 *
 	 * @param mixed  $id      Request ID (null for parse/invalid-request errors).
 	 * @param int    $code    JSON-RPC error code.
 	 * @param string $message Human-readable message.
+	 * @param int    $status  HTTP status.
 	 * @return \WP_REST_Response
 	 */
-	private function rpc_error( mixed $id, int $code, string $message ): \WP_REST_Response {
+	private function rpc_error( mixed $id, int $code, string $message, int $status = 200 ): \WP_REST_Response {
 		return new \WP_REST_Response(
 			[
 				'jsonrpc' => '2.0',
@@ -585,7 +591,7 @@ class McpServer {
 				],
 				'id'      => $id,
 			],
-			200
+			$status
 		);
 	}
 

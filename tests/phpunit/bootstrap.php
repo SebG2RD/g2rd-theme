@@ -218,6 +218,13 @@ if (!class_exists('WP_REST_Request')) {
         public function get_json_params(): ?array {
             return $this->json_params;
         }
+        private string $body = '';
+        public function get_body(): string {
+            return $this->body;
+        }
+        public function set_body(string $body): void {
+            $this->body = $body;
+        }
         public function set_header(string $key, string $value): void {
             $this->headers[strtolower($key)] = $value;
         }
@@ -244,6 +251,23 @@ if (!class_exists('WP_REST_Response')) {
             $this->data   = $data;
             $this->status = $status;
         }
+    }
+}
+
+// Transport : HTTPS et environnement contrôlés par les tests.
+if (!function_exists('is_ssl')) {
+    function is_ssl(): bool {
+        return (bool) ($GLOBALS['g2rd_is_ssl'] ?? true);
+    }
+}
+if (!function_exists('wp_get_environment_type')) {
+    function wp_get_environment_type(): string {
+        return $GLOBALS['g2rd_environment'] ?? 'production';
+    }
+}
+if (!function_exists('site_url')) {
+    function site_url(string $path = ''): string {
+        return 'https://example.test/wp' . $path;
     }
 }
 
