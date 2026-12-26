@@ -101,7 +101,7 @@ class CarouselAssets {
             'g2rd-carousel-frontend',
             get_template_directory_uri() . '/blocks/g2rd-carousel/build/carousel-frontend.js',
             ['swiper-js'],
-            '1.0.0',
+            \G2RD_THEME_VERSION,
             true
         );
 
