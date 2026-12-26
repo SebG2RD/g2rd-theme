@@ -75,6 +75,13 @@ try {
 	process.exit( 1 );
 }
 
+// Le jeton part dans chaque requête : HTTP n'est toléré que vers la machine de développement.
+const isLocalHost = /^(localhost|127(\.\d{1,3}){3}|\[::1\]|.+\.(local|localhost|test))$/i.test( parsedUrl.hostname );
+if ( parsedUrl.protocol !== 'https:' && ! ( parsedUrl.protocol === 'http:' && isLocalHost ) ) {
+	process.stderr.write( '[g2rd-mcp-bridge] Erreur : G2RD_MCP_URL doit commencer par https:// (le jeton serait envoyé en clair).\n' );
+	process.exit( 1 );
+}
+
 // ── Lecture stdin ligne par ligne ─────────────────────────────────────────────
 
 // Suivi des requêtes HTTP en cours pour ne pas quitter avant d'avoir répondu.
@@ -198,7 +205,8 @@ function postToWordPress( payload ) {
 			: ( isHttps ? 443 : 80 );
 
 		const options = {
-			hostname: parsedUrl.hostname,
+			// Node attend une adresse IPv6 sans crochets.
+			hostname: parsedUrl.hostname.replace( /^\[|\]$/g, '' ),
 			port,
 			path:     parsedUrl.pathname + parsedUrl.search,
 			method:   'POST',

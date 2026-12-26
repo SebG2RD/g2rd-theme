@@ -153,6 +153,10 @@ jobs:
         if: ${{ hashFiles('package.json') != '' }}
         run: npm run test:blocks --if-present
 
+      - name: Run MCP bridge tests
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm run test:bridge --if-present
+
       - name: Build Gutenberg blocks
         if: ${{ hashFiles('package.json') != '' }}
         run: npm run build

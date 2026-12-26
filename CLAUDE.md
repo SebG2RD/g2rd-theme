@@ -142,6 +142,7 @@ g2rd-theme/
 │   ├── class-mcp-audit-log.php                # Journal d'audit chiffré des requêtes MCP
 │   ├── class-mcp-confirmation-queue.php       # File d'attente pour les opérations d'écriture (confirmation admin)
 │   ├── class-mcp-encryption.php               # Chiffrement AES-256-GCM des données sensibles MCP
+│   ├── class-mcp-environment-policy.php       # Règles réseau MCP : adresse client, HTTPS, hôte, taille
 │   ├── class-mcp-js-bridge.php                # Bridge JS côté PHP pour l'interface admin
 │   ├── class-mcp-rate-limiter.php             # Rate limiter par token/IP
 │   ├── class-mcp-security-gate.php            # Validation des tokens Bearer — authentification MCP
@@ -409,6 +410,14 @@ Serveur JSON-RPC 2.0 natif exposant les CPTs et la configuration du thème à de
 
 - **Endpoint** : `POST /wp-json/g2rd/v1/mcp` — dispatch JSON-RPC via `McpServer`
 - **Auth** : Bearer token validé par `McpSecurityGate` — jamais de session WP
+- **Transport** (`McpEnvironmentPolicy`, avant toute lecture du contenu) : HTTPS obligatoire sauf
+  `WP_ENVIRONMENT_TYPE = local` ; `Host` et `Origin` = domaine du site (filtre
+  `g2rd_mcp_allowed_hosts` pour les alias) ; requête ≤ 4 Mio (`g2rd_mcp_max_request_bytes`).
+  Derrière un proxy : `G2RD_MCP_TRUSTED_PROXIES` (adresses exactes, pas de CIDR), seule condition
+  pour lire `X-Forwarded-For` (de droite à gauche) et `X-Forwarded-Proto`.
+- **Refus** : message générique, HTTP 401 / 403 / 429 / 413 ; la raison détaillée reste au journal.
+- **Abilities** : chaque exécution passe par `McpSecurityGate::authorize_wp_user()` (quota par
+  utilisateur et journal). Toute nouvelle capacité s'enregistre via `Abilities::register()`.
 - **Tokens** : gérés par `McpTokenManager` (création, révocation, purge immédiate en BD)
 - **Chiffrement** : `McpEncryption` — AES-256-GCM pour l'audit log et les tokens
 - **Audit** : `McpAuditLog` — journal paginé de toutes les requêtes MCP
