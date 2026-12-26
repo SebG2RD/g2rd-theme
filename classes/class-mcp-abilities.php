@@ -1325,6 +1325,76 @@ class McpAbilities {
 					'required'   => [ 'product_id' ],
 				],
 			],
+			'g2rd_list-forms' => [
+				'name'           => 'g2rd_list-forms',
+				'description'    => 'Lists Fluent Forms forms with their entry and unread counts.',
+				'required_scope' => 'read_only',
+				'wp_capability'  => 'manage_options',
+				'inputSchema'    => [
+					'type'       => 'object',
+					'properties' => [
+						'page' => [
+							'type'        => 'integer',
+							'description' => 'Page number (default 1).',
+						],
+						'per_page' => [
+							'type'        => 'integer',
+							'description' => 'Items per page (default 20, max 50).',
+						],
+						'search' => [
+							'type'        => 'string',
+							'description' => 'Filter on the form title.',
+						],
+					],
+				],
+			],
+			'g2rd_get-form' => [
+				'name'           => 'g2rd_get-form',
+				'description'    => 'Returns one Fluent Forms form with its fields, types and predefined options.',
+				'required_scope' => 'read_only',
+				'wp_capability'  => 'manage_options',
+				'inputSchema'    => [
+					'type'       => 'object',
+					'properties' => [
+						'form_id' => [
+							'type'        => 'integer',
+							'description' => 'Fluent Forms form ID.',
+							'minimum'     => 1,
+						],
+					],
+					'required'   => [ 'form_id' ],
+				],
+			],
+			'g2rd_list-form-entries' => [
+				'name'           => 'g2rd_list-form-entries',
+				'description'    => 'Lists the entries of a Fluent Forms form. Personal data is masked: only answers matching a predefined option (select, radio, checkbox, rating) are readable. Entries cannot be searched.',
+				'required_scope' => 'read_only',
+				'wp_capability'  => 'manage_options',
+				'inputSchema'    => [
+					'type'       => 'object',
+					'properties' => [
+						'form_id' => [
+							'type'        => 'integer',
+							'description' => 'Fluent Forms form ID.',
+							'minimum'     => 1,
+						],
+						'page' => [
+							'type'        => 'integer',
+							'description' => 'Page number (default 1).',
+						],
+						'per_page' => [
+							'type'        => 'integer',
+							'description' => 'Items per page (default 20, max 50).',
+						],
+						'status' => [
+							'type'        => 'string',
+							'description' => 'Entry status (default all).',
+							'enum'        => McpFluentForms::STATUSES,
+						],
+					],
+					'required'   => [ 'form_id' ],
+				],
+			],
 			'g2rd_get-woo-variation'     => [
 				'name'           => 'g2rd_get-woo-variation',
 				'description'    => 'Returns one WooCommerce variation with its parent_id, attributes, prices, stock and status. The stock_source field says whether the quantity comes from the variation, is inherited from the parent, or is unmanaged — a null stock_quantity alone is ambiguous.',
@@ -1907,6 +1977,10 @@ class McpAbilities {
 				return $this->exec_list_woo_variations( $args, $gate_result );
 			case 'g2rd_get-woo-variation':
 				return $this->exec_get_woo_variation( $args, $gate_result );
+			case 'g2rd_list-forms':
+			case 'g2rd_get-form':
+			case 'g2rd_list-form-entries':
+				return $this->exec_fluent_forms( $name, $args, $gate_result );
 
 			// ── Write tools (enqueue for confirmation) ─────────────────────────
 			case 'g2rd_create-post':
@@ -3368,6 +3442,33 @@ class McpAbilities {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Read-only Fluent Forms tools.
+	 *
+	 * @param string               $name        Tool name.
+	 * @param array<string, mixed> $args        Arguments.
+	 * @param array<string, mixed> $gate_result Gate result.
+	 * @return array<string, mixed>
+	 */
+	private function exec_fluent_forms( string $name, array $args, array $gate_result ): array {
+		$cap_error = $this->check_admin_cap( $gate_result, 'manage_options' );
+		if ( null !== $cap_error ) {
+			return $cap_error;
+		}
+
+		$result = match ( $name ) {
+			'g2rd_list-forms' => McpFluentForms::list_forms( $args ),
+			'g2rd_get-form'   => McpFluentForms::get_form( $args ),
+			default           => McpFluentForms::list_entries( $args ),
+		};
+
+		if ( ! $result['ok'] ) {
+			return $this->tool_error( $result['error'] );
+		}
+
+		return $this->tool_success( (string) \wp_json_encode( $result ) );
 	}
 
 	/**

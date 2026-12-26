@@ -150,6 +150,7 @@ class ComposerStaticInit28de9bce36293c473162ad03e9cc6112
         'G2RD\\McpConfirmationQueue' => __DIR__ . '/../..' . '/classes/class-mcp-confirmation-queue.php',
         'G2RD\\McpEncryption' => __DIR__ . '/../..' . '/classes/class-mcp-encryption.php',
         'G2RD\\McpEnvironmentPolicy' => __DIR__ . '/../..' . '/classes/class-mcp-environment-policy.php',
+        'G2RD\\McpFluentForms' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-forms.php',
         'G2RD\\McpJsBridge' => __DIR__ . '/../..' . '/classes/class-mcp-js-bridge.php',
         'G2RD\\McpPluginSettings' => __DIR__ . '/../..' . '/classes/class-mcp-plugin-settings.php',
         'G2RD\\McpProducts' => __DIR__ . '/../..' . '/classes/class-mcp-products.php',

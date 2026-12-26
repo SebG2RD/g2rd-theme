@@ -1108,3 +1108,10 @@ if (!function_exists('wp_remote_request')) {
         return $g2rd_remote_response;
     }
 }
+
+// Fluent Forms : les tests fournissent les deux modules de son API PHP.
+if (!function_exists('fluentFormApi')) {
+    function fluentFormApi(string $module = 'forms') {
+        return $GLOBALS['g2rd_fluent'][$module];
+    }
+}

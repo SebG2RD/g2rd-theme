@@ -80,6 +80,7 @@ return array(
     'G2RD\\McpConfirmationQueue' => $baseDir . '/classes/class-mcp-confirmation-queue.php',
     'G2RD\\McpEncryption' => $baseDir . '/classes/class-mcp-encryption.php',
     'G2RD\\McpEnvironmentPolicy' => $baseDir . '/classes/class-mcp-environment-policy.php',
+    'G2RD\\McpFluentForms' => $baseDir . '/classes/class-mcp-fluent-forms.php',
     'G2RD\\McpJsBridge' => $baseDir . '/classes/class-mcp-js-bridge.php',
     'G2RD\\McpPluginSettings' => $baseDir . '/classes/class-mcp-plugin-settings.php',
     'G2RD\\McpProducts' => $baseDir . '/classes/class-mcp-products.php',

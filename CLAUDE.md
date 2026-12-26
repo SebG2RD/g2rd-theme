@@ -141,6 +141,7 @@ g2rd-theme/
 │   ├── class-mcp-assistant.php                # Assistant MCP côté PHP
 │   ├── class-mcp-audit-log.php                # Journal d'audit chiffré des requêtes MCP
 │   ├── class-mcp-confirmation-queue.php       # File d'attente pour les opérations d'écriture (confirmation admin)
+│   ├── class-mcp-fluent-forms.php             # Outils MCP Fluent Forms en lecture, réponses libres masquées
 │   ├── class-mcp-encryption.php               # Chiffrement AES-256-GCM des données sensibles MCP
 │   ├── class-mcp-environment-policy.php       # Règles réseau MCP : adresse client, HTTPS, hôte, taille
 │   ├── class-mcp-js-bridge.php                # Bridge JS côté PHP pour l'interface admin

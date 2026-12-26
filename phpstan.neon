@@ -17,3 +17,5 @@ parameters:
         # réel d'appel sur une classe manquante.
         - '#Function wc_(get_product|delete_product_transients|attribute_label) not found\.#'
         - '#Instantiated class \\?WC_Product_(Simple|Variable|Variation) not found\.#'
+        # Fluent Forms : même règle, McpFluentForms::is_available() précède chaque appel.
+        - '#Function fluentFormApi not found\.#'

@@ -257,7 +257,7 @@ final class McpServerTest extends TestCase {
 
 		$tools = $data['result']['tools'];
 		$this->assertIsArray( $tools );
-		$this->assertCount( 58, $tools ); // 28 read-only + 30 write (+ WooCommerce variations)
+		$this->assertCount( 61, $tools ); // 31 read-only + 30 write (+ WooCommerce variations)
 
 		// Each tool must expose name, description, inputSchema.
 		foreach ( $tools as $tool ) {
