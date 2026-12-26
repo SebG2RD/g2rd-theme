@@ -1857,6 +1857,12 @@ class McpAbilities {
 				$this->registry[ $key ]    = $tool;
 			}
 		}
+
+		// Retiré après le filtre : le nom reste protégé contre un outil tiers.
+		// Sans ce réglage, un jeton déjà créé n'obtient aucun accès nouveau.
+		if ( ! ThemeOptions::isFeatureEnabled( 'mcp_fluent_forms' ) ) {
+			unset( $this->registry['g2rd_list-forms'], $this->registry['g2rd_get-form'], $this->registry['g2rd_list-form-entries'] );
+		}
 	}
 
 	// ── Public API ────────────────────────────────────────────────────────────
@@ -1917,6 +1923,10 @@ class McpAbilities {
 			$result   = $callback( $args, $gate_result );
 
 			return \is_array( $result ) ? $result : $this->tool_error( "Invalid result returned by tool: {$name}" );
+		}
+
+		if ( null === $registered ) {
+			return $this->tool_error( "Unknown tool: {$name}" );
 		}
 
 		switch ( $name ) {

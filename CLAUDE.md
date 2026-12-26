@@ -532,6 +532,7 @@ La page d'options React (`blocks/g2rd-options-page/`) gère les features via `Th
 | `pin_scroll` | `class-pin-scroll.php` | non (nécessite licence) |
 | `contact_tracking` | `class-contact-tracking.php` | non (nécessite licence) |
 | `patterns_require_license` | (accès patterns) | non |
+| `mcp_fluent_forms` | `class-mcp-fluent-forms.php` | non (outils MCP absents tant que désactivé) |
 
 ### Suivi des clics de contact (v1.42.0+)
 

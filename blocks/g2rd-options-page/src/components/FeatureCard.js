@@ -55,6 +55,7 @@ function getIcon( key ) {
 		patterns_require_license: 'lock',
 		pin_scroll:               'film',
 		contact_tracking:         'phone',
+		mcp_fluent_forms:         'mail',
 	};
 	return icons[ key ] || 'dot';
 }

@@ -89,6 +89,27 @@ final class McpFluentFormsTest extends TestCase {
 		return McpFluentForms::list_entries( [ 'form_id' => 4 ] )['entries'][0]['values'];
 	}
 
+	/** @dataProvider feature_states */
+	public function test_tools_exist_only_when_the_setting_is_on( ?bool $enabled, int $expected ): void {
+		$GLOBALS['g2rd_option_store']['g2rd_theme_features'] = null === $enabled ? [] : [ 'mcp_fluent_forms' => $enabled ];
+		$abilities = new \G2RD\McpAbilities();
+
+		$this->assertCount( $expected, $abilities->list_tools() );
+		foreach ( [ 'g2rd_list-forms', 'g2rd_get-form', 'g2rd_list-form-entries' ] as $tool ) {
+			$this->assertSame( (bool) $enabled, null !== $abilities->get( $tool ), $tool );
+		}
+		// Désactivé, l'outil ne s'exécute pas même s'il est appelé directement.
+		$result = $abilities->call( 'g2rd_list-forms', [], [ 'user_id' => 1 ] );
+		$this->assertSame( ! $enabled, $result['isError'] );
+
+		unset( $GLOBALS['g2rd_option_store']['g2rd_theme_features'] );
+	}
+
+	/** @return array<string, array{?bool, int}> */
+	public static function feature_states(): array {
+		return [ 'jamais réglé' => [ null, 58 ], 'désactivé' => [ false, 58 ], 'activé' => [ true, 61 ] ];
+	}
+
 	public function test_free_text_and_identity_are_masked(): void {
 		$values = $this->values();
 
