@@ -64,7 +64,7 @@ class McpSecurityGate {
 	 * @param mixed                $input           Raw request payload (hashed before audit storage).
 	 * @param string               $client_ip       Client IP address.
 	 * @param array<string, mixed> $req_ctx         Optional request context: start_ms, user_agent, screen_context.
-	 * @return array{allowed: bool, user_id: int, token_id: int, scope: string, denial_reason: string} Gate result.
+	 * @return array{allowed: bool, user_id: int, token_id: int, scope: string, denial_reason: string, denial_code: string} Gate result.
 	 */
 	public function authorize(
 		string $raw_token,
@@ -136,6 +136,7 @@ class McpSecurityGate {
 			'token_id'      => $token_id,
 			'scope'         => $token_data['scope'],
 			'denial_reason' => '',
+			'denial_code'   => '',
 		];
 	}
 
@@ -152,7 +153,7 @@ class McpSecurityGate {
 	 * @param string               $code         Machine-readable denial code.
 	 * @param string               $reason       Human-readable denial reason.
 	 * @param array<string, mixed> $req_ctx      Optional request context: start_ms, user_agent, screen_context.
-	 * @return array{allowed: bool, user_id: int, token_id: int, scope: string, denial_reason: string}
+	 * @return array{allowed: bool, user_id: int, token_id: int, scope: string, denial_reason: string, denial_code: string}
 	 */
 	private function deny(
 		int $user_id,
@@ -187,6 +188,7 @@ class McpSecurityGate {
 			'token_id'      => $token_id,
 			'scope'         => '',
 			'denial_reason' => $reason,
+			'denial_code'   => $code,
 		];
 	}
 

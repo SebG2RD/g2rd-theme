@@ -251,6 +251,11 @@ if (!class_exists('WP_REST_Response')) {
             $this->data   = $data;
             $this->status = $status;
         }
+        /** @var array<string, string> */
+        public array $headers = [];
+        public function header(string $key, string $value): void {
+            $this->headers[$key] = $value;
+        }
     }
 }
 

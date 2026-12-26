@@ -164,7 +164,7 @@ class McpServer {
 		$req_ctx   = $this->build_request_context( $request );
 
 		if ( '' === $raw_token ) {
-			return $this->rpc_error( $id, -32001, 'Missing Authorization header' );
+			return $this->auth_error( $id, [ 'denial_code' => 'invalid_token' ] );
 		}
 
 		switch ( $method ) {
@@ -596,17 +596,27 @@ class McpServer {
 	}
 
 	/**
-	 * Maps a SecurityGate denial result to a JSON-RPC -32001 error.
+	 * Maps a SecurityGate denial to a generic JSON-RPC -32001 error.
+	 *
+	 * The detailed reason stays in the audit log: telling the caller which scope,
+	 * capability or address failed helps an attacker probe the server.
 	 *
 	 * @param mixed                $id          Request ID.
 	 * @param array<string, mixed> $gate_result Denial result from McpSecurityGate.
 	 * @return \WP_REST_Response
 	 */
 	private function auth_error( mixed $id, array $gate_result ): \WP_REST_Response {
-		return $this->rpc_error(
-			$id,
-			-32001,
-			$gate_result['denial_reason'] ?: 'Authorization denied'
-		);
+		[ $status, $message ] = match ( (string) ( $gate_result['denial_code'] ?? '' ) ) {
+			'invalid_token'                 => [ 401, 'Authentication failed' ],
+			'ip_locked_out', 'rate_limited' => [ 429, 'Too many requests' ],
+			default                         => [ 403, 'Access denied' ],
+		};
+
+		$response = $this->rpc_error( $id, -32001, $message, $status );
+		if ( 401 === $status ) {
+			$response->header( 'WWW-Authenticate', 'Bearer' );
+		}
+
+		return $response;
 	}
 }

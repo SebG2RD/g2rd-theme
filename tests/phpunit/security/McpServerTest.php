@@ -39,13 +39,14 @@ final class McpServerTest extends TestCase {
 	}
 
 	/** @return array<string, mixed> */
-	private function denied_result( string $reason = 'Token is invalid, expired or revoked' ): array {
+	private function denied_result( string $reason = 'Token is invalid, expired or revoked', string $code = 'invalid_token' ): array {
 		return [
 			'allowed'       => false,
 			'user_id'       => 0,
 			'token_id'      => 0,
 			'scope'         => '',
 			'denial_reason' => $reason,
+			'denial_code'   => $code,
 		];
 	}
 
@@ -192,7 +193,8 @@ final class McpServerTest extends TestCase {
 		$resp = $server->handle_request( $req );
 		$data = $this->data( $resp );
 
-		$this->assertSame( 200, $resp->status );
+		$this->assertSame( 401, $resp->status );
+		$this->assertSame( 'Bearer', $resp->headers['WWW-Authenticate'] );
 		$this->assertSame( -32001, $data['error']['code'] );
 		$this->assertSame( 2, $data['id'] );
 	}
@@ -200,10 +202,12 @@ final class McpServerTest extends TestCase {
 	// ── Test 5 : gate denial ─────────────────────────────────────────────────
 
 	/**
-	 * When SecurityGate denies, tools/list returns -32001 with denial reason.
+	 * Le client apprend le statut, jamais la raison du refus.
+	 *
+	 * @dataProvider refusals
 	 */
-	public function test_gate_denial_returns_32001(): void {
-		$server = $this->make_server( $this->denied_result( 'IP locked out' ) );
+	public function test_refusals_are_generic_and_carry_an_http_status( string $code, int $status, string $message ): void {
+		$server = $this->make_server( $this->denied_result( "Token scope 'read_only' does not satisfy 'editor'", $code ) );
 		$req    = $this->make_request(
 			[ 'jsonrpc' => '2.0', 'method' => 'tools/list', 'id' => 3 ],
 			'g2rd_sometoken'
@@ -212,8 +216,22 @@ final class McpServerTest extends TestCase {
 		$resp = $server->handle_request( $req );
 		$data = $this->data( $resp );
 
+		$this->assertSame( $status, $resp->status );
 		$this->assertSame( -32001, $data['error']['code'] );
-		$this->assertStringContainsString( 'IP locked out', $data['error']['message'] );
+		$this->assertSame( $message, $data['error']['message'] );
+		$this->assertSame( 3, $data['id'] );
+	}
+
+	/** @return array<string, array{string, int, string}> */
+	public static function refusals(): array {
+		return [
+			'jeton invalide'  => [ 'invalid_token', 401, 'Authentication failed' ],
+			'portée'          => [ 'insufficient_scope', 403, 'Access denied' ],
+			'capacité'        => [ 'insufficient_capability', 403, 'Access denied' ],
+			'adresse refusée' => [ 'ip_not_allowed', 403, 'Access denied' ],
+			'adresse bloquée' => [ 'ip_locked_out', 429, 'Too many requests' ],
+			'quota'           => [ 'rate_limited', 429, 'Too many requests' ],
+		];
 	}
 
 	// ── Test 6 : tools/list success ──────────────────────────────────────────
