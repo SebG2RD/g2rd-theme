@@ -1540,7 +1540,7 @@ class McpAbilities {
 			// ── Media upload ──────────────────────────────────────────────────────
 			'g2rd_upload-media'      => [
 				'name'           => 'g2rd_upload-media',
-				'description'    => 'Downloads an image from a URL and imports it into the WordPress media library. Allowed types: jpg, jpeg, png, gif, webp, svg, pdf. Max 10 MB. Requires administrator email confirmation.',
+				'description'    => 'Downloads an image from a URL and imports it into the WordPress media library. Allowed types: jpg, jpeg, png, gif, webp, pdf. Max 10 MB. Requires administrator email confirmation.',
 				'required_scope' => 'editor',
 				'wp_capability'  => 'upload_files',
 				'inputSchema'    => [
@@ -2109,17 +2109,8 @@ class McpAbilities {
 			return $this->tool_error( "Post not accessible: {$post_id}" );
 		}
 
-		if ( $is_editor && 'publish' !== $post->post_status ) {
-			$user_id  = (int) ( $gate_result['user_id'] ?? 0 );
-			$user     = $user_id > 0 ? \get_userdata( $user_id ) : false;
-			$is_owner = $user instanceof \WP_User && ( (int) $post->post_author === $user_id );
-			$can_edit = $user instanceof \WP_User && (
-				( $is_owner && $user->has_cap( 'edit_posts' ) ) ||
-				( ! $is_owner && $user->has_cap( 'edit_others_posts' ) )
-			);
-			if ( ! $can_edit ) {
-				return $this->tool_error( "Post not accessible: {$post_id}" );
-			}
+		if ( ! $this->can_read_post( $post, $gate_result ) ) {
+			return $this->tool_error( "Post not accessible: {$post_id}" );
 		}
 
 		$author = \get_userdata( (int) $post->post_author );
@@ -2206,19 +2197,19 @@ class McpAbilities {
 			return $this->tool_error( "Post not found: {$post_id}" );
 		}
 
-		$is_editor = 'editor' === ( $gate_result['scope'] ?? '' );
-
-		if ( 'publish' !== $post->post_status && ! $is_editor ) {
+		if ( ! $this->can_read_post( $post, $gate_result ) ) {
 			return $this->tool_error( "Post not accessible: {$post_id}" );
 		}
+
+		$sees_private = $this->can_edit_post( $post_id, $gate_result );
 
 		$raw_meta = \get_post_meta( $post_id );
 		$meta     = [];
 
 		if ( \is_array( $raw_meta ) ) {
 			foreach ( $raw_meta as $key => $values ) {
-				// Return the first value, unserialized; skip private _ keys for read_only scope.
-				if ( ! $is_editor && \str_starts_with( $key, '_' ) ) {
+				// Return the first value, unserialized; private _ keys require edit rights.
+				if ( ! $sees_private && \str_starts_with( $key, '_' ) ) {
 					continue;
 				}
 				$value    = isset( $values[0] ) ? \maybe_unserialize( $values[0] ) : null;
@@ -2420,8 +2411,7 @@ class McpAbilities {
 			return $this->tool_error( "Post not found: {$post_id}" );
 		}
 
-		$is_editor = 'editor' === ( $gate_result['scope'] ?? '' );
-		if ( 'publish' !== $post->post_status && ! $is_editor ) {
+		if ( ! $this->can_read_post( $post, $gate_result ) ) {
 			return $this->tool_error( "Post not accessible: {$post_id}" );
 		}
 
@@ -2747,15 +2737,21 @@ class McpAbilities {
 		$users = [];
 		foreach ( $user_query->get_results() as $user ) {
 			$roles = \is_array( $user->roles ) ? $user->roles : [];
-			$users[] = [
+			$entry = [
 				'id'           => $user->ID,
 				'display_name' => $user->display_name,
-				'email'        => $user->user_email,
-				'login'        => $user->user_login,
 				'roles'        => $roles,
 				'registered'   => $user->user_registered,
 				'post_count'   => (int) \count_user_posts( $user->ID ),
 			];
+
+			// E-mails and logins are not handed to a read-only AI client.
+			if ( 'editor' === ( $gate_result['scope'] ?? '' ) ) {
+				$entry['email'] = $user->user_email;
+				$entry['login'] = $user->user_login;
+			}
+
+			$users[] = $entry;
 		}
 
 		$data = [
@@ -3317,6 +3313,41 @@ class McpAbilities {
 		}
 
 		return $meta;
+	}
+
+	/**
+	 * Whether a read tool may return this post: published, unprotected content of a
+	 * public type, or anything the token owner can edit (editor scope).
+	 *
+	 * @param \WP_Post             $post        Post being read.
+	 * @param array<string, mixed> $gate_result Authorization result.
+	 * @return bool
+	 */
+	private function can_read_post( \WP_Post $post, array $gate_result ): bool {
+		if ( 'publish' === $post->post_status && '' === (string) $post->post_password ) {
+			$type = \get_post_type_object( $post->post_type );
+
+			if ( $type && ( $type->public || $type->publicly_queryable ) ) {
+				return true;
+			}
+		}
+
+		return $this->can_edit_post( (int) $post->ID, $gate_result );
+	}
+
+	/**
+	 * @param int                  $post_id     Post ID.
+	 * @param array<string, mixed> $gate_result Authorization result.
+	 * @return bool
+	 */
+	private function can_edit_post( int $post_id, array $gate_result ): bool {
+		if ( 'editor' !== ( $gate_result['scope'] ?? '' ) ) {
+			return false;
+		}
+
+		$user = \get_userdata( (int) ( $gate_result['user_id'] ?? 0 ) );
+
+		return $user instanceof \WP_User && $user->has_cap( 'edit_post', $post_id );
 	}
 
 	/**

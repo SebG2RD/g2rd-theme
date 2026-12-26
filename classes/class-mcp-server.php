@@ -320,14 +320,39 @@ class McpServer {
 	 * @return void
 	 */
 	private function handle_write_confirmation( string $action ): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- token (256-bit entropy) is the auth; WP session provides CSRF protection via admin-post.php
-		$token = \sanitize_text_field( \wp_unslash( (string) ( $_GET['token'] ?? '' ) ) );
+		// The link alone grants nothing: an administrator session is required.
+		if ( ! \current_user_can( 'manage_options' ) ) {
+			\wp_die(
+				\esc_html__( 'Seul un administrateur peut valider une opération MCP.', 'g2rd' ),
+				\esc_html__( 'MCP — Accès refusé', 'g2rd' ),
+				[ 'response' => 403 ]
+			);
+		}
+
+		$is_post = 'POST' === \sanitize_text_field( \wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) );
+		// phpcs:ignore WordPress.Security.NonceVerification -- the nonce is verified below, before any change.
+		$token = \sanitize_text_field( \wp_unslash( (string) ( ( $is_post ? $_POST : $_GET )['token'] ?? '' ) ) );
 
 		if ( null === $this->queue || ! \preg_match( '/^[0-9a-f]{64}$/', $token ) ) {
 			\wp_die(
 				\esc_html__( 'Lien invalide ou malformé.', 'g2rd' ),
 				\esc_html__( 'MCP — Erreur', 'g2rd' ),
 				[ 'response' => 400, 'back_link' => true ]
+			);
+		}
+
+		$nonce_action = "g2rd_mcp_{$action}_{$token}";
+
+		// Following the link changes nothing: mail scanners and prefetchers do that.
+		if ( ! $is_post ) {
+			$this->render_confirmation_form( $action, $token, $nonce_action );
+		}
+
+		if ( ! \wp_verify_nonce( \sanitize_text_field( \wp_unslash( (string) ( $_POST['_wpnonce'] ?? '' ) ) ), $nonce_action ) ) {
+			\wp_die(
+				\esc_html__( 'Session expirée. Rouvrez le lien reçu par e-mail.', 'g2rd' ),
+				\esc_html__( 'MCP — Erreur', 'g2rd' ),
+				[ 'response' => 403, 'back_link' => true ]
 			);
 		}
 
@@ -363,6 +388,45 @@ class McpServer {
 			\esc_html__( 'Lien invalide, expiré ou déjà utilisé.', 'g2rd' ),
 			\esc_html__( 'MCP — Erreur de refus', 'g2rd' ),
 			[ 'response' => 403, 'back_link' => true ]
+		);
+	}
+
+	/**
+	 * Shows the recap page whose button performs the confirmation or rejection.
+	 *
+	 * @param string $action       'confirm' or 'reject'.
+	 * @param string $token        Validated 64-hex token.
+	 * @param string $nonce_action Nonce action bound to this token.
+	 * @return void
+	 */
+	private function render_confirmation_form( string $action, string $token, string $nonce_action ): void {
+		$tool = $this->queue->pending_tool_name( $action, $token );
+
+		if ( null === $tool ) {
+			\wp_die(
+				\esc_html__( 'Lien invalide, expiré ou déjà utilisé. Aucune modification effectuée.', 'g2rd' ),
+				\esc_html__( 'MCP — Erreur', 'g2rd' ),
+				[ 'response' => 403, 'back_link' => true ]
+			);
+		}
+
+		$label = 'confirm' === $action
+			? \esc_html__( 'Confirmer et exécuter', 'g2rd' )
+			: \esc_html__( 'Refuser l’opération', 'g2rd' );
+
+		$html = '<p>' . \esc_html__( 'Opération demandée par un agent MCP :', 'g2rd' ) . ' <strong>' . \esc_html( $tool ) . '</strong></p>'
+			. '<p>' . \esc_html__( 'Le détail de ce qui sera écrit figure dans l’e-mail de confirmation.', 'g2rd' ) . '</p>'
+			. '<form method="post" action="' . \esc_url( \admin_url( 'admin-post.php' ) ) . '">'
+			. '<input type="hidden" name="action" value="' . \esc_attr( "g2rd_mcp_{$action}" ) . '">'
+			. '<input type="hidden" name="token" value="' . \esc_attr( $token ) . '">'
+			. '<input type="hidden" name="_wpnonce" value="' . \esc_attr( \wp_create_nonce( $nonce_action ) ) . '">'
+			. '<p><button type="submit" class="button button-primary button-large">' . $label . '</button></p>'
+			. '</form>';
+
+		\wp_die(
+			$html, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every value is escaped above
+			\esc_html__( 'MCP — Validation requise', 'g2rd' ),
+			[ 'response' => 200 ]
 		);
 	}
 

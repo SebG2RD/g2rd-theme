@@ -71,6 +71,8 @@ if (!class_exists('WP_User')) {
         public $display_name = '';
         public $user_login = '';
         public $user_email = '';
+        public $roles = [];
+        public $user_registered = '';
 
         /** Capability check driven by the $g2rd_user_can global, like current_user_can(). */
         public function has_cap($capability, ...$args): bool {
@@ -241,6 +243,7 @@ if (!class_exists('WP_Post')) {
         public int    $ID               = 0;
         public string $post_title       = '';
         public string $post_name        = '';
+        public string $post_password    = '';
         public string $post_status      = 'publish';
         public string $post_date_gmt    = '';
         public string $post_modified_gmt = '';
@@ -978,5 +981,48 @@ if (!function_exists('wp_set_post_tags')) {
 if (!function_exists('wp_insert_term')) {
     function wp_insert_term(string $term, string $taxonomy = 'post_tag', array $args = []) {
         return ['term_id' => 1, 'term_taxonomy_id' => 1];
+    }
+}
+
+// Stubs des correctifs de sécurité MCP (confirmation par lien, import base64, lectures).
+if (!function_exists('maybe_unserialize')) {
+    function maybe_unserialize($data) {
+        return $data;
+    }
+}
+if (!class_exists('WP_User_Query')) {
+    class WP_User_Query {
+        public function __construct($args = []) {}
+        public function get_results(): array {
+            return $GLOBALS['g2rd_user_query_results'] ?? [];
+        }
+        public function get_total(): int {
+            return count($this->get_results());
+        }
+    }
+}
+if (!function_exists('count_user_posts')) {
+    function count_user_posts($userid) {
+        return 0;
+    }
+}
+if (!function_exists('wp_tempnam')) {
+    function wp_tempnam($filename = '', $dir = '') {
+        return tempnam(sys_get_temp_dir(), 'g2rd_tmp_');
+    }
+}
+if (!function_exists('wp_die')) {
+    function wp_die($message = '', $title = '', $args = []) {
+        throw new \RuntimeException((string) $message, (int) ($args['response'] ?? 500));
+    }
+}
+if (!function_exists('wp_create_nonce')) {
+    function wp_create_nonce($action = -1) {
+        return 'nonce-' . $action;
+    }
+}
+if (!function_exists('wp_verify_nonce')) {
+    function wp_verify_nonce($nonce, $action = -1) {
+        return $nonce === 'nonce-' . $action ? 1 : false;
     }
 }

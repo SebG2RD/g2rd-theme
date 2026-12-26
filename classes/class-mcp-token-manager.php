@@ -179,6 +179,28 @@ class McpTokenManager {
 	}
 
 	/**
+	 * Whether a token can still act for a user: it exists, belongs to that user,
+	 * is neither revoked nor expired. Used before any deferred execution.
+	 *
+	 * @param int $token_id Token row ID.
+	 * @param int $user_id  Expected owner.
+	 * @return bool
+	 */
+	public function is_active( int $token_id, int $user_id ): bool {
+		global $wpdb;
+		$table = $wpdb->prefix . 'g2rd_mcp_tokens';
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- live revocation check; table name from $wpdb->prefix.
+		$row = $wpdb->get_row(
+			$wpdb->prepare( "SELECT user_id, revoked_at, expires_at FROM `{$table}` WHERE id = %d", $token_id ),
+			\ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		return \is_array( $row ) && (int) $row['user_id'] === $user_id && $this->is_token_row_valid( $row );
+	}
+
+	/**
 	 * Revokes a token immediately.
 	 *
 	 * Only the owner of the token or a user with manage_options can revoke.

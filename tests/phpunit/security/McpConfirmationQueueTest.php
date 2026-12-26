@@ -65,7 +65,10 @@ final class McpConfirmationQueueTest extends TestCase {
 			->getMock();
 		$audit_mock->method( 'log' )->willReturn( 1 );
 
-		$this->queue = new McpConfirmationQueue( $this->crypto, $audit_mock );
+		$tokens_mock = $this->createMock( \G2RD\McpTokenManager::class );
+		$tokens_mock->method( 'is_active' )->willReturn( true );
+
+		$this->queue = new McpConfirmationQueue( $this->crypto, $audit_mock, $tokens_mock );
 		$this->ref   = new ReflectionClass( McpConfirmationQueue::class );
 	}
 

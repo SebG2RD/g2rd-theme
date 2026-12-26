@@ -52,6 +52,10 @@ class McpConfirmationQueue {
 	 */
 	private const TTL_MINUTES = 60;
 
+	/** SVG is deliberately absent: it can carry scripts. */
+	private const UPLOAD_EXTENSIONS = [ 'jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf' ];
+	private const UPLOAD_MIMES      = [ 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf' ];
+
 	/** @var int Token entropy in bytes (produces 64-char hex string). */
 	private const TOKEN_BYTES = 32;
 
@@ -122,6 +126,9 @@ class McpConfirmationQueue {
 	/** @var McpAuditLog INSERT-only audit log. */
 	private McpAuditLog $audit;
 
+	/** @var McpTokenManager Revocation check before execution. */
+	private McpTokenManager $tokens;
+
 	/**
 	 * Structured report of the most recent confirmed execution.
 	 *
@@ -146,10 +153,12 @@ class McpConfirmationQueue {
 	/**
 	 * @param McpEncryption $crypto Encryption provider.
 	 * @param McpAuditLog   $audit  Audit log.
+	 * @param McpTokenManager|null $tokens Token manager (injected in tests).
 	 */
-	public function __construct( McpEncryption $crypto, McpAuditLog $audit ) {
+	public function __construct( McpEncryption $crypto, McpAuditLog $audit, ?McpTokenManager $tokens = null ) {
 		$this->crypto = $crypto;
 		$this->audit  = $audit;
+		$this->tokens = $tokens ?? new McpTokenManager( $crypto, $audit );
 	}
 
 	/**
@@ -288,6 +297,23 @@ class McpConfirmationQueue {
 		}
 
 		return $this->resolve( $entry, 'confirmed', true );
+	}
+
+	/**
+	 * Returns the tool name of a still-pending operation, without resolving it.
+	 *
+	 * @param string $action 'confirm' or 'reject'.
+	 * @param string $token  Token from the e-mail link.
+	 * @return string|null Null when unknown, resolved or expired.
+	 */
+	public function pending_tool_name( string $action, string $token ): ?string {
+		$entry = $this->get_by_column( 'confirm' === $action ? 'confirm_token' : 'reject_token', $token );
+
+		if ( null === $entry || 'pending' !== $entry['status'] || $this->is_expired( $entry ) ) {
+			return null;
+		}
+
+		return (string) $entry['ability_name'];
 	}
 
 	/**
@@ -573,6 +599,13 @@ class McpConfirmationQueue {
 	private function resolve( array $entry, string $status, bool $execute ): bool {
 		global $wpdb;
 
+		// A token revoked, purged or expired since the request cancels the operation.
+		$token_revoked = $execute && ! $this->tokens->is_active( (int) $entry['token_id'], (int) $entry['user_id'] );
+		if ( $token_revoked ) {
+			$status  = 'rejected';
+			$execute = false;
+		}
+
 		$now = \gmdate( 'Y-m-d H:i:s' );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -605,7 +638,7 @@ class McpConfirmationQueue {
 				'decision'     => 'rolled_back',
 				'input'        => [ 'queue_id' => (int) $entry['id'] ],
 			] );
-			return true;
+			return ! $token_revoked;
 		}
 
 		$plain_json = $this->crypto->decrypt( (string) $entry['arguments_enc'] );
@@ -2449,7 +2482,7 @@ class McpConfirmationQueue {
 	/**
 	 * Executes g2rd/upload-media: downloads a file from a URL and imports it into the media library.
 	 *
-	 * Allowed extensions: jpg, jpeg, png, gif, webp, svg, pdf. Max size: 10 MB.
+	 * Allowed extensions: jpg, jpeg, png, gif, webp, pdf. Max size: 10 MB.
 	 *
 	 * @param array<string, mixed> $args Tool arguments (url required; title, alt_text, caption, description optional).
 	 * @return bool True on success.
@@ -2472,8 +2505,8 @@ class McpConfirmationQueue {
 				'caption'     => (string) ( $args['caption'] ?? '' ),
 				'description' => (string) ( $args['description'] ?? '' ),
 			],
-			[ 'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'pdf' ],
-			[ 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml', 'application/pdf' ]
+			self::UPLOAD_EXTENSIONS,
+			self::UPLOAD_MIMES
 		);
 
 		if ( \is_wp_error( $attachment_id ) ) {
@@ -2515,16 +2548,47 @@ class McpConfirmationQueue {
 			return new \WP_Error( 'invalid_extension', "Extension not allowed: {$ext}" );
 		}
 
-		// Load WordPress media helpers (guarded so unit tests can stub them instead).
+		$this->load_media_helpers();
+
+		$tmp = \download_url( $url );
+		if ( \is_wp_error( $tmp ) ) {
+			return $tmp;
+		}
+
+		return $this->import_tmp_file( $tmp, \sanitize_file_name( \basename( $path ) ), $meta, $allowed_mimes );
+	}
+
+	/**
+	 * Loads the WordPress media helpers (guarded so unit tests can stub them instead).
+	 *
+	 * @return void
+	 */
+	private function load_media_helpers(): void {
 		if ( \file_exists( \ABSPATH . 'wp-admin/includes/media.php' ) ) {
 			require_once \ABSPATH . 'wp-admin/includes/media.php';
 			require_once \ABSPATH . 'wp-admin/includes/file.php';
 			require_once \ABSPATH . 'wp-admin/includes/image.php';
 		}
+	}
 
-		$tmp = \download_url( $url );
-		if ( \is_wp_error( $tmp ) ) {
-			return $tmp;
+	/**
+	 * Validates a temporary file (size, extension, real content) and adds it to
+	 * the media library. Single entry point for every MCP upload; the temporary
+	 * file is removed on failure.
+	 *
+	 * @param string                $tmp           Temporary file path.
+	 * @param string                $filename      Sanitized target filename.
+	 * @param array<string, string> $meta          title, alt_text, caption, description.
+	 * @param array<int, string>    $allowed_mimes Accepted real MIME types.
+	 * @return int|\WP_Error Attachment ID or error.
+	 */
+	private function import_tmp_file( string $tmp, string $filename, array $meta, array $allowed_mimes ) {
+		$ext = \strtolower( (string) \pathinfo( $filename, \PATHINFO_EXTENSION ) );
+
+		if ( ! \in_array( $ext, self::UPLOAD_EXTENSIONS, true ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- tmp file cleanup after refused extension
+			unlink( $tmp );
+			return new \WP_Error( 'invalid_extension', "Extension not allowed: {$ext}" );
 		}
 
 		// Enforce 10 MB size limit.
@@ -2535,10 +2599,8 @@ class McpConfirmationQueue {
 			return new \WP_Error( 'file_too_large', 'File exceeds the 10 MB limit.' );
 		}
 
-		$filename = \sanitize_file_name( \basename( $path ) );
-
-		// Verify the REAL MIME type of the downloaded bytes, not just the URL extension.
-		if ( ! $this->verify_real_mime( $tmp, $filename, $ext, $allowed_mimes ) ) {
+		// Verify the REAL MIME type of the bytes, not just the announced extension.
+		if ( ! $this->verify_real_mime( $tmp, $filename, $allowed_mimes ) ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- tmp file cleanup after MIME mismatch
 			unlink( $tmp );
 			return new \WP_Error( 'invalid_mime', 'Real file content does not match an allowed MIME type.' );
@@ -2579,16 +2641,14 @@ class McpConfirmationQueue {
 	 * Verifies that a downloaded file's real MIME type matches an allowlist.
 	 *
 	 * Uses finfo on the file bytes when available, falling back to
-	 * wp_check_filetype_and_ext(). SVG (XML-based) is tolerated when the detector
-	 * reports a generic XML/text type, since MIME detectors disagree on SVG.
+	 * wp_check_filetype_and_ext().
 	 *
 	 * @param string   $tmp           Local temporary file path.
 	 * @param string   $filename      Sanitized filename (with extension).
-	 * @param string   $ext           Lower-case extension.
 	 * @param string[] $allowed_mimes Accepted MIME types.
 	 * @return bool True if the real MIME type is allowed.
 	 */
-	private function verify_real_mime( string $tmp, string $filename, string $ext, array $allowed_mimes ): bool {
+	private function verify_real_mime( string $tmp, string $filename, array $allowed_mimes ): bool {
 		$real_mime = '';
 
 		if ( \function_exists( 'finfo_open' ) ) {
@@ -2609,16 +2669,7 @@ class McpConfirmationQueue {
 			return false;
 		}
 
-		if ( \in_array( $real_mime, $allowed_mimes, true ) ) {
-			return true;
-		}
-
-		// SVG is XML-based: finfo commonly reports text/xml, application/xml or text/plain.
-		if ( 'svg' === $ext && \in_array( 'image/svg+xml', $allowed_mimes, true ) ) {
-			return \in_array( $real_mime, [ 'text/xml', 'application/xml', 'text/plain', 'text/html' ], true );
-		}
-
-		return false;
+		return \in_array( $real_mime, $allowed_mimes, true );
 	}
 
 	/**
@@ -2640,54 +2691,39 @@ class McpConfirmationQueue {
 			return false;
 		}
 
-		$allowed_mimes = [
-			'image/jpeg', 'image/png', 'image/gif', 'image/webp',
-			'image/svg+xml', 'application/pdf',
-		];
-		if ( ! \in_array( $mime_type, $allowed_mimes, true ) ) {
+		if ( ! \in_array( $mime_type, self::UPLOAD_MIMES, true ) ) {
 			return false;
 		}
 
 		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- intentional media import from base64
 		$decoded = base64_decode( $b64_data, true );
-		if ( false === $decoded ) {
+
+		if ( false === $decoded || strlen( $decoded ) > 10 * 1024 * 1024 ) {
 			return false;
 		}
 
-		if ( strlen( $decoded ) > 10 * 1024 * 1024 ) {
+		$this->load_media_helpers();
+
+		// Written outside uploads/ first: nothing becomes web-accessible before validation.
+		$tmp = \wp_tempnam( $filename );
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- writing decoded binary to a temporary file
+		if ( ! $tmp || false === file_put_contents( $tmp, $decoded ) ) {
 			return false;
 		}
 
-		require_once \ABSPATH . 'wp-admin/includes/image.php';
+		$attachment_id = $this->import_tmp_file(
+			$tmp,
+			$filename,
+			[
+				'title'    => (string) ( $args['title'] ?? pathinfo( $filename, PATHINFO_FILENAME ) ),
+				'alt_text' => (string) ( $args['alt_text'] ?? '' ),
+			],
+			[ $mime_type ]
+		);
 
-		$upload_dir = \wp_upload_dir();
-		$file_path  = trailingslashit( $upload_dir['path'] ) . $filename;
-
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- writing decoded binary to uploads dir
-		$written = file_put_contents( $file_path, $decoded );
-		if ( false === $written ) {
+		if ( \is_wp_error( $attachment_id ) ) {
 			return false;
-		}
-
-		$title      = \sanitize_text_field( (string) ( $args['title'] ?? pathinfo( $filename, PATHINFO_FILENAME ) ) );
-		$attachment = [
-			'guid'           => trailingslashit( $upload_dir['url'] ) . $filename,
-			'post_mime_type' => $mime_type,
-			'post_title'     => $title,
-			'post_content'   => '',
-			'post_status'    => 'inherit',
-		];
-
-		$attachment_id = \wp_insert_attachment( $attachment, $file_path );
-		if ( \is_wp_error( $attachment_id ) || $attachment_id <= 0 ) {
-			return false;
-		}
-
-		$metadata = \wp_generate_attachment_metadata( $attachment_id, $file_path );
-		\wp_update_attachment_metadata( $attachment_id, $metadata );
-
-		if ( ! empty( $args['alt_text'] ) ) {
-			\update_post_meta( $attachment_id, '_wp_attachment_image_alt', \sanitize_text_field( (string) $args['alt_text'] ) );
 		}
 
 		\update_option( 'g2rd_mcp_last_upload_media', [

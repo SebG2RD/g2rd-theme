@@ -315,7 +315,10 @@ class ThemeSetup {
      * @return array Liste mise à jour des types MIME
      */
     public function allowMimeTypes($mimes): array {
-        $mimes['svg'] = 'image/svg+xml';
+        // Un SVG peut contenir du script : réservé à qui peut déjà en publier.
+        if (\current_user_can('manage_options') && \current_user_can('unfiltered_html')) {
+            $mimes['svg'] = 'image/svg+xml';
+        }
         $mimes['webp'] = 'image/webp';
         $mimes['avif'] = 'image/avif';
 
