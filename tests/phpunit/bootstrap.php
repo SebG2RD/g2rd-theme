@@ -698,7 +698,7 @@ if (!function_exists('wp_schedule_event')) {
 }
 if (!function_exists('get_template_directory')) {
     function get_template_directory(): string {
-        return '/var/www/html/wp-content/themes/g2rd-theme';
+        return $GLOBALS['g2rd_template_dir'] ?? '/var/www/html/wp-content/themes/g2rd-theme';
     }
 }
 if (!function_exists('wp_get_theme')) {

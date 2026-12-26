@@ -46,10 +46,11 @@ final class I18nTest extends TestCase {
 
 	public function test_missing_json_is_served_from_theme_languages(): void {
 		$setup = new ThemeSetup();
-		$file  = get_template_directory() . '/languages/g2rd-test-' . uniqid() . '.json';
-		if ( ! is_dir( dirname( $file ) ) ) {
-			mkdir( dirname( $file ), 0777, true );
-		}
+		// Dossier temporaire : le chemin du bouchon n'est pas créable en CI.
+		$dir = sys_get_temp_dir() . '/g2rd-i18n-' . uniqid();
+		mkdir( $dir . '/languages', 0777, true );
+		$GLOBALS['g2rd_template_dir'] = $dir;
+		$file = $dir . '/languages/g2rd-test.json';
 		file_put_contents( $file, '{}' );
 		$wanted = '/nowhere/' . basename( $file );
 
@@ -60,6 +61,9 @@ final class I18nTest extends TestCase {
 			$this->assertFalse( $setup->localScriptTranslationFile( false, 'h', 'g2rd' ) );
 		} finally {
 			unlink( $file );
+			rmdir( $dir . '/languages' );
+			rmdir( $dir );
+			unset( $GLOBALS['g2rd_template_dir'] );
 		}
 	}
 }
