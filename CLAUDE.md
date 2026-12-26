@@ -25,7 +25,7 @@ g2rd-theme/
 ├── languages/        # Fichiers de traduction (.po, .pot, .mo)
 ├── tools/            # Scripts utilitaires (non inclus dans le ZIP de production)
 │   ├── g2rd-mcp-bridge.js        # Bridge stdio MCP ↔ WordPress REST (bin npm : g2rd-mcp-bridge)
-│   ├── compile-mo.js             # Compilateur .po → .mo minimal (dev Windows, sans msgfmt)
+│   ├── build-i18n.sh                # Traductions WP-CLI : catalogue .pot, puis .mo et .json
 │   ├── audit-blocks.mjs          # Audit et validation des block.json
 │   ├── verify-release-version.sh # Vérifie l'alignement de version sur 5 fichiers
 │   ├── verify-theme-zip.sh       # Vérifie la structure du ZIP de production
@@ -238,6 +238,21 @@ composer run phpcs                 # WordPress Standards (phpcs.xml.dist)
 composer run phpcs:security        # Security Audit OWASP (phpcs-security.xml)
 composer run phpcs:compat          # PHPCompatibility 8.0+
 ```
+
+## Traductions
+
+Domaine unique `g2rd`, langue source : français. Nécessite WP-CLI.
+
+```bash
+npm run build && bash tools/build-i18n.sh pot   # régénère languages/g2rd.pot
+bash tools/build-i18n.sh                        # compile languages/g2rd-{locale}.po (.mo et .json)
+```
+
+- Fichiers source : `languages/g2rd-{locale}.po`. La release compile tout (`release.yml`).
+- Le catalogue est extrait des scripts **compilés** (`blocks/*/src` exclu) : le nom des JSON en dépend.
+- Un bloc non compilé qui utilise `wp.i18n` doit avoir un `index.asset.php` avec `wp-i18n`.
+- Un script enregistré à la main appelle `wp_set_script_translations( $handle, 'g2rd' )` ;
+  `ThemeSetup::localScriptTranslationFile()` sert les JSON du thème (nécessaire avant WP 6.9).
 
 ## Conventions de code
 

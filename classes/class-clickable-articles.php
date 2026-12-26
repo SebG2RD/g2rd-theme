@@ -115,6 +115,7 @@ class ClickableArticles {
             $version,
             true
         );
+        \wp_set_script_translations( 'g2rd-clickable-articles-sidebar', 'g2rd' );
     }
 
     /**

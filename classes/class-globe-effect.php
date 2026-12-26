@@ -104,6 +104,7 @@ class GlobeEffect {
 			$version,
 			true
 		);
+		\wp_set_script_translations( 'g2rd-globe-sidebar', 'g2rd' );
 	}
 
 	/**

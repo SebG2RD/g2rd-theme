@@ -98,6 +98,7 @@ class BlockEditorEnhancements {
             \filemtime( $dir . '/assets/js/g2rd-block-tooltip.js' ),
             true
         );
+        \wp_set_script_translations( 'g2rd-block-tooltip', 'g2rd' );
     }
 
     /**
@@ -115,6 +116,7 @@ class BlockEditorEnhancements {
             \filemtime( $dir . '/assets/js/g2rd-block-responsive.js' ),
             true
         );
+        \wp_set_script_translations( 'g2rd-block-responsive', 'g2rd' );
         $this->enqueueResponsiveEditorStyle();
     }
 

@@ -66,6 +66,7 @@ class GlassEffect {
             $this->theme_version,
             true
         );
+        \wp_set_script_translations( 'g2rd-glass-sidebar', 'g2rd' );
     }
     
     /**

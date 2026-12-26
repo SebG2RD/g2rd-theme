@@ -84,15 +84,15 @@
             createElement(
               PanelBody,
               {
-                title: __("Effet de particules", "G2RD"),
+                title: __("Effet de particules", "g2rd"),
                 initialOpen: false,
                 className: "g2rd-particles-panel",
               },
               createElement(ToggleControl, {
-                label: __("Activer l'effet", "G2RD"),
+                label: __("Activer l'effet", "g2rd"),
                 help: particlesEffect
-                  ? __("Effet particules activé", "G2RD")
-                  : __("Effet particules désactivé", "G2RD"),
+                  ? __("Effet particules activé", "g2rd")
+                  : __("Effet particules désactivé", "g2rd"),
                 checked: !!particlesEffect,
                 onChange: (value) => setAttributes({ particlesEffect: value }),
                 __nextHasNoMarginBottom: true,
@@ -105,17 +105,17 @@
                     BaseControl,
                     {
                       className: "g2rd-particles-effects-section",
-                      label: __("Paramètres de l'effet", "G2RD"),
+                      label: __("Paramètres de l'effet", "g2rd"),
                       help: __(
                         "Ajustez les paramètres principaux de l'effet de particules",
-                        "G2RD"
+                        "g2rd"
                       ),
                     },
                     createElement(RangeControl, {
-                      label: __("Vitesse de déplacement", "G2RD"),
+                      label: __("Vitesse de déplacement", "g2rd"),
                       help: __(
                         "Contrôle la vitesse de déplacement des particules",
-                        "G2RD"
+                        "g2rd"
                       ),
                       value: particlesSpeed,
                       onChange: (value) =>
@@ -125,10 +125,10 @@
                       step: 0.5,
                     }),
                     createElement(RangeControl, {
-                      label: __("Opacité", "G2RD"),
+                      label: __("Opacité", "g2rd"),
                       help: __(
                         "Contrôle la transparence des particules",
-                        "G2RD"
+                        "g2rd"
                       ),
                       value: particlesOpacity,
                       onChange: (value) =>
@@ -142,17 +142,17 @@
                     BaseControl,
                     {
                       className: "g2rd-particles-colors-section",
-                      label: __("Personnalisation des couleurs", "G2RD"),
+                      label: __("Personnalisation des couleurs", "g2rd"),
                       help: __(
                         "Personnalisez l'apparence des particules",
-                        "G2RD"
+                        "g2rd"
                       ),
                     },
                     createElement(ColorPicker, {
-                      label: __("Couleur des particules", "G2RD"),
+                      label: __("Couleur des particules", "g2rd"),
                       help: __(
                         "Définit la couleur des particules et des lignes de connexion",
-                        "G2RD"
+                        "g2rd"
                       ),
                       color: particlesColor,
                       onChangeComplete: (value) =>

@@ -61,7 +61,16 @@ class BlockPatterns {
 	 * Nettoie le cache des motifs lors du changement de thème
 	 */
 	public function clearPatternsCache(): void {
-		\delete_transient(self::CACHE_KEY . '_' . md5($this->theme_version));
+		foreach (\array_merge(['en_US'], \get_available_languages()) as $locale) {
+			\delete_transient($this->cacheKey($locale));
+		}
+	}
+
+	/**
+	 * Une entrée par version et par langue : les motifs sont traduits avant mise en cache.
+	 */
+	private function cacheKey(string $locale): string {
+		return self::CACHE_KEY . '_' . md5($this->theme_version . $locale);
 	}
 
 	/**
@@ -93,7 +102,7 @@ class BlockPatterns {
 	 */
 	public function registerBlockPatterns(): void {
 		// Clé versionnée pour invalider le cache automatiquement après une mise à jour
-		$cache_key = self::CACHE_KEY . '_' . md5($this->theme_version);
+		$cache_key = $this->cacheKey(\determine_locale());
 		$patterns  = \get_transient($cache_key);
 
 		if (false === $patterns) {
@@ -186,10 +195,17 @@ class BlockPatterns {
 				continue;
 			}
 
+			// phpcs:disable WordPress.WP.I18n -- en-têtes extraits par make-pot avec ces contextes.
+			$title       = \translate_with_gettext_context($headers['title'], 'Pattern title', 'g2rd');
+			$description = empty($headers['description'])
+				? ''
+				: \translate_with_gettext_context($headers['description'], 'Pattern description', 'g2rd');
+			// phpcs:enable WordPress.WP.I18n
+
 			$properties = [
-				'title'       => $headers['title'],
+				'title'       => $title,
 				'content'     => $content,
-				'description' => $headers['description'] ?? '',
+				'description' => $description,
 				'inserter'    => 'false' !== strtolower($headers['inserter'] ?? 'true'),
 			];
 

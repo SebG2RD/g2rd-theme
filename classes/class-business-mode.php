@@ -84,6 +84,7 @@ class Business_Mode {
 			\G2RD_THEME_VERSION,
 			true
 		);
+		\wp_set_script_translations( 'g2rd-business-mode', 'g2rd' );
 
 		\wp_localize_script( 'g2rd-business-mode', 'g2rdBusiness', [
 			'type'            => $type,

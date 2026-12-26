@@ -100,15 +100,15 @@
             createElement(
               PanelBody,
               {
-                title: __("Effet de verre", "G2RD"),
+                title: __("Effet de verre", "g2rd"),
                 initialOpen: false,
                 className: "g2rd-glass-panel",
               },
               createElement(ToggleControl, {
-                label: __("Activer l'effet de verre", "G2RD"),
+                label: __("Activer l'effet de verre", "g2rd"),
                 help: glassEffect
-                  ? __("L'effet de verre est activé", "G2RD")
-                  : __("L'effet de verre est désactivé", "G2RD"),
+                  ? __("L'effet de verre est activé", "g2rd")
+                  : __("L'effet de verre est désactivé", "g2rd"),
                 checked: !!glassEffect,
                 onChange: (value) => setAttributes({ glassEffect: value }),
                 __nextHasNoMarginBottom: true,
@@ -121,17 +121,17 @@
                     BaseControl,
                     {
                       className: "g2rd-glass-effects-section",
-                      label: __("Paramètres de l'effet", "G2RD"),
+                      label: __("Paramètres de l'effet", "g2rd"),
                       help: __(
                         "Ajustez les paramètres principaux de l'effet de verre",
-                        "G2RD"
+                        "g2rd"
                       ),
                     },
                     createElement(RangeControl, {
-                      label: __("Opacité du fond", "G2RD"),
+                      label: __("Opacité du fond", "g2rd"),
                       help: __(
                         "Contrôle la transparence du fond de l'effet de verre",
-                        "G2RD"
+                        "g2rd"
                       ),
                       value: glassOpacity,
                       onChange: (value) =>
@@ -141,10 +141,10 @@
                       step: 0.1,
                     }),
                     createElement(RangeControl, {
-                      label: __("Intensité du flou", "G2RD"),
+                      label: __("Intensité du flou", "g2rd"),
                       help: __(
                         "Détermine l'intensité de l'effet de flou appliqué derrière l'élément",
-                        "G2RD"
+                        "g2rd"
                       ),
                       value: glassBlur,
                       onChange: (value) => setAttributes({ glassBlur: value }),
@@ -153,10 +153,10 @@
                       step: 1,
                     }),
                     createElement(RangeControl, {
-                      label: __("Rayon de bordure", "G2RD"),
+                      label: __("Rayon de bordure", "g2rd"),
                       help: __(
                         "Contrôle l'arrondi des coins de l'effet de verre",
-                        "G2RD"
+                        "g2rd"
                       ),
                       value: glassBorderRadius,
                       onChange: (value) =>
@@ -170,17 +170,17 @@
                     BaseControl,
                     {
                       className: "g2rd-glass-colors-section",
-                      label: __("Personnalisation des couleurs", "G2RD"),
+                      label: __("Personnalisation des couleurs", "g2rd"),
                       help: __(
                         "Ces paramètres vous permettent de personnaliser l'apparence de l'effet de verre",
-                        "G2RD"
+                        "g2rd"
                       ),
                     },
                     createElement(ColorPicker, {
-                      label: __("Couleur de la bordure", "G2RD"),
+                      label: __("Couleur de la bordure", "g2rd"),
                       help: __(
                         "Définit la couleur et l'opacité de la bordure qui entoure l'effet de verre",
-                        "G2RD"
+                        "g2rd"
                       ),
                       color: glassBorderColor,
                       onChangeComplete: (value) =>
@@ -191,17 +191,17 @@
                     BaseControl,
                     {
                       className: "g2rd-glass-shadow-section",
-                      label: __("Paramètres de l'ombre portée", "G2RD"),
+                      label: __("Paramètres de l'ombre portée", "g2rd"),
                       help: __(
                         "Personnalisez l'ombre qui donne de la profondeur à l'effet de verre",
-                        "G2RD"
+                        "g2rd"
                       ),
                     },
                     createElement(ColorPicker, {
-                      label: __("Couleur de l'ombre", "G2RD"),
+                      label: __("Couleur de l'ombre", "g2rd"),
                       help: __(
                         "Définit la couleur et l'intensité de l'ombre portée derrière l'effet de verre",
-                        "G2RD"
+                        "g2rd"
                       ),
                       color: glassShadowColor,
                       onChangeComplete: (value) =>

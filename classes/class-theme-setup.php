@@ -46,6 +46,7 @@ class ThemeSetup {
      */
     public function register_hooks(): void {
         \add_action('after_setup_theme', [$this, 'loadThemeTextdomain']);
+        \add_filter('load_script_translation_file', [$this, 'localScriptTranslationFile'], 10, 3);
         // style.css de l'enfant en dernier des feuilles du parent (dont le mode sombre, en priorité 10).
         \add_action('wp_enqueue_scripts', [$this, 'registerAssets'], \is_child_theme() ? 11 : 10);
         // Sous un thème enfant, les feuilles du parent partent avant les siennes (cascade CSS).
@@ -421,5 +422,25 @@ class ThemeSetup {
      */
     public function loadThemeTextdomain(): void {
         load_theme_textdomain('g2rd', get_template_directory() . '/languages');
+    }
+
+    /**
+     * Sert les JSON de traduction livrés par le thème.
+     *
+     * Avant WordPress 6.9, sans chemin explicite, seul wp-content/languages/ est lu.
+     *
+     * @param string|false $file   Fichier cherché par WordPress.
+     * @param string       $handle Identifiant du script.
+     * @param string       $domain Domaine de traduction.
+     * @return string|false
+     */
+    public function localScriptTranslationFile($file, $handle, $domain) {
+        if ('g2rd' !== $domain || !$file || is_readable($file)) {
+            return $file;
+        }
+
+        $local = get_template_directory() . '/languages/' . basename($file);
+
+        return is_readable($local) ? $local : $file;
     }
 }

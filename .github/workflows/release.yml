@@ -69,7 +69,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          tools: composer
+          tools: composer, wp-cli
           coverage: none
 
       - name: Composer install (prod uniquement — aligné avec le ZIP sans vendor)
@@ -99,15 +99,8 @@ jobs:
       - name: Compiler tous les blocs
         run: npm run build
 
-      - name: Compiler les traductions .mo
-        run: |
-          if command -v msgfmt &> /dev/null; then
-            find languages -name "*.po" -exec sh -c 'msgfmt "$1" -o "${1%.po}.mo"' _ {} \;
-            echo "OK: .mo compilés via msgfmt"
-          else
-            node tools/compile-mo.js
-            echo "OK: .mo compilés via Node.js fallback"
-          fi
+      - name: Compiler les traductions (.mo et .json)
+        run: bash tools/build-i18n.sh
 
       - name: Créer le ZIP de production
         run: |

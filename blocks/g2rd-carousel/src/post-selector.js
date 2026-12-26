@@ -66,7 +66,7 @@ export default function PostSelector({ contentType, selectedPosts, onSelect }) {
       setError(
         __(
           `Erreur lors du chargement des ${contentType}. Vérifiez que le type de contenu existe.`,
-          "g2rd-carousel"
+          "g2rd"
         )
       );
       setLoading(false);
@@ -99,7 +99,7 @@ export default function PostSelector({ contentType, selectedPosts, onSelect }) {
       {loading && (
         <div className="post-selector-loading">
           <Spinner />
-          <p>{__("Chargement du contenu...", "g2rd-carousel")}</p>
+          <p>{__("Chargement du contenu...", "g2rd")}</p>
         </div>
       )}
 
@@ -107,7 +107,7 @@ export default function PostSelector({ contentType, selectedPosts, onSelect }) {
         <Notice status="warning" isDismissible={false}>
           <p>{error}</p>
           <Button isSmall onClick={fetchPosts}>
-            {__("Réessayer", "g2rd-carousel")}
+            {__("Réessayer", "g2rd")}
           </Button>
         </Notice>
       )}
@@ -117,7 +117,7 @@ export default function PostSelector({ contentType, selectedPosts, onSelect }) {
           <p className="post-selector-description">
             {__(
               `Sélectionnez des ${contentType} à afficher dans le carousel:`,
-              "g2rd-carousel"
+              "g2rd"
             )}
           </p>
 
@@ -151,7 +151,7 @@ export default function PostSelector({ contentType, selectedPosts, onSelect }) {
 
           {selectedPosts.length > 0 && (
             <div className="post-selector-selected">
-              <h4>{__("Contenu sélectionné:", "g2rd-carousel")}</h4>
+              <h4>{__("Contenu sélectionné:", "g2rd")}</h4>
               <div className="selected-posts">
                 {selectedPosts.map((post) => (
                   <span key={post.id} className="selected-post">
@@ -160,7 +160,7 @@ export default function PostSelector({ contentType, selectedPosts, onSelect }) {
                 ))}
               </div>
               <Button isSmall onClick={handleDeselectAll}>
-                {__("Tout désélectionner", "g2rd-carousel")}
+                {__("Tout désélectionner", "g2rd")}
               </Button>
             </div>
           )}

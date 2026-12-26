@@ -10,3 +10,4 @@ blocks/*/src/        export-ignore
 blocks/*/webpack.config.js export-ignore
 blocks/*/package.json      export-ignore
 blocks/*/package-lock.json export-ignore
+tools/*.sh text eol=lf

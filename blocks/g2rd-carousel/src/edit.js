@@ -389,11 +389,11 @@ export default function Edit({ attributes, setAttributes }) {
               {currentContentType === "images"
                 ? __(
                     "No images selected. Please add images to create the carousel.",
-                    "g2rd-carousel"
+                    "g2rd"
                   )
                 : __(
                     "No content selected. Please select posts, pages or CPT to create the carousel.",
-                    "g2rd-carousel"
+                    "g2rd"
                   )}
             </p>
             {currentContentType === "images" ? (
@@ -405,7 +405,7 @@ export default function Edit({ attributes, setAttributes }) {
                   gallery={true}
                   render={({ open }) => (
                     <Button onClick={open} variant="primary">
-                      {__("Select Images", "g2rd-carousel")}
+                      {__("Select Images", "g2rd")}
                     </Button>
                   )}
                 />

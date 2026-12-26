@@ -103,6 +103,7 @@ class ParticlesEffect {
             $this->theme_version,
             true
         );
+        \wp_set_script_translations( 'g2rd-particles-sidebar', 'g2rd' );
     }
     
     /**
