@@ -48,6 +48,7 @@ if ( \file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
             'class-github-updater.php',         // dépend de LicenseManager
             // MCP stack — ordre de dépendances : encryption → limiter/audit/tokens → gate → queue → abilities → server → admin-api → sp5
             'class-mcp-encryption.php',
+            'class-mcp-environment-policy.php',
             'class-mcp-rate-limiter.php',
             'class-mcp-audit-log.php',
             'class-mcp-token-manager.php',

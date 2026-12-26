@@ -54,6 +54,9 @@ class McpServer {
 	/** @var McpConfirmationQueue|null Write-ability confirmation queue (null in tests). */
 	private ?McpConfirmationQueue $queue;
 
+	/** @var McpEnvironmentPolicy Network trust rules. */
+	private McpEnvironmentPolicy $policy;
+
 	/**
 	 * Accepts optional injected dependencies for testability.
 	 * When all are omitted, builds the full production stack.
@@ -61,12 +64,16 @@ class McpServer {
 	 * @param McpSecurityGate|null      $gate      Security gate.
 	 * @param McpAbilities|null         $abilities Tool registry.
 	 * @param McpConfirmationQueue|null $queue     Confirmation queue.
+	 * @param McpEnvironmentPolicy|null $policy    Network trust rules.
 	 */
 	public function __construct(
 		?McpSecurityGate $gate = null,
 		?McpAbilities $abilities = null,
-		?McpConfirmationQueue $queue = null
+		?McpConfirmationQueue $queue = null,
+		?McpEnvironmentPolicy $policy = null
 	) {
+		$this->policy = $policy ?? new McpEnvironmentPolicy();
+
 		if ( null === $gate ) {
 			$crypto       = new McpEncryption();
 			$limiter      = new McpRateLimiter( $crypto );
@@ -148,7 +155,7 @@ class McpServer {
 
 		// All other methods require a Bearer token.
 		$raw_token = $this->extract_bearer_token( $request );
-		$client_ip = $this->extract_client_ip();
+		$client_ip = $this->policy->client_ip();
 		$req_ctx   = $this->build_request_context( $request );
 
 		if ( '' === $raw_token ) {
@@ -540,47 +547,6 @@ class McpServer {
 			'screen_context' => \sanitize_text_field( \substr( (string) ( $request->get_header( 'x-g2rd-screen' ) ?? '' ), 0, 500 ) ),
 			'user_agent'     => \sanitize_text_field( \substr( (string) ( $request->get_header( 'user-agent' ) ?? '' ), 0, 255 ) ),
 		];
-	}
-
-	/**
-	 * Returns the real client IP address.
-	 *
-	 * Uses REMOTE_ADDR by default. Reads X-Forwarded-For only when the constant
-	 * G2RD_MCP_TRUSTED_PROXIES is defined as an array in wp-config.php AND
-	 * REMOTE_ADDR is present in that list (i.e., we are behind a known proxy).
-	 *
-	 * Example wp-config.php entry:
-	 *   define( 'G2RD_MCP_TRUSTED_PROXIES', [ '10.0.0.1', '10.0.0.2' ] );
-	 *
-	 * @return string Client IP address string.
-	 */
-	private function extract_client_ip(): string {
-		$raw_addr    = \sanitize_text_field( \wp_unslash( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- ?? operator provides default
-		$remote_addr = (string) ( \filter_var( $raw_addr, \FILTER_VALIDATE_IP ) ?: 'unknown' );
-
-		if (
-			! \defined( 'G2RD_MCP_TRUSTED_PROXIES' )
-			|| ! \is_array( \G2RD_MCP_TRUSTED_PROXIES )
-		) {
-			return $remote_addr;
-		}
-
-		// Only trust X-Forwarded-For if REMOTE_ADDR is an explicitly declared proxy.
-		if ( ! \in_array( $remote_addr, \G2RD_MCP_TRUSTED_PROXIES, true ) ) {
-			return $remote_addr;
-		}
-
-		$forwarded = \sanitize_text_field( \wp_unslash( (string) ( $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- ?? operator provides default
-
-		if ( '' === $forwarded ) {
-			return $remote_addr;
-		}
-
-		// X-Forwarded-For: client, proxy1, proxy2 — leftmost IP is the real client.
-		$parts  = \explode( ',', $forwarded );
-		$client = (string) ( \filter_var( \trim( $parts[0] ), \FILTER_VALIDATE_IP ) ?: '' );
-
-		return '' !== $client ? $client : $remote_addr;
 	}
 
 	/**
