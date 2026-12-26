@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.44.7** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.44.8** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,13 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.44.8**
+
+- **Sécurité — envoi de médias par MCP** : l’extension et le contenu réel du fichier sont vérifiés avant l’import ; les SVG ne sont plus acceptés.
+- **Sécurité — SVG** : dans la médiathèque, l’envoi de SVG est réservé aux comptes disposant de `manage_options` et `unfiltered_html`.
+- **Sécurité — confirmation MCP** : le lien reçu par e-mail exige un administrateur et un clic de validation ; une demande dont le jeton est révoqué ou expiré n’est plus exécutée.
+- **Sécurité — lecture MCP** : les types de contenu non publics, les contenus protégés et les métadonnées privées demandent le droit de les modifier ; un jeton en lecture seule ne reçoit plus les e-mails ni les identifiants des utilisateurs.
 
 ### **1.44.7**
 
