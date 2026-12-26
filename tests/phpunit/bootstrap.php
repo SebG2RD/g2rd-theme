@@ -224,6 +224,16 @@ if (!class_exists('WP_REST_Request')) {
         public function set_json_params(array $params): void {
             $this->json_params = $params;
         }
+        private array $params = [];
+
+        public function __construct(string $method = '', string $route = '') {
+        }
+        public function set_param(string $key, $value): void {
+            $this->params[$key] = $value;
+        }
+        public function get_param(string $key) {
+            return $this->params[$key] ?? null;
+        }
     }
 }
 if (!class_exists('WP_REST_Response')) {
@@ -259,7 +269,7 @@ if (!class_exists('WP_Post')) {
 global $g2rd_post_store;
 $g2rd_post_store = [];
 if (!function_exists('get_post')) {
-    function get_post($post_id, $output = OBJECT, $filter = 'raw') {
+    function get_post($post_id = null, $output = OBJECT, $filter = 'raw') {
         global $g2rd_post_store;
         return $g2rd_post_store[(int) $post_id] ?? null;
     }
@@ -1024,5 +1034,42 @@ if (!function_exists('wp_create_nonce')) {
 if (!function_exists('wp_verify_nonce')) {
     function wp_verify_nonce($nonce, $action = -1) {
         return $nonce === 'nonce-' . $action ? 1 : false;
+    }
+}
+
+// Doublures pour le proxy API (ApiConnector).
+if (!function_exists('rest_authorization_required_code')) {
+    function rest_authorization_required_code(): int {
+        return 401;
+    }
+}
+if (!function_exists('rest_url')) {
+    function rest_url($path = ''): string {
+        return 'https://example.test/wp-json/' . $path;
+    }
+}
+if (!function_exists('has_block')) {
+    function has_block($name, $post = null): bool {
+        return true;
+    }
+}
+if (!function_exists('parse_blocks')) {
+    function parse_blocks($content): array {
+        global $g2rd_parsed_blocks;
+        return $g2rd_parsed_blocks ?? [];
+    }
+}
+if (!function_exists('wp_localize_script')) {
+    function wp_localize_script($handle, $name, $data): bool {
+        global $g2rd_localized;
+        $g2rd_localized[$name] = $data;
+        return true;
+    }
+}
+if (!function_exists('wp_remote_request')) {
+    function wp_remote_request($url, $args = []) {
+        global $g2rd_remote_request_args, $g2rd_remote_response;
+        $g2rd_remote_request_args = $args;
+        return $g2rd_remote_response;
     }
 }

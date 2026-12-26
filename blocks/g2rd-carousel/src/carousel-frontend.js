@@ -5,6 +5,16 @@
 var _swiperRetryCount = 0;
 var _swiperMaxRetries = 20;
 
+// data-config est modifiable par tout auteur du contenu : pas de javascript: ni data:.
+function isSafeUrl(url) {
+  try {
+    const { protocol } = new URL(String(url), window.location.href);
+    return ["http:", "https:", "mailto:", "tel:"].includes(protocol);
+  } catch (e) {
+    return false;
+  }
+}
+
 function initializeCarousels() {
   // Vérifier si Swiper est disponible
   if (typeof Swiper === "undefined") {
@@ -78,7 +88,7 @@ function initializeCarousels() {
           img.loading = "lazy";
           img.src = src || "";
           img.alt = alt || "";
-          if (link) {
+          if (link && isSafeUrl(link)) {
             const a = document.createElement("a");
             a.href = link;
             a.className = "carousel-image-link";
@@ -114,7 +124,11 @@ function initializeCarousels() {
             if (item.excerpt) {
               const p = document.createElement("p");
               p.className = "carousel-post-excerpt";
-              p.innerHTML = item.excerpt;
+              // DOMParser n'exécute rien : on ne garde que le texte de l'extrait.
+              p.textContent = new DOMParser().parseFromString(
+                String(item.excerpt),
+                "text/html"
+              ).body.textContent;
               info.appendChild(p);
             }
             slideInner.appendChild(info);

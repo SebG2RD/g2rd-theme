@@ -184,9 +184,12 @@ class ApiConnector {
 
 		// Arguments pour wp_remote_request.
 		$args = [
-			'method'  => $method,
-			'headers' => $headers,
-			'timeout' => 30,
+			'method'      => $method,
+			'headers'     => $headers,
+			'timeout'     => 30,
+			// Seule l'URL initiale est contrôlée par isUrlAllowed() : une redirection
+			// suivie pourrait viser le réseau interne.
+			'redirection' => 0,
 		];
 
 		if ( $body && ! \in_array( $method, [ 'GET', 'HEAD' ], true ) ) {
@@ -206,7 +209,14 @@ class ApiConnector {
 			);
 		}
 
-		$status_code  = (int) \wp_remote_retrieve_response_code( $response );
+		$status_code = (int) \wp_remote_retrieve_response_code( $response );
+		if ( $status_code >= 300 && $status_code < 400 ) {
+			return new \WP_Error(
+				'proxy_redirect_refused',
+				\esc_html__( "L'API a répondu par une redirection : indiquez son adresse finale.", 'g2rd' ),
+				[ 'status' => 502 ]
+			);
+		}
 		$body_content = \wp_remote_retrieve_body( $response );
 		$decoded      = \json_decode( $body_content, true );
 
@@ -231,9 +241,9 @@ class ApiConnector {
 	/**
 	 * Passe les données nécessaires au script view.js via wp_localize_script.
 	 *
-	 * En mode serveur, les credentials (en-têtes, body) des blocs présents sur la
-	 * page sont transmis ici — jamais dans le HTML via data-config — afin de rester
-	 * invisibles dans le source public.
+	 * En mode serveur, les credentials (en-têtes, body) ne sont transmis qu'aux
+	 * utilisateurs autorisés à utiliser le proxy : tout ce qui passe par
+	 * wp_localize_script est lisible dans le source de la page.
 	 *
 	 * Structure : g2rdApiData.credentials[blockId] = { apiHeaders, apiBody, ... }
 	 */
@@ -246,13 +256,17 @@ class ApiConnector {
 		$handle      = 'g2rd-block-api-view-script';
 		$credentials = [];
 
+		// Le proxy refuse les autres utilisateurs : leur envoyer les secrets ne servirait
+		// qu'à les publier.
+		$allowed = true === $this->checkPermission();
+
 		// Parcourir tous les blocs de la page pour extraire les credentials serveur.
 		// Cas 1 : page/article classique avec contenu dans WP_Post.
-		$post = \get_post();
+		$post = $allowed ? \get_post() : null;
 		if ( $post instanceof \WP_Post ) {
 			$blocks = \parse_blocks( $post->post_content );
 			$this->collectServerCredentials( $blocks, $credentials );
-		} elseif ( \class_exists( 'WP_Block_Template' ) && \function_exists( 'get_block_template' ) ) {
+		} elseif ( $allowed && \class_exists( 'WP_Block_Template' ) && \function_exists( 'get_block_template' ) ) {
 			// Cas 2 : contexte FSE (template de thème actif, pas de WP_Post classique).
 			// Détermine le slug du template actif (ex. "page", "index", "single").
 			$template_slug = \get_page_template_slug() ?: 'index';
