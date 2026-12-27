@@ -1273,6 +1273,9 @@
 .g2rd-lock-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-radius: var(--g2rd-r-lg); font-weight: 600; box-shadow: var(--g2rd-card-shadow); }
 .g2rd-lock-banner--writes { background: var(--g2rd-warning-bg); color: var(--g2rd-warning-text); }
 .g2rd-lock-banner--all { background: var(--g2rd-danger-bg); color: var(--g2rd-danger-text); }
+/* Sept colonnes : marges resserrées pour garder l'action visible à 1366 px. */
+.g2rd-app .g2rd-table--compact.widefat thead th, .g2rd-app .g2rd-table--compact.widefat td { padding-left: 7px; padding-right: 7px; }
+.g2rd-app .g2rd-table--compact td:nth-child(2) .g2rd-tag { white-space: normal; }
 
 
 /*# sourceMappingURL=style-index.css.map*/

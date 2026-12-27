@@ -411,14 +411,13 @@ export function TabMcpTokens() {
 					</p>
 				) : (
 					<div className="g2rd-table-scroll">
-					<table className="widefat striped g2rd-table">
+					<table className="widefat striped g2rd-table g2rd-table--compact">
 						<thead>
 							<tr>
 								<th>Nom</th>
 								<th>Statut</th>
 								<th>Portée</th>
 								<th>Préfixe</th>
-								<th>Créé le</th>
 								<th>Expire le</th>
 								<th>Intégration</th>
 								<th></th>
@@ -441,7 +440,6 @@ export function TabMcpTokens() {
 												</span>
 											</td>
 											<td><code className="g2rd-code-inline">{ t.token_prefix }…</code></td>
-											<td className="is-date">{ formatDate( t.created_at ) }</td>
 											<td className={ isInactive ? 'is-expired' : 'is-compact' }>
 												{ formatDate( t.expires_at ) }
 											</td>
@@ -473,7 +471,7 @@ export function TabMcpTokens() {
 										</tr>
 										{ expandedId === t.id && ! isInactive && (
 											<tr key={ `${ t.id }-config` }>
-												<td colSpan={ 8 } className="g2rd-table__config">
+												<td colSpan={ 7 } className="g2rd-table__config">
 													<div className="g2rd-panel g2rd-panel--inline">
 														<p className="g2rd-muted g2rd-panel__lead">
 															Endpoint MCP : <code>{ MCP_ENDPOINT }</code>
