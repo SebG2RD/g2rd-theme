@@ -1123,12 +1123,13 @@ if (!class_exists('FluentForm\\App\\Models\\Submission', false)) {
         private int $skip = 0;
         private ?int $take = null;
         public function __construct(array $rows) { $this->rows = $rows; }
+        protected static function source(): array { return $GLOBALS['g2rd_fluent_entries'] ?? []; }
         public static function __callStatic(string $name, array $args): self {
-            return (new self($GLOBALS['g2rd_fluent_entries'] ?? []))->__call($name, $args);
+            return (new static(static::source()))->__call($name, $args);
         }
         public function __call(string $name, array $args): self {
             [$column, $operator, $value] = 3 === count($args) ? $args : [$args[0], '=', $args[1]];
-            $this->rows = array_filter($this->rows, static fn($row) => '!=' === $operator ? $row->$column != $value : $row->$column == $value);
+            $this->rows = array_filter($this->rows, static fn($row) => match ($operator) { '!=' => $row->$column != $value, '>' => $row->$column > $value, '>=' => $row->$column >= $value, '<=' => $row->$column <= $value, default => $row->$column == $value });
             return $this;
         }
         public function orderBy(string $column, string $direction): self {
@@ -1142,3 +1143,73 @@ if (!class_exists('FluentForm\\App\\Models\\Submission', false)) {
     }
     class_alias(G2rdFluentSubmissionStub::class, 'FluentForm\\App\\Models\\Submission');
 }
+
+// Commandes WooCommerce : filtre, compte et pagine en mémoire.
+if (!class_exists('WC_Order', false)) {
+    class WC_Order {
+        public function __construct(private int $id = 0, private string $status = 'completed') {}
+        public function get_type() { return 'shop_order'; }
+        public function get_id() { return $this->id; }
+        public function get_order_number() { return (string) $this->id; }
+        public function get_status() { return $this->status; }
+        public function get_currency() { return 'EUR'; }
+        public function get_total() { return '120.50'; }
+        public function get_total_tax() { return '20.08'; }
+        public function get_shipping_total() { return '0'; }
+        public function get_discount_total() { return '0'; }
+        public function get_total_refunded() { return 0; }
+        public function get_payment_method() { return 'bacs'; }
+        public function get_payment_method_title() { return 'Virement'; }
+        public function get_date_created() { return new \DateTimeImmutable('2026-12-01T10:00:00+00:00'); }
+        public function get_date_paid() { return null; }
+        public function get_date_completed() { return null; }
+        public function get_order_key() { return 'wc_order_SECRETKEY'; }
+        public function get_billing_email() { return 'jane@example.com'; }
+        public function get_items() {
+            return [ new class {
+                public function get_product_id() { return 99; }
+                public function get_variation_id() { return 0; }
+                public function get_name() { return 'Audit SEO'; }
+                public function get_quantity() { return 2; }
+                public function get_total() { return '100.42'; }
+                public function get_total_tax() { return '20.08'; }
+            } ];
+        }
+    }
+    // Un remboursement n'est pas une WC_Order.
+    class G2rdWooRefundStub {
+        public function __construct(public int $id) {}
+        public function get_id() { return $this->id; }
+    }
+}
+if (!function_exists('wc_get_order_statuses')) {
+    function wc_get_order_statuses() {
+        return ['wc-processing' => 'Processing', 'wc-completed' => 'Completed'];
+    }
+    function wc_get_order($id) {
+        foreach ($GLOBALS['g2rd_woo_orders'] ?? [] as $order) {
+            if ($order->get_id() === $id) { return $order; }
+        }
+        return false;
+    }
+    function wc_get_orders(array $args) {
+        $rows = array_values(array_filter($GLOBALS['g2rd_woo_orders'] ?? [], static fn($o) => $o instanceof WC_Order && in_array($o->get_status(), $args['status'], true)));
+        return (object) ['total' => count($rows), 'orders' => array_slice($rows, ($args['page'] - 1) * $args['limit'], $args['limit'])];
+    }
+}
+
+// Modèles FluentCart : même constructeur de requêtes que les entrées Fluent Forms.
+if (!class_exists('FluentCart\\App\\Models\\Order', false)) {
+    class G2rdFctOrderStub extends G2rdFluentSubmissionStub {
+        protected static function source(): array { return $GLOBALS['g2rd_fct_orders'] ?? []; }
+    }
+    class G2rdFctItemStub extends G2rdFluentSubmissionStub {
+        protected static function source(): array { return $GLOBALS['g2rd_fct_items'] ?? []; }
+    }
+    class_alias(G2rdFctOrderStub::class, 'FluentCart\\App\\Models\\Order');
+    class_alias(G2rdFctItemStub::class, 'FluentCart\\App\\Models\\OrderItem');
+}
+if (!function_exists('get_gmt_from_date')) {
+    function get_gmt_from_date($date) { return $date; }
+}
+

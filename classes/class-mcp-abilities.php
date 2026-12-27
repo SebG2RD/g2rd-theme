@@ -56,6 +56,13 @@ namespace G2RD;
  */
 class McpAbilities {
 
+	/** Outils absents tant que leur réglage n'est pas activé. */
+	private const OPT_IN_TOOLS = [
+		'mcp_fluent_forms'      => [ 'g2rd_list-forms', 'g2rd_get-form', 'g2rd_list-form-entries' ],
+		'mcp_fluentcart_orders' => [ 'g2rd_list-orders', 'g2rd_get-order' ],
+		'mcp_woo_orders'        => [ 'g2rd_list-woo-orders', 'g2rd_get-woo-order' ],
+	];
+
 	/** @var array<string, array<string, mixed>> Registered tool definitions. */
 	private array $registry;
 
@@ -1395,6 +1402,65 @@ class McpAbilities {
 					'required'   => [ 'form_id' ],
 				],
 			],
+			'g2rd_list-orders' => [
+				'name'           => 'g2rd_list-orders',
+				'description'    => 'List FluentCart orders, newest first. Amounts are in CENTS, dates are UTC. No customer data.',
+				'required_scope' => 'read_only',
+				'wp_capability'  => 'manage_options',
+				'inputSchema'    => [
+					'type'       => 'object',
+					'properties' => [
+						'page' => [ 'type' => 'integer', 'description' => 'Page number, from 1.' ],
+						'per_page' => [ 'type' => 'integer', 'description' => 'Results per page, 20 by default, 50 maximum.' ],
+						'status' => [ 'type' => 'string', 'description' => 'processing, completed, on-hold, canceled or failed.' ],
+						'payment_status' => [ 'type' => 'string', 'description' => 'pending, paid, partially_paid, failed, refunded, partially_refunded, authorized or payment_scheduled.' ],
+						'date_from' => [ 'type' => 'string', 'description' => 'First day, YYYY-MM-DD, site timezone.' ],
+						'date_to' => [ 'type' => 'string', 'description' => 'Last day, YYYY-MM-DD, site timezone.' ],
+					],
+				],
+			],
+			'g2rd_get-order' => [
+				'name'           => 'g2rd_get-order',
+				'description'    => 'Get one FluentCart order with its items. Amounts are in CENTS. No customer data.',
+				'required_scope' => 'read_only',
+				'wp_capability'  => 'manage_options',
+				'inputSchema'    => [
+					'type'       => 'object',
+					'properties' => [
+						'id' => [ 'type' => 'integer', 'description' => 'Order ID.' ],
+					],
+					'required'   => [ 'id' ],
+				],
+			],
+			'g2rd_list-woo-orders' => [
+				'name'           => 'g2rd_list-woo-orders',
+				'description'    => 'List WooCommerce orders, newest first. Amounts are decimal strings, dates are UTC. No customer data.',
+				'required_scope' => 'read_only',
+				'wp_capability'  => 'manage_options',
+				'inputSchema'    => [
+					'type'       => 'object',
+					'properties' => [
+						'page' => [ 'type' => 'integer', 'description' => 'Page number, from 1.' ],
+						'per_page' => [ 'type' => 'integer', 'description' => 'Results per page, 20 by default, 50 maximum.' ],
+						'status' => [ 'type' => 'string', 'description' => 'Order status, for example processing or completed.' ],
+						'date_from' => [ 'type' => 'string', 'description' => 'First day, YYYY-MM-DD, site timezone.' ],
+						'date_to' => [ 'type' => 'string', 'description' => 'Last day, YYYY-MM-DD, site timezone.' ],
+					],
+				],
+			],
+			'g2rd_get-woo-order' => [
+				'name'           => 'g2rd_get-woo-order',
+				'description'    => 'Get one WooCommerce order with its items and refunded total. No customer data.',
+				'required_scope' => 'read_only',
+				'wp_capability'  => 'manage_options',
+				'inputSchema'    => [
+					'type'       => 'object',
+					'properties' => [
+						'id' => [ 'type' => 'integer', 'description' => 'Order ID.' ],
+					],
+					'required'   => [ 'id' ],
+				],
+			],
 			'g2rd_get-woo-variation'     => [
 				'name'           => 'g2rd_get-woo-variation',
 				'description'    => 'Returns one WooCommerce variation with its parent_id, attributes, prices, stock and status. The stock_source field says whether the quantity comes from the variation, is inherited from the parent, or is unmanaged — a null stock_quantity alone is ambiguous.',
@@ -1858,10 +1924,11 @@ class McpAbilities {
 			}
 		}
 
-		// Retiré après le filtre : le nom reste protégé contre un outil tiers.
-		// Sans ce réglage, un jeton déjà créé n'obtient aucun accès nouveau.
-		if ( ! ThemeOptions::isFeatureEnabled( 'mcp_fluent_forms' ) ) {
-			unset( $this->registry['g2rd_list-forms'], $this->registry['g2rd_get-form'], $this->registry['g2rd_list-form-entries'] );
+		// Retirés après le filtre : les noms restent protégés contre un outil tiers.
+		foreach ( self::OPT_IN_TOOLS as $feature => $tools ) {
+			if ( ! ThemeOptions::isFeatureEnabled( $feature ) ) {
+				$this->registry = \array_diff_key( $this->registry, \array_flip( $tools ) );
+			}
 		}
 	}
 
@@ -1988,9 +2055,19 @@ class McpAbilities {
 			case 'g2rd_get-woo-variation':
 				return $this->exec_get_woo_variation( $args, $gate_result );
 			case 'g2rd_list-forms':
+				return $this->exec_plugin_read( [ McpFluentForms::class, 'list_forms' ], $args, $gate_result );
 			case 'g2rd_get-form':
+				return $this->exec_plugin_read( [ McpFluentForms::class, 'get_form' ], $args, $gate_result );
 			case 'g2rd_list-form-entries':
-				return $this->exec_fluent_forms( $name, $args, $gate_result );
+				return $this->exec_plugin_read( [ McpFluentForms::class, 'list_entries' ], $args, $gate_result );
+			case 'g2rd_list-orders':
+				return $this->exec_plugin_read( [ McpFluentCartOrders::class, 'list_orders' ], $args, $gate_result );
+			case 'g2rd_get-order':
+				return $this->exec_plugin_read( [ McpFluentCartOrders::class, 'get_order' ], $args, $gate_result );
+			case 'g2rd_list-woo-orders':
+				return $this->exec_plugin_read( [ McpWooOrders::class, 'list_orders' ], $args, $gate_result );
+			case 'g2rd_get-woo-order':
+				return $this->exec_plugin_read( [ McpWooOrders::class, 'get_order' ], $args, $gate_result );
 
 			// ── Write tools (enqueue for confirmation) ─────────────────────────
 			case 'g2rd_create-post':
@@ -3455,24 +3532,20 @@ class McpAbilities {
 	}
 
 	/**
-	 * Read-only Fluent Forms tools.
+	 * Read-only tools backed by another plugin.
 	 *
-	 * @param string               $name        Tool name.
+	 * @param callable             $read        Reader, returns ['ok' => bool, ...].
 	 * @param array<string, mixed> $args        Arguments.
 	 * @param array<string, mixed> $gate_result Gate result.
 	 * @return array<string, mixed>
 	 */
-	private function exec_fluent_forms( string $name, array $args, array $gate_result ): array {
+	private function exec_plugin_read( callable $read, array $args, array $gate_result ): array {
 		$cap_error = $this->check_admin_cap( $gate_result, 'manage_options' );
 		if ( null !== $cap_error ) {
 			return $cap_error;
 		}
 
-		$result = match ( $name ) {
-			'g2rd_list-forms' => McpFluentForms::list_forms( $args ),
-			'g2rd_get-form'   => McpFluentForms::get_form( $args ),
-			default           => McpFluentForms::list_entries( $args ),
-		};
+		$result = $read( $args );
 
 		if ( ! $result['ok'] ) {
 			return $this->tool_error( $result['error'] );

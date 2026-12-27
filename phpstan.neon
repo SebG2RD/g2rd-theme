@@ -20,3 +20,8 @@ parameters:
         # Fluent Forms : même règle, McpFluentForms::is_available() précède chaque appel.
         - '#Function fluentFormApi not found\.#'
         - '#unknown class FluentForm\\App\\Models\\Submission\.#'
+        # Commandes : McpWooOrders et McpFluentCartOrders vérifient is_available() avant tout appel.
+        - '#Function wc_get_(orders?|order_statuses) not found\.#'
+        - '#unknown class FluentCart\\App\\Models\\Order(Item)?\.#'
+        - '#Class WC_Order not found\.#'
+        - '#has invalid type WC_Order\.#'

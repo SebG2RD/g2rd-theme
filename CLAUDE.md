@@ -141,6 +141,9 @@ g2rd-theme/
 │   ├── class-mcp-assistant.php                # Assistant MCP côté PHP
 │   ├── class-mcp-audit-log.php                # Journal d'audit chiffré des requêtes MCP
 │   ├── class-mcp-confirmation-queue.php       # File d'attente pour les opérations d'écriture (confirmation admin)
+│   ├── class-mcp-fluent-cart-orders.php       # Outils MCP commandes FluentCart en lecture, sans donnée client
+│   ├── class-mcp-read-tool.php                # Pagination, dates et erreurs communes aux lectures MCP
+│   ├── class-mcp-woo-orders.php               # Outils MCP commandes WooCommerce en lecture, sans donnée client
 │   ├── class-mcp-fluent-forms.php             # Outils MCP Fluent Forms en lecture, réponses libres masquées
 │   ├── class-mcp-encryption.php               # Chiffrement AES-256-GCM des données sensibles MCP
 │   ├── class-mcp-environment-policy.php       # Règles réseau MCP : adresse client, HTTPS, hôte, taille
@@ -533,6 +536,8 @@ La page d'options React (`blocks/g2rd-options-page/`) gère les features via `Th
 | `contact_tracking` | `class-contact-tracking.php` | non (nécessite licence) |
 | `patterns_require_license` | (accès patterns) | non |
 | `mcp_fluent_forms` | `class-mcp-fluent-forms.php` | non (outils MCP absents tant que désactivé) |
+| `mcp_fluentcart_orders` | `class-mcp-fluent-cart-orders.php` | non (idem) |
+| `mcp_woo_orders` | `class-mcp-woo-orders.php` | non (idem) |
 
 ### Suivi des clics de contact (v1.42.0+)
 

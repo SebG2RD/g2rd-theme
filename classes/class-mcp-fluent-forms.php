@@ -34,9 +34,6 @@ class McpFluentForms {
 	/** Champs dont les réponses viennent d'une liste fermée. */
 	private const CHOICE_ELEMENTS = [ 'select', 'input_radio', 'input_checkbox', 'ratings', 'net_promoter_score' ];
 
-	/** Taille de page maximale. */
-	private const MAX_PER_PAGE = 50;
-
 	/** @return bool True si Fluent Forms est actif et expose ce qui est lu ici. */
 	public static function is_available(): bool {
 		return \function_exists( 'fluentFormApi' ) && \class_exists( '\FluentForm\App\Models\Submission' );
@@ -47,7 +44,7 @@ class McpFluentForms {
 	 * @return array<string, mixed>
 	 */
 	public static function list_forms( array $args ): array {
-		return self::guard( static fn(): array => self::read_forms( $args ) );
+		return McpReadTool::guard( 'Fluent Forms', self::is_available(), static fn(): array => self::read_forms( $args ) );
 	}
 
 	/**
@@ -55,7 +52,7 @@ class McpFluentForms {
 	 * @return array<string, mixed>
 	 */
 	public static function get_form( array $args ): array {
-		return self::guard( static fn(): array => self::read_form( $args ) );
+		return McpReadTool::guard( 'Fluent Forms', self::is_available(), static fn(): array => self::read_form( $args ) );
 	}
 
 	/**
@@ -63,7 +60,7 @@ class McpFluentForms {
 	 * @return array<string, mixed>
 	 */
 	public static function list_entries( array $args ): array {
-		return self::guard( static fn(): array => self::read_entries( $args ) );
+		return McpReadTool::guard( 'Fluent Forms', self::is_available(), static fn(): array => self::read_entries( $args ) );
 	}
 
 	// ── Lectures ──────────────────────────────────────────────────────────────
@@ -75,8 +72,8 @@ class McpFluentForms {
 	private static function read_forms( array $args ): array {
 		$result = \fluentFormApi( 'forms' )->forms(
 			[
-				'page'     => self::page( $args ),
-				'per_page' => self::per_page( $args ),
+				'page'     => McpReadTool::page( $args ),
+				'per_page' => McpReadTool::per_page( $args ),
 				'search'   => \sanitize_text_field( (string) ( $args['search'] ?? '' ) ),
 			]
 		);
@@ -151,8 +148,8 @@ class McpFluentForms {
 
 		$total = (int) $query->count();
 		$rows  = $query->orderBy( 'id', 'DESC' )
-			->limit( self::per_page( $args ) )
-			->offset( ( self::page( $args ) - 1 ) * self::per_page( $args ) )
+			->limit( McpReadTool::per_page( $args ) )
+			->offset( ( McpReadTool::page( $args ) - 1 ) * McpReadTool::per_page( $args ) )
 			->get();
 		$inputs = self::inputs( $form );
 
@@ -184,24 +181,6 @@ class McpFluentForms {
 	}
 
 	// ── Aides privées ─────────────────────────────────────────────────────────
-
-	/**
-	 * Une version inattendue du plugin donne une erreur d'outil, pas un HTTP 500.
-	 *
-	 * @param callable $read Lecture à exécuter.
-	 * @return array<string, mixed>
-	 */
-	private static function guard( callable $read ): array {
-		if ( ! self::is_available() ) {
-			return self::error( 'Fluent Forms is not active on this site, or its version is not supported.' );
-		}
-
-		try {
-			return $read();
-		} catch ( \Throwable $e ) {
-			return self::error( 'Fluent Forms could not be read. Check that the plugin is up to date.' );
-		}
-	}
 
 	/**
 	 * Retourne la réponse si chaque valeur est une option du champ, le masque sinon.
@@ -237,26 +216,11 @@ class McpFluentForms {
 		$id   = \absint( $args['form_id'] ?? 0 );
 		$form = $id > 0 ? \fluentFormApi( 'forms' )->find( $id ) : null;
 
-		return $form ? $form : self::error( 'Form not found. Use g2rd_list-forms to get valid form_id values.' );
+		return $form ? $form : McpReadTool::error( 'Form not found. Use g2rd_list-forms to get valid form_id values.' );
 	}
 
 	/** @return array<string, array<string, mixed>> Champs du formulaire, indexés par nom. */
 	private static function inputs( object $form ): array {
 		return (array) \fluentFormApi( 'forms' )->form( $form )->inputs( [ 'admin_label', 'element', 'options' ] );
-	}
-
-	/** @param array<string, mixed> $args Arguments. */
-	private static function page( array $args ): int {
-		return \max( 1, (int) ( $args['page'] ?? 1 ) );
-	}
-
-	/** @param array<string, mixed> $args Arguments. */
-	private static function per_page( array $args ): int {
-		return \min( self::MAX_PER_PAGE, \max( 1, (int) ( $args['per_page'] ?? 20 ) ) );
-	}
-
-	/** @return array{ok: false, error: string} */
-	private static function error( string $message ): array {
-		return [ 'ok' => false, 'error' => $message ];
 	}
 }
