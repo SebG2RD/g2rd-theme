@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.44.10** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.45.0** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,12 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.45.0**
+
+- **MCP — Fluent Forms** : lecture des formulaires et des entrées, les réponses libres restent masquées.
+- **MCP — commandes FluentCart et WooCommerce** : lecture des montants, statuts et produits, sans donnée client.
+- **Réglages** : chacune de ces trois lectures s’active dans la page d’options et reste désactivée par défaut. Aucune écriture.
 
 ### **1.44.10**
 
