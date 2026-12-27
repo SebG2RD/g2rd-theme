@@ -140,10 +140,11 @@ class McpAdminApi {
 			'callback'            => [ $this, 'revoke_all_tokens' ],
 			'permission_callback' => $admin_perm,
 			'args'                => [
+				// Obligatoire : un appel vide ne doit pas tout révoquer. 0 = tous les jetons.
 				'user_id' => [
-					'type'    => 'integer',
-					'minimum' => 0,
-					'default' => 0,
+					'required' => true,
+					'type'     => 'integer',
+					'minimum'  => 0,
 				],
 			],
 		] );

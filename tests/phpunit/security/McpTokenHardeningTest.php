@@ -35,6 +35,13 @@ final class McpTokenHardeningTest extends TestCase {
 		$this->manager = new McpTokenManager( $crypto, new McpAuditLog( $crypto ) );
 	}
 
+	protected function tearDown(): void {
+		global $g2rd_wpdb_get_row_return, $g2rd_option_store;
+
+		$g2rd_option_store        = [];
+		$g2rd_wpdb_get_row_return = null;
+	}
+
 	/** Ligne telle qu'elle est écrite à la création d'un jeton. */
 	private function row( array $override = [] ): array {
 		global $wpdb;

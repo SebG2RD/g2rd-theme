@@ -429,7 +429,7 @@ Serveur JSON-RPC 2.0 natif exposant les CPTs et la configuration du thème à de
   sécurité ; une base clonée sous un autre domaine les refuse. La rotation conserve portée, IP,
   liaison et échéance.
 - **Révocation et verrou d'urgence** (administrateur) : `POST /g2rd/v1/mcp-tokens/revoke-all`
-  (`user_id` facultatif) ; `GET|POST /g2rd/v1/mcp-lock` avec `level` = `off`, `writes`
+  (`user_id` obligatoire, `0` = tous) ; `GET|POST /g2rd/v1/mcp-lock` avec `level` = `off`, `writes`
   (écritures gelées, file d'attente comprise) ou `all`. La constante `G2RD_MCP_LOCK` de
   `wp-config.php` prime si elle est plus stricte. Pas encore d'interface.
 - **Chiffrement** : `McpEncryption` — AES-256-GCM pour l'audit log et les tokens
