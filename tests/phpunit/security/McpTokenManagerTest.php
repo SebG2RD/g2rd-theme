@@ -33,36 +33,37 @@ final class McpTokenManagerTest extends TestCase {
 		$this->manager = new McpTokenManager( $this->crypto, $audit );
 	}
 
+	private function raw_token(): string {
+		return $this->manager->create_token( 1, 'test', 'read_only' )['token'];
+	}
+
+	/** Colonnes de liaison d'une ligne créée sur ce site. */
+	private function binding(): array {
+		return [
+			'site_hash'          => McpTokenManager::site_id(),
+			'environments'     => 'production',
+			'security_version' => 1,
+		];
+	}
+
 	// ── Test 1 : format et scope ──────────────────────────────────────────────
 
 	/**
-	 * generate_raw_token() doit produire un token valide :
-	 * - prefixe 'g2rd_'
-	 * - longueur exacte de 45 caracteres
-	 * - uniquement des caracteres base62 apres le prefixe
+	 * create_token() doit produire un token valide :
+	 * - prefixe 'g2rd2_' et identifiant public de 12 hexadecimaux
+	 * - secret de 43 caracteres base62 (256 bits)
 	 * validate_scope() doit accepter les scopes valides et rejeter les autres.
 	 */
 	public function test_token_created_with_correct_scope(): void {
-		$reflection   = new ReflectionClass( McpTokenManager::class );
-		$gen_method   = $reflection->getMethod( 'generate_raw_token' );
-		$scope_method = $reflection->getMethod( 'validate_scope' );
-		$gen_method->setAccessible( true );
+		$scope_method = new ReflectionMethod( McpTokenManager::class, 'validate_scope' );
 		$scope_method->setAccessible( true );
 
 		// Format du token.
-		$token = $gen_method->invoke( $this->manager );
-
-		$this->assertStringStartsWith( 'g2rd_', $token, 'Le token doit commencer par g2rd_' );
-		$this->assertSame( 45, strlen( $token ), 'Le token doit faire exactement 45 caracteres' );
-		$this->assertMatchesRegularExpression(
-			'/^g2rd_[0-9A-Za-z]{40}$/',
-			$token,
-			'Les 40 caracteres apres g2rd_ doivent etre base62'
-		);
+		$token = $this->raw_token();
+		$this->assertMatchesRegularExpression( '/^g2rd2_[0-9a-f]{12}_[0-9A-Za-z]{43}$/', $token );
 
 		// Deux tokens consecutifs doivent etre differents.
-		$token2 = $gen_method->invoke( $this->manager );
-		$this->assertNotSame( $token, $token2, 'Deux tokens generes doivent etre differents' );
+		$this->assertNotSame( $token, $this->raw_token(), 'Deux tokens generes doivent etre differents' );
 
 		// Scopes valides.
 		foreach ( [ 'read_only', 'editor', 'admin', 'full' ] as $valid ) {
@@ -88,11 +89,7 @@ final class McpTokenManagerTest extends TestCase {
 	 * et le token brut ne doit pas apparaitre dans le hash.
 	 */
 	public function test_raw_token_never_stored_in_db(): void {
-		$reflection = new ReflectionClass( McpTokenManager::class );
-		$gen_method = $reflection->getMethod( 'generate_raw_token' );
-		$gen_method->setAccessible( true );
-
-		$raw_token = $gen_method->invoke( $this->manager );
+		$raw_token = $this->raw_token();
 		$hash      = $this->crypto->hash_token( $raw_token );
 
 		$this->assertNotSame( $raw_token, $hash, 'Le hash doit etre different du token brut' );
@@ -107,7 +104,7 @@ final class McpTokenManagerTest extends TestCase {
 		$this->assertSame( $hash, $hash2, 'Le hash doit etre deterministe pour le meme token' );
 
 		// Deux tokens differents produisent deux hashs differents.
-		$raw_token2 = $gen_method->invoke( $this->manager );
+		$raw_token2 = $this->raw_token();
 		$hash3      = $this->crypto->hash_token( $raw_token2 );
 		$this->assertNotSame( $hash, $hash3, 'Des tokens differents doivent produire des hashs differents' );
 	}
@@ -125,6 +122,7 @@ final class McpTokenManagerTest extends TestCase {
 
 		// Token non revoque et non expire.
 		$valid_row = [
+			...$this->binding(),
 			'revoked_at' => null,
 			'expires_at' => $future,
 		];
@@ -135,6 +133,7 @@ final class McpTokenManagerTest extends TestCase {
 
 		// Token revoque.
 		$revoked_row = [
+			...$this->binding(),
 			'revoked_at' => gmdate( 'Y-m-d H:i:s' ),
 			'expires_at' => $future,
 		];
@@ -145,7 +144,7 @@ final class McpTokenManagerTest extends TestCase {
 
 		// revoked_at vide mais non null.
 		$this->assertFalse(
-			$method->invoke( $this->manager, [ 'revoked_at' => '', 'expires_at' => $future ] ),
+			$method->invoke( $this->manager, $this->binding() + [ 'revoked_at' => '', 'expires_at' => $future ] ),
 			'revoked_at vide doit etre considere comme revoque'
 		);
 	}
@@ -161,6 +160,7 @@ final class McpTokenManagerTest extends TestCase {
 
 		// Token expire (il y a 1 heure).
 		$expired_row = [
+			...$this->binding(),
 			'revoked_at' => null,
 			'expires_at' => gmdate( 'Y-m-d H:i:s', time() - 3600 ),
 		];
@@ -171,6 +171,7 @@ final class McpTokenManagerTest extends TestCase {
 
 		// Token expirant dans le futur.
 		$valid_row = [
+			...$this->binding(),
 			'revoked_at' => null,
 			'expires_at' => gmdate( 'Y-m-d H:i:s', time() + 3600 ),
 		];
@@ -221,9 +222,7 @@ final class McpTokenManagerTest extends TestCase {
 		$format_method->setAccessible( true );
 
 		// Un token pour user 1 a le bon format.
-		$reflection2  = $reflection->getMethod( 'generate_raw_token' );
-		$reflection2->setAccessible( true );
-		$raw_for_user1 = $reflection2->invoke( $this->manager );
+		$raw_for_user1 = $this->raw_token();
 
 		$this->assertTrue(
 			$format_method->invoke( $this->manager, $raw_for_user1 ),

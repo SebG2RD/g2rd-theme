@@ -174,10 +174,25 @@ final class McpSecurityFixesTest extends TestCase {
 		$this->assertSame( 'rejected', $wpdb->updates[0]['data']['status'] );
 	}
 
+	public function test_emergency_lock_cancels_a_pending_operation_even_with_a_valid_token(): void {
+		global $g2rd_wpdb_get_row_return, $g2rd_option_store, $wpdb;
+		$g2rd_wpdb_get_row_return           = $this->pending_entry();
+		$g2rd_option_store['g2rd_mcp_lock'] = 'writes';
+
+		$this->queue( true )->confirm_by_id( 5 );
+		unset( $g2rd_option_store['g2rd_mcp_lock'] );
+
+		$this->assertSame( 'rejected', $wpdb->updates[0]['data']['status'] );
+	}
+
 	/** @dataProvider token_rows */
 	public function test_is_active_checks_the_token_row( ?array $row, bool $expected ): void {
 		global $g2rd_wpdb_get_row_return;
-		$g2rd_wpdb_get_row_return = $row;
+		$g2rd_wpdb_get_row_return = null === $row ? null : $row + [
+			'site_hash'          => McpTokenManager::site_id(),
+			'environments'     => 'production',
+			'security_version' => McpTokenManager::security_version(),
+		];
 		$manager = new McpTokenManager( new McpEncryption(), $this->createMock( McpAuditLog::class ) );
 
 		$this->assertSame( $expected, $manager->is_active( 7, 1 ) );

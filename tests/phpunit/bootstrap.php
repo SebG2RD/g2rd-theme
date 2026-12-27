@@ -628,8 +628,11 @@ class G2rdWpdbStub {
         return $g2rd_wpdb_update_return;
     }
 
+    public array $queries = [];
+
     public function query(string $query) {
         global $g2rd_wpdb_query_return;
+        $this->queries[] = $query;
         return $g2rd_wpdb_query_return;
     }
 
@@ -1213,3 +1216,8 @@ if (!function_exists('get_gmt_from_date')) {
     function get_gmt_from_date($date) { return $date; }
 }
 
+if (!function_exists('get_current_blog_id')) {
+    function get_current_blog_id(): int {
+        return 1;
+    }
+}

@@ -98,6 +98,11 @@ class McpSecurityGate {
 			return $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'insufficient_scope', "Token scope '{$token_data['scope']}' does not satisfy required '{$required_scope}'", $req_ctx );
 		}
 
+		// Verrou d'urgence — après l'authentification : un anonyme ne voit que « jeton invalide ».
+		if ( ( new McpEmergencyLock() )->blocks( $required_scope ) ) {
+			return $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'locked', 'MCP emergency lock is active', $req_ctx );
+		}
+
 		// Layer 4: WordPress capability check.
 		if ( ! $this->check_wp_capability( $user_id, $wp_capability ) ) {
 			return $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'insufficient_capability', "User lacks required WordPress capability: {$wp_capability}", $req_ctx );
@@ -148,11 +153,17 @@ class McpSecurityGate {
 	 *
 	 * @param string $ability_name Ability identifier.
 	 * @param mixed  $input        Ability input (hashed before audit storage).
-	 * @return bool False when the user is over quota.
+	 * @param bool   $readonly     False (défaut) traite la capacité comme une écriture.
+	 * @return bool False when the user is over quota or the emergency lock applies.
 	 */
-	public function authorize_wp_user( string $ability_name, mixed $input ): bool {
+	public function authorize_wp_user( string $ability_name, mixed $input, bool $readonly = false ): bool {
 		$user_id   = (int) \get_current_user_id();
 		$client_ip = ( new McpEnvironmentPolicy() )->client_ip();
+
+		if ( ( new McpEmergencyLock() )->blocks( $readonly ? 'read_only' : 'editor' ) ) {
+			$this->deny( $user_id, 0, $ability_name, $input, $client_ip, 'locked', 'MCP emergency lock is active' );
+			return false;
+		}
 
 		if ( ! $this->limiter->check_requests( "user:{$user_id}" ) ) {
 			$this->deny( $user_id, 0, $ability_name, $input, $client_ip, 'rate_limited', 'Too many requests' );

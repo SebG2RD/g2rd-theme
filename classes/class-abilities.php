@@ -40,11 +40,14 @@ class Abilities {
 	 * @return void
 	 */
 	private function register( string $name, array $args ): void {
-		$execute = $args['execute_callback'];
+		$execute  = $args['execute_callback'];
+		$readonly = true === ( $args['meta']['annotations']['readonly'] ?? false );
 
-		$args['execute_callback'] = function ( ...$input ) use ( $name, $execute ) {
-			if ( ! $this->gate()->authorize_wp_user( $name, $input[0] ?? [] ) ) {
-				return new \WP_Error( 'g2rd_rate_limited', \__( 'Trop de requêtes. Réessayez dans une minute.', 'g2rd' ), [ 'status' => 429 ] );
+		$args['execute_callback'] = function ( ...$input ) use ( $name, $execute, $readonly ) {
+			if ( ! $this->gate()->authorize_wp_user( $name, $input[0] ?? [], $readonly ) ) {
+				return ( new McpEmergencyLock() )->blocks( $readonly ? 'read_only' : 'editor' )
+					? new \WP_Error( 'g2rd_mcp_locked', \__( 'Accès suspendu par le verrou d\'urgence.', 'g2rd' ), [ 'status' => 403 ] )
+					: new \WP_Error( 'g2rd_rate_limited', \__( 'Trop de requêtes. Réessayez dans une minute.', 'g2rd' ), [ 'status' => 429 ] );
 			}
 			return $execute( ...$input );
 		};

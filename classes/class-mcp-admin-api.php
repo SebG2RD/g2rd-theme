@@ -135,6 +135,39 @@ class McpAdminApi {
 			],
 		] );
 
+		\register_rest_route( self::REST_NAMESPACE, '/mcp-tokens/revoke-all', [
+			'methods'             => \WP_REST_Server::CREATABLE,
+			'callback'            => [ $this, 'revoke_all_tokens' ],
+			'permission_callback' => $admin_perm,
+			'args'                => [
+				'user_id' => [
+					'type'    => 'integer',
+					'minimum' => 0,
+					'default' => 0,
+				],
+			],
+		] );
+
+		\register_rest_route( self::REST_NAMESPACE, '/mcp-lock', [
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'get_lock' ],
+				'permission_callback' => $admin_perm,
+			],
+			[
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'set_lock' ],
+				'permission_callback' => $admin_perm,
+				'args'                => [
+					'level' => [
+						'required' => true,
+						'type'     => 'string',
+						'enum'     => [ 'off', 'writes', 'all' ],
+					],
+				],
+			],
+		] );
+
 		\register_rest_route( self::REST_NAMESPACE, '/mcp-audit', [
 			'methods'             => \WP_REST_Server::READABLE,
 			'callback'            => [ $this, 'get_audit' ],
@@ -400,5 +433,34 @@ class McpAdminApi {
 		}
 
 		return new \WP_REST_Response( [ 'rejected' => true ], 200 );
+	}
+
+	/**
+	 * Révoque tous les jetons, ou ceux d'un utilisateur.
+	 *
+	 * @param \WP_REST_Request $request REST request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function revoke_all_tokens( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		if ( ! $this->tokens->revoke_all( \absint( $request->get_param( 'user_id' ) ) ) ) {
+			return new \WP_Error( 'g2rd_mcp_revoke_failed', \__( 'La révocation a échoué.', 'g2rd' ), [ 'status' => 500 ] );
+		}
+
+		return new \WP_REST_Response( [ 'revoked' => true ] );
+	}
+
+	/** @return \WP_REST_Response Niveau effectif du verrou d'urgence. */
+	public function get_lock(): \WP_REST_Response {
+		return new \WP_REST_Response( [ 'level' => ( new McpEmergencyLock() )->level() ] );
+	}
+
+	/**
+	 * @param \WP_REST_Request $request REST request.
+	 * @return \WP_REST_Response Niveau effectif après écriture (la constante prime).
+	 */
+	public function set_lock( \WP_REST_Request $request ): \WP_REST_Response {
+		( new McpEmergencyLock() )->set( (string) $request->get_param( 'level' ) );
+
+		return $this->get_lock();
 	}
 }

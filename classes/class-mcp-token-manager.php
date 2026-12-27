@@ -39,10 +39,13 @@ class McpTokenManager {
 	private const TOKEN_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
 	/** @var int Number of random base62 characters after the g2rd_ prefix. */
-	private const TOKEN_RANDOM_LENGTH = 40;
+	private const TOKEN_RANDOM_LENGTH = 43;
 
 	/** @var int Default token validity in days before mandatory rotation. */
 	private const DEFAULT_EXPIRES_DAYS = 90;
+
+	/** Option : version de sécurité, augmentée par la révocation globale. */
+	private const SECURITY_VERSION_OPTION = 'g2rd_mcp_security_version';
 
 	/** @var McpEncryption Cryptographic operations. */
 	private McpEncryption $crypto;
@@ -82,11 +85,7 @@ class McpTokenManager {
 			return false;
 		}
 
-		$raw_token    = $this->generate_raw_token();
-		$token_hash   = $this->crypto->hash_token( $raw_token );
-		$token_prefix = $this->extract_prefix( $raw_token );
 		$expires_days = \max( 1, \absint( $options['expires_in_days'] ?? self::DEFAULT_EXPIRES_DAYS ) );
-		$expires_at   = \gmdate( 'Y-m-d H:i:s', \time() + $expires_days * \DAY_IN_SECONDS );
 
 		$allowed_ips = null;
 		if ( ! empty( $options['allowed_ips'] ) && \is_array( $options['allowed_ips'] ) ) {
@@ -97,35 +96,36 @@ class McpTokenManager {
 			$allowed_ips = ! empty( $valid_ips ) ? \implode( ',', $valid_ips ) : null;
 		}
 
-		global $wpdb;
-		$table = $wpdb->prefix . 'g2rd_mcp_tokens';
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Token creation: direct insert required.
-		$result = $wpdb->insert(
-			$table,
+		return $this->insert_token(
 			[
-				'user_id'      => $user_id,
-				'token_name'   => \sanitize_text_field( \substr( $name, 0, 100 ) ),
-				'token_hash'   => $token_hash,
-				'token_prefix' => $token_prefix,
-				'scope'        => $scope,
-				'allowed_ips'  => $allowed_ips,
-				'expires_at'   => $expires_at,
-				'created_at'   => \current_time( 'mysql', true ),
-			],
-			[ '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
+				'user_id'          => $user_id,
+				'token_name'       => \sanitize_text_field( \substr( $name, 0, 100 ) ),
+				'scope'            => $scope,
+				'allowed_ips'      => $allowed_ips,
+				'expires_at'       => \gmdate( 'Y-m-d H:i:s', \time() + $expires_days * \DAY_IN_SECONDS ),
+				'site_hash'          => self::site_id(),
+				'environments'     => \wp_get_environment_type(),
+				'security_version' => self::security_version(),
+			]
 		);
+	}
 
-		if ( false === $result ) {
-			return false;
-		}
+	/**
+	 * Identifiant du site auquel un jeton est lié : hôte + identifiant de blog.
+	 * Une base clonée sous un autre domaine ne reconnaît plus ses jetons.
+	 *
+	 * @return string SHA-256 hexadécimal.
+	 */
+	public static function site_id(): string {
+		// L'option brute, pas home_url() : les extensions multilingues filtrent celle-ci par langue.
+		$host = \strtolower( (string) \wp_parse_url( (string) \get_option( 'home' ), \PHP_URL_HOST ) );
 
-		return [
-			'token'      => $raw_token,
-			'id'         => (int) $wpdb->insert_id,
-			'expires_at' => $expires_at,
-			'scope'      => $scope,
-		];
+		return \hash( 'sha256', $host . '|' . \get_current_blog_id() );
+	}
+
+	/** @return int Version de sécurité courante : l'augmenter périme tous les jetons. */
+	public static function security_version(): int {
+		return \max( 1, (int) \get_option( self::SECURITY_VERSION_OPTION, 1 ) );
 	}
 
 	/**
@@ -142,28 +142,20 @@ class McpTokenManager {
 			return false;
 		}
 
-		$prefix = $this->extract_prefix( $raw_token );
-
 		global $wpdb;
 		$table = $wpdb->prefix . 'g2rd_mcp_tokens';
+		$hash  = $this->crypto->hash_token( $raw_token );
 
-		// Prefix lookup narrows the result before the expensive hash comparison.
+		// HMAC déterministe : l'index unique token_hash sert la recherche, aucun fragment du secret n'est nécessaire.
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Token validation: live read required; table name from $wpdb->prefix.
 		$row = $wpdb->get_row(
-			$wpdb->prepare(
-				"SELECT * FROM `{$table}` WHERE token_prefix = %s AND revoked_at IS NULL AND expires_at > UTC_TIMESTAMP() LIMIT 1",
-				$prefix
-			),
+			$wpdb->prepare( "SELECT * FROM `{$table}` WHERE token_hash = %s LIMIT 1", $hash ),
 			\ARRAY_A
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
-		if ( ! $row ) {
-			return false;
-		}
-
-		// Full hash comparison in constant time — prevents timing attacks.
-		if ( ! $this->crypto->verify_token_hash( $raw_token, $row['token_hash'] ) ) {
+		// Comparaison en temps constant, en plus de la clause WHERE (collation insensible à la casse).
+		if ( ! $row || ! \hash_equals( (string) $row['token_hash'], $hash ) || ! $this->is_token_row_valid( $row ) ) {
 			return false;
 		}
 
@@ -192,7 +184,7 @@ class McpTokenManager {
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- live revocation check; table name from $wpdb->prefix.
 		$row = $wpdb->get_row(
-			$wpdb->prepare( "SELECT user_id, revoked_at, expires_at FROM `{$table}` WHERE id = %d", $token_id ),
+			$wpdb->prepare( "SELECT * FROM `{$table}` WHERE id = %d", $token_id ),
 			\ARRAY_A
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -244,9 +236,8 @@ class McpTokenManager {
 	}
 
 	/**
-	 * Rotates a token: revokes the current one and creates a replacement with the same scope.
-	 *
-	 * Returns the new token data (including the raw token, shown once).
+	 * Rotates a token: replaces its secret without widening anything — same owner,
+	 * scope, IP list, site, environment and expiry date.
 	 *
 	 * @param int $token_id          Token row ID to rotate.
 	 * @param int $requesting_user_id User performing the rotation.
@@ -258,24 +249,64 @@ class McpTokenManager {
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Live token lookup for rotation; table name from $wpdb->prefix.
 		$row = $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM `{$table}` WHERE id = %d AND revoked_at IS NULL", $token_id ),
+			$wpdb->prepare( "SELECT * FROM `{$table}` WHERE id = %d", $token_id ),
 			\ARRAY_A
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
-		if ( ! $row ) {
+		// Un jeton inactif ne renaît pas par rotation.
+		if ( ! $row || ! $this->is_token_row_valid( $row ) ) {
 			return false;
 		}
 
-		if ( ! $this->revoke_token( $token_id, $requesting_user_id ) ) {
+		if ( (int) $row['user_id'] !== $requesting_user_id && ! \current_user_can( 'manage_options' ) ) {
 			return false;
 		}
 
-		return $this->create_token(
-			(int) $row['user_id'],
-			(string) $row['token_name'] . ' (rotated)',
-			(string) $row['scope']
+		$new = $this->insert_token(
+			\array_intersect_key(
+				$row,
+				\array_flip( [ 'user_id', 'token_name', 'scope', 'allowed_ips', 'expires_at', 'site_hash', 'environments', 'security_version' ] )
+			)
 		);
+
+		if ( false === $new ) {
+			return false;
+		}
+
+		// Jamais deux secrets valides : si l'ancien ne se révoque pas, le nouveau disparaît.
+		if ( ! $this->revoke_token( $token_id, $requesting_user_id ) ) {
+			$this->revoke_token( $new['id'], $requesting_user_id );
+			return false;
+		}
+
+		return $new;
+	}
+
+	/**
+	 * Révoque tous les jetons, ou tous ceux d'un utilisateur.
+	 *
+	 * La révocation globale augmente aussi la version de sécurité : un jeton reste
+	 * refusé même si sa ligne échappe à la mise à jour.
+	 * Le contrôle d'administrateur est fait par l'appelant (REST).
+	 *
+	 * @param int $user_id Propriétaire visé, 0 pour tous.
+	 * @return bool False si la base a refusé la mise à jour.
+	 */
+	public function revoke_all( int $user_id = 0 ): bool {
+		global $wpdb;
+		$table = $wpdb->prefix . 'g2rd_mcp_tokens';
+		$query = "UPDATE `{$table}` SET revoked_at = UTC_TIMESTAMP() WHERE revoked_at IS NULL";
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb->prefix.
+		if ( 0 === $user_id ) {
+			\update_option( self::SECURITY_VERSION_OPTION, self::security_version() + 1, false );
+		} else {
+			$query = $wpdb->prepare( "{$query} AND user_id = %d", $user_id );
+		}
+
+		return false !== $wpdb->query( $query );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**
@@ -411,23 +442,50 @@ class McpTokenManager {
 	// ── Private helpers ───────────────────────────────────────────────────────
 
 	/**
-	 * Generates a cryptographically secure raw token using unbiased base62 sampling.
+	 * Écrit un jeton neuf avec les attributs fournis.
 	 *
-	 * Format: g2rd_ + 40 base62 characters.
-	 * Rejection sampling discards bytes 248-255 to eliminate modulo bias
-	 * (248 = 4 x 62, the largest multiple of 62 below 256).
+	 * Format : g2rd2_<identifiant public, 12 hex>_<secret, 43 base62 = 256 bits>.
+	 * Seul l'identifiant public est conservé en clair.
 	 *
-	 * @return string Raw token (45 chars minimum).
+	 * @param array<string, mixed> $data Colonnes hors secret.
+	 * @return array{token: string, id: int, expires_at: string, scope: string}|false
 	 */
-	private function generate_raw_token(): string {
-		$chars  = self::TOKEN_CHARS;
-		$result = 'g2rd_';
-		$count  = 0;
+	private function insert_token( array $data ): array|false {
+		global $wpdb;
 
-		while ( $count < self::TOKEN_RANDOM_LENGTH ) {
+		$prefix    = 'g2rd2_' . \bin2hex( \random_bytes( 6 ) );
+		$raw_token = $prefix . '_' . $this->random_base62( self::TOKEN_RANDOM_LENGTH );
+
+		$data['token_hash']   = $this->crypto->hash_token( $raw_token );
+		$data['token_prefix'] = $prefix;
+		$data['created_at']   = \current_time( 'mysql', true );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Token creation: direct insert required.
+		if ( false === $wpdb->insert( $wpdb->prefix . 'g2rd_mcp_tokens', $data ) ) {
+			return false;
+		}
+
+		return [
+			'token'      => $raw_token,
+			'id'         => (int) $wpdb->insert_id,
+			'expires_at' => (string) $data['expires_at'],
+			'scope'      => (string) $data['scope'],
+		];
+	}
+
+	/**
+	 * Unbiased base62 sampling: bytes 248-255 are discarded (248 = 4 x 62).
+	 *
+	 * @param int $length Number of characters.
+	 * @return string
+	 */
+	private function random_base62( int $length ): string {
+		$result = '';
+
+		for ( $count = 0; $count < $length; ) {
 			$byte = \ord( \random_bytes( 1 ) );
 			if ( $byte < 248 ) {
-				$result .= $chars[ $byte % 62 ];
+				$result .= self::TOKEN_CHARS[ $byte % 62 ];
 				++$count;
 			}
 		}
@@ -446,7 +504,8 @@ class McpTokenManager {
 	}
 
 	/**
-	 * Checks whether a token DB row is currently valid (not revoked, not expired).
+	 * Single validity rule, shared by live requests, deferred execution and rotation.
+	 * A missing column or value refuses the token.
 	 *
 	 * @param array<string, mixed> $row Database row from g2rd_mcp_tokens.
 	 * @return bool True if the row represents a valid, usable token.
@@ -457,35 +516,23 @@ class McpTokenManager {
 			return false;
 		}
 
-		if ( empty( $row['expires_at'] ) ) {
+		if ( empty( $row['expires_at'] ) || \strtotime( (string) $row['expires_at'] . ' UTC' ) <= \time() ) {
 			return false;
 		}
 
-		return \strtotime( (string) $row['expires_at'] ) > \time();
+		return self::site_id() === ( $row['site_hash'] ?? '' )
+			&& \in_array( \wp_get_environment_type(), \explode( ',', (string) ( $row['environments'] ?? '' ) ), true )
+			&& self::security_version() === (int) ( $row['security_version'] ?? 0 );
 	}
 
 	/**
-	 * Returns the first 21 characters of a raw token (used as DB lookup prefix).
-	 *
-	 * 21 chars = 'g2rd_' (5 fixed) + 16 random base62 chars (62^16 ≈ 4.7e28 values).
-	 * This makes prefix collisions negligible even with millions of active tokens.
-	 * The DB column token_prefix is VARCHAR(21); the migration adds an index on it.
-	 *
-	 * @param string $raw_token Raw token value.
-	 * @return string 21-character prefix string.
-	 */
-	private function extract_prefix( string $raw_token ): string {
-		return \substr( $raw_token, 0, 21 );
-	}
-
-	/**
-	 * Checks whether a string matches the expected raw token format.
+	 * Current format, or the g2rd_ format issued up to 1.45.0.
 	 *
 	 * @param string $raw_token String to check.
 	 * @return bool True if format is valid.
 	 */
 	private function has_valid_format( string $raw_token ): bool {
-		return \str_starts_with( $raw_token, 'g2rd_' ) && \strlen( $raw_token ) >= 45;
+		return 1 === \preg_match( '/^(?:g2rd2_[0-9a-f]{12}_[0-9A-Za-z]{43}|g2rd_[0-9A-Za-z]{40})$/D', $raw_token );
 	}
 
 	/**

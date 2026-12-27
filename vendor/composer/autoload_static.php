@@ -148,6 +148,7 @@ class ComposerStaticInit28de9bce36293c473162ad03e9cc6112
         'G2RD\\McpAssistant' => __DIR__ . '/../..' . '/classes/class-mcp-assistant.php',
         'G2RD\\McpAuditLog' => __DIR__ . '/../..' . '/classes/class-mcp-audit-log.php',
         'G2RD\\McpConfirmationQueue' => __DIR__ . '/../..' . '/classes/class-mcp-confirmation-queue.php',
+        'G2RD\\McpEmergencyLock' => __DIR__ . '/../..' . '/classes/class-mcp-emergency-lock.php',
         'G2RD\\McpEncryption' => __DIR__ . '/../..' . '/classes/class-mcp-encryption.php',
         'G2RD\\McpEnvironmentPolicy' => __DIR__ . '/../..' . '/classes/class-mcp-environment-policy.php',
         'G2RD\\McpFluentCartOrders' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-cart-orders.php',

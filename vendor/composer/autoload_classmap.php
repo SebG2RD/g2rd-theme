@@ -78,6 +78,7 @@ return array(
     'G2RD\\McpAssistant' => $baseDir . '/classes/class-mcp-assistant.php',
     'G2RD\\McpAuditLog' => $baseDir . '/classes/class-mcp-audit-log.php',
     'G2RD\\McpConfirmationQueue' => $baseDir . '/classes/class-mcp-confirmation-queue.php',
+    'G2RD\\McpEmergencyLock' => $baseDir . '/classes/class-mcp-emergency-lock.php',
     'G2RD\\McpEncryption' => $baseDir . '/classes/class-mcp-encryption.php',
     'G2RD\\McpEnvironmentPolicy' => $baseDir . '/classes/class-mcp-environment-policy.php',
     'G2RD\\McpFluentCartOrders' => $baseDir . '/classes/class-mcp-fluent-cart-orders.php',

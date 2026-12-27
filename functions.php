@@ -123,6 +123,10 @@ require_once __DIR__ . '/migrations/002-mcp-confirmation-queue.php';
 \add_action( 'after_switch_theme', __NAMESPACE__ . '\g2rd_mcp_run_migration_002' );
 \add_action( 'after_setup_theme',  __NAMESPACE__ . '\g2rd_mcp_run_migration_002' );
 
+require_once __DIR__ . '/migrations/003-mcp-token-binding.php';
+\add_action( 'after_switch_theme', __NAMESPACE__ . '\g2rd_mcp_run_migration_003' );
+\add_action( 'after_setup_theme',  __NAMESPACE__ . '\g2rd_mcp_run_migration_003' );
+
 /**
  * Initialise toutes les composantes du thème
  *

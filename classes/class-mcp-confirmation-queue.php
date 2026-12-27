@@ -599,8 +599,9 @@ class McpConfirmationQueue {
 	private function resolve( array $entry, string $status, bool $execute ): bool {
 		global $wpdb;
 
-		// A token revoked, purged or expired since the request cancels the operation.
-		$token_revoked = $execute && ! $this->tokens->is_active( (int) $entry['token_id'], (int) $entry['user_id'] );
+		// A token revoked, purged or expired since the request — or the emergency lock — cancels the operation.
+		$token_revoked = $execute && ( ( new McpEmergencyLock() )->blocks( 'editor' )
+			|| ! $this->tokens->is_active( (int) $entry['token_id'], (int) $entry['user_id'] ) );
 		if ( $token_revoked ) {
 			$status  = 'rejected';
 			$execute = false;
