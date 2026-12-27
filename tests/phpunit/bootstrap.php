@@ -1184,7 +1184,7 @@ if (!class_exists('WC_Order', false)) {
 }
 if (!function_exists('wc_get_order_statuses')) {
     function wc_get_order_statuses() {
-        return ['wc-processing' => 'Processing', 'wc-completed' => 'Completed'];
+        return ['wc-processing' => 'Processing', 'wc-completed' => 'Completed', 'wc-checkout-draft' => 'Draft'];
     }
     function wc_get_order($id) {
         foreach ($GLOBALS['g2rd_woo_orders'] ?? [] as $order) {

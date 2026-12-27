@@ -128,12 +128,15 @@ class McpWooOrders {
 
 	// ── Aides privées ─────────────────────────────────────────────────────────
 
-	/** @return array<int, string> Statuts enregistrés, sans préfixe. */
+	/** @return array<int, string> Statuts de commande, sans préfixe. */
 	private static function statuses(): array {
-		return \array_map(
+		$statuses = \array_map(
 			static fn( string $status ): string => (string) \preg_replace( '/^wc-/', '', $status ),
 			\array_keys( \wc_get_order_statuses() )
 		);
+
+		// « checkout-draft » est un panier en cours de paiement, pas une commande.
+		return \array_values( \array_diff( $statuses, [ 'checkout-draft' ] ) );
 	}
 
 	/**

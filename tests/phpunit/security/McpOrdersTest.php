@@ -18,6 +18,8 @@ class McpOrdersTest extends TestCase {
 			new WC_Order( 11, 'processing' ),
 			new WC_Order( 12, 'trash' ),
 			new G2rdWooRefundStub( 13 ),
+			// Panier abandonné au paiement : WooCommerce déclare ce statut.
+			new WC_Order( 14, 'checkout-draft' ),
 		];
 
 		$order = static fn( int $id, string $status ): object => (object) [
@@ -122,7 +124,7 @@ class McpOrdersTest extends TestCase {
 
 	public function test_get_refuses_what_the_list_does_not_show(): void {
 		$this->assertSame( 2, McpWooOrders::list_orders( [] )['total'] );
-		foreach ( [ 12, 13, 999, 0 ] as $id ) {
+		foreach ( [ 12, 13, 14, 999, 0 ] as $id ) {
 			$this->assertFalse( McpWooOrders::get_order( [ 'id' => $id ] )['ok'], (string) $id );
 		}
 		$this->assertFalse( McpFluentCartOrders::get_order( [ 'id' => 999 ] )['ok'] );
