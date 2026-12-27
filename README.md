@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.44.9** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.44.10** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,13 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.44.10**
+
+- **Sécurité — MCP** : contrôles renforcés sur les requêtes entrantes (adresse du client, hôte, origine, taille) et sur le bridge.
+- **À savoir avant la mise à jour** : le serveur MCP exige désormais HTTPS, sauf si `WP_ENVIRONMENT_TYPE` vaut `local`. Derrière un proxy ou un CDN qui termine le TLS, déclarer son adresse dans `G2RD_MCP_TRUSTED_PROXIES`, sinon les requêtes MCP sont refusées.
+- **Codes de réponse** : un refus renvoie un message générique avec le code 401, 403, 413 ou 429.
+- **Capacités WordPress** : elles passent par le même quota et le même journal que les outils MCP.
 
 ### **1.44.9**
 
