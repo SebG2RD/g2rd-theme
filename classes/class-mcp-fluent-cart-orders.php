@@ -76,7 +76,12 @@ class McpFluentCartOrders {
 			if ( ! \in_array( $value, $allowed, true ) ) {
 				return McpReadTool::error( "Unknown {$column}. Allowed: " . \implode( ', ', $allowed ) . '.' );
 			}
-			$query->where( $column, $value );
+			// Noms de colonne écrits en dur : aucune variable n'atteint le SQL comme identifiant.
+			if ( 'status' === $column ) {
+				$query->where( 'status', $value );
+			} else {
+				$query->where( 'payment_status', $value );
+			}
 		}
 
 		// Les dates demandées sont des jours du site, la base est en GMT.
