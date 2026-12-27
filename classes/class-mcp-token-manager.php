@@ -312,8 +312,9 @@ class McpTokenManager {
 	/**
 	 * Lists tokens for a user, optionally including inactive ones.
 	 *
-	 * Never returns token_hash or the raw token.
-	 * Each row includes a computed 'status' field: 'active', 'expired', or 'revoked'.
+	 * Never returns token_hash, the binding columns or the raw token.
+	 * Each row includes a computed 'status' field: 'active', 'expired', 'revoked',
+	 * or why a live token is refused here: 'other_site', 'other_env', 'outdated'.
 	 *
 	 * @param int  $user_id          WordPress user ID.
 	 * @param bool $include_inactive When true, revoked and expired tokens are included.
@@ -328,7 +329,7 @@ class McpTokenManager {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Live token list; table name and where clause are controlled values.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT id, token_name, scope, token_prefix, last_used_at, last_used_ip, expires_at, revoked_at, created_at FROM `{$table}` WHERE user_id = %d {$where} ORDER BY created_at DESC",
+				"SELECT id, token_name, scope, token_prefix, last_used_at, last_used_ip, expires_at, revoked_at, created_at, site_hash, environments, security_version FROM `{$table}` WHERE user_id = %d {$where} ORDER BY created_at DESC",
 				$user_id
 			),
 			\ARRAY_A
@@ -343,12 +344,29 @@ class McpTokenManager {
 			} elseif ( ! empty( $row['expires_at'] ) && \strtotime( (string) $row['expires_at'] ) <= \time() ) {
 				$row['status'] = 'expired';
 			} else {
-				$row['status'] = 'active';
+				$row['status'] = $this->refusal_reason( $row ) ?? 'active';
 			}
+			unset( $row['site_hash'], $row['environments'], $row['security_version'] );
 		}
 		unset( $row );
 
 		return $rows;
+	}
+
+	/**
+	 * Utilisateurs détenant au moins un jeton ni révoqué ni expiré.
+	 *
+	 * @return array<int, int> Identifiants d'utilisateurs.
+	 */
+	public function list_owner_ids(): array {
+		global $wpdb;
+		$table = $wpdb->prefix . 'g2rd_mcp_tokens';
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Live list, no user input; table name from $wpdb->prefix.
+		$rows = $wpdb->get_results( "SELECT DISTINCT user_id FROM `{$table}` WHERE revoked_at IS NULL AND expires_at > UTC_TIMESTAMP()", \ARRAY_A );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+
+		return \array_map( '\absint', \array_column( $rows ?: [], 'user_id' ) );
 	}
 
 	/**
@@ -520,9 +538,23 @@ class McpTokenManager {
 			return false;
 		}
 
-		return self::site_id() === ( $row['site_hash'] ?? '' )
-			&& \in_array( \wp_get_environment_type(), \explode( ',', (string) ( $row['environments'] ?? '' ) ), true )
-			&& self::security_version() === (int) ( $row['security_version'] ?? 0 );
+		return null === $this->refusal_reason( $row );
+	}
+
+	/**
+	 * @param array<string, mixed> $row Database row from g2rd_mcp_tokens.
+	 * @return string|null Why the binding refuses this token here, null if it does not.
+	 */
+	private function refusal_reason( array $row ): ?string {
+		if ( self::site_id() !== ( $row['site_hash'] ?? '' ) ) {
+			return 'other_site';
+		}
+
+		if ( ! \in_array( \wp_get_environment_type(), \explode( ',', (string) ( $row['environments'] ?? '' ) ), true ) ) {
+			return 'other_env';
+		}
+
+		return self::security_version() === (int) ( $row['security_version'] ?? 0 ) ? null : 'outdated';
 	}
 
 	/**

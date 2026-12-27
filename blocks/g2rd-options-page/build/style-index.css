@@ -1253,5 +1253,26 @@
 	.g2rd-app .components-form-toggle.is-checked .components-form-toggle__thumb { transform: translateX( 18px ) !important; }
 }
 
+/* ── Verrou d'urgence et révocation groupée MCP ───────────────── */
+.g2rd-lock { display: grid; grid-template-columns: repeat( auto-fit, minmax( 220px, 1fr ) ); gap: 8px; margin: 0; padding: 6px; border: 0; border-radius: var(--g2rd-r-lg); background: var(--g2rd-well); box-shadow: inset 0 0 0 1px var(--g2rd-line-2); }
+.g2rd-lock__level { display: flex; gap: 10px; align-items: flex-start; padding: 14px; border-radius: var(--g2rd-r); cursor: pointer; }
+.g2rd-lock__level strong, .g2rd-lock__hint { display: block; }
+.g2rd-lock__hint { font-size: var(--g2rd-fs-sm); color: var(--g2rd-muted); }
+.g2rd-lock__level:has( input:checked ) { background: var(--g2rd-surface); box-shadow: var(--g2rd-raise); }
+.g2rd-lock__level--writes:has( input:checked ) { box-shadow: 0 0 0 2px var(--g2rd-warning); }
+.g2rd-lock__level--all:has( input:checked ) { box-shadow: 0 0 0 2px var(--g2rd-danger); }
+.g2rd-lock__level:has( input:disabled ) { cursor: not-allowed; opacity: 0.65; }
+.g2rd-bulk { display: grid; grid-template-columns: repeat( auto-fit, minmax( 280px, 1fr ) ); gap: 12px; }
+.g2rd-bulk__zone { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px 18px; border-radius: var(--g2rd-r-lg); background: var(--g2rd-well); box-shadow: inset 0 0 0 1px var(--g2rd-line-2); }
+.g2rd-bulk__zone--risk { background: var(--g2rd-danger-bg); box-shadow: none; }
+.g2rd-bulk__zone h4, .g2rd-bulk__zone p { margin: 0; }
+.g2rd-confirm__list { list-style: disc; margin: 0 0 16px; padding-left: 18px; }
+.g2rd-confirm__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.g2rd-table-scroll { overflow-x: auto; }
+.g2rd-app .components-button.is-primary.is-destructive { --wp-components-color-accent: var(--g2rd-danger-text); --wp-components-color-accent-darker-10: var(--g2rd-danger-text); --wp-components-color-accent-inverted: var(--g2rd-surface); background: var(--g2rd-danger-text); color: var(--g2rd-surface); box-shadow: none; }
+.g2rd-lock-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-radius: var(--g2rd-r-lg); font-weight: 600; box-shadow: var(--g2rd-card-shadow); }
+.g2rd-lock-banner--writes { background: var(--g2rd-warning-bg); color: var(--g2rd-warning-text); }
+.g2rd-lock-banner--all { background: var(--g2rd-danger-bg); color: var(--g2rd-danger-text); }
+
 
 /*# sourceMappingURL=style-index.css.map*/

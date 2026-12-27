@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, Fragment } from '@wordpress/element';
 import { Button, Spinner, TextControl, SelectControl } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
+import { BulkRevoke, ConfirmModal, EmergencyLock } from '../components/McpSecurity';
 
 const { restBase, nonce } = window.G2RDOptionsData || {};
 const API          = `${ restBase }g2rd/v1`;
@@ -165,8 +166,15 @@ function IntegrationCode( { token } ) {
 }
 
 function TokenStatusBadge( { status } ) {
-	const tones  = { active: 'success', expired: 'warning', revoked: 'danger' };
-	const labels = { active: 'Actif', expired: 'Expiré', revoked: 'Révoqué' };
+	const tones  = { active: 'success', expired: 'warning', revoked: 'danger', other_site: 'warning', other_env: 'warning', outdated: 'warning' };
+	const labels = {
+		active:     'Actif',
+		expired:    'Expiré',
+		revoked:    'Révoqué',
+		other_site: 'Refusé : autre site',
+		other_env:  'Refusé : autre environnement',
+		outdated:   'Refusé : périmé',
+	};
 	return (
 		<span className={ `g2rd-tag g2rd-tag--xs g2rd-tag--${ tones[ status ] || 'danger' }` }>
 			{ labels[ status ] || status }
@@ -185,6 +193,8 @@ export function TabMcpTokens() {
 	const [ expiresIn,   setExpiresIn   ] = useState( 30 );
 	const [ expandedId,  setExpandedId  ] = useState( null );
 	const [ showInactive, setShowInactive ] = useState( false );
+	const [ owners,  setOwners  ] = useState( [] );
+	const [ confirm, setConfirm ] = useState( null );
 
 	const showNotice = useCallback( ( type, message ) => {
 		setNotice( { type, message } );
@@ -200,6 +210,7 @@ export function TabMcpTokens() {
 				headers: { 'X-WP-Nonce': nonce },
 			} );
 			setTokens( res?.tokens || [] );
+			setOwners( res?.owners || [] );
 		} catch ( err ) {
 			showNotice( 'error', err?.message || 'Erreur lors du chargement des tokens.' );
 		} finally {
@@ -241,9 +252,7 @@ export function TabMcpTokens() {
 		}
 	}, [ name, scope, expiresIn, loadTokens, showNotice ] );
 
-	const handleRevoke = useCallback( async ( id, tokenName ) => {
-		// eslint-disable-next-line no-alert
-		if ( ! window.confirm( `Révoquer le token « ${ tokenName } » ?` ) ) return;
+	const revokeOne = useCallback( async ( id ) => {
 		// Suppression optimiste immédiate.
 		setTokens( ( prev ) => prev.filter( ( t ) => t.id !== id ) );
 		if ( expandedId === id ) setExpandedId( null );
@@ -260,6 +269,19 @@ export function TabMcpTokens() {
 			loadTokens( showInactive );
 		}
 	}, [ showNotice, expandedId, showInactive, loadTokens ] );
+
+	const handleRevoke = useCallback( ( id, tokenName ) => setConfirm( {
+		title: 'Révoquer ce token ?',
+		lines: [ `« ${ tokenName } » perd l'accès immédiatement.` ],
+		yes:   'Révoquer',
+		run:   () => revokeOne( id ),
+	} ), [ revokeOne ] );
+
+	const reload = useCallback( () => {
+		setExpandedId( null );
+		setNewToken( null ); // Le token affiché peut faire partie des révoqués.
+		loadTokens( showInactive );
+	}, [ showInactive, loadTokens ] );
 
 	const handlePurge = useCallback( async ( id, tokenName ) => {
 		// eslint-disable-next-line no-alert
@@ -285,6 +307,7 @@ export function TabMcpTokens() {
 
 	return (
 		<div className="g2rd-tab-content">
+			<EmergencyLock ask={ setConfirm } notify={ showNotice } />
 			<section className="g2rd-section">
 				<div className="g2rd-section__head">
 					<h3 className="g2rd-section__title">
@@ -387,6 +410,7 @@ export function TabMcpTokens() {
 						{ showInactive ? 'Aucun token.' : 'Aucun token actif.' }
 					</p>
 				) : (
+					<div className="g2rd-table-scroll">
 					<table className="widefat striped g2rd-table">
 						<thead>
 							<tr>
@@ -403,6 +427,8 @@ export function TabMcpTokens() {
 						<tbody>
 							{ tokens.map( ( t ) => {
 								const isInactive = t.status !== 'active';
+								// Seuls les jetons révoqués ou expirés se suppriment ; un jeton refusé ici se révoque.
+								const isPurgeable = t.status === 'revoked' || t.status === 'expired';
 								const tokenName  = t.token_name || t.name;
 								return (
 									<Fragment key={ t.id }>
@@ -433,7 +459,7 @@ export function TabMcpTokens() {
 												) }
 											</td>
 											<td>
-												{ isInactive ? (
+												{ isPurgeable ? (
 													<Button variant="secondary" isDestructive isSmall onClick={ () => handlePurge( t.id, tokenName ) }>
 														<span className="dashicons dashicons-trash g2rd-ico g2rd-ico--sm"></span>
 														Supprimer
@@ -470,8 +496,11 @@ export function TabMcpTokens() {
 						} ) }
 						</tbody>
 					</table>
+					</div>
 				) }
 			</section>
+			<BulkRevoke owners={ owners } ask={ setConfirm } notify={ showNotice } onDone={ reload } />
+			{ confirm && <ConfirmModal request={ confirm } onClose={ () => setConfirm( null ) } /> }
 		</div>
 	);
 }

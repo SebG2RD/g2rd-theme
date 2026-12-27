@@ -630,6 +630,10 @@ class G2rdWpdbStub {
 
     public array $queries = [];
 
+    public function get_results($query, $output = OBJECT) {
+        return $GLOBALS['g2rd_wpdb_get_results_return'] ?? [];
+    }
+
     public function query(string $query) {
         global $g2rd_wpdb_query_return;
         $this->queries[] = $query;

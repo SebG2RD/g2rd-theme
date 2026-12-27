@@ -147,7 +147,33 @@ final class McpTokenHardeningTest extends TestCase {
 		$this->assertSame( 1, \G2RD\McpTokenManager::security_version() );
 	}
 
+	public function test_token_list_reports_why_a_token_is_refused_without_leaking_bindings(): void {
+		$row = $this->row();
+		$GLOBALS['g2rd_wpdb_get_results_return'] = [
+			$row,
+			\array_merge( $row, [ 'site_hash' => 'ffff' ] ),
+			\array_merge( $row, [ 'environments' => 'staging' ] ),
+		];
+
+		$list = $this->manager->list_tokens( 1 );
+		unset( $GLOBALS['g2rd_wpdb_get_results_return'] );
+
+		$this->assertSame( [ 'active', 'other_site', 'other_env' ], \array_column( $list, 'status' ) );
+		$this->assertArrayNotHasKey( 'site_hash', $list[0] );
+	}
+
+	/** @runInSeparateProcess */
+	public function test_wp_config_constant_is_a_floor_the_admin_cannot_lower(): void {
+		\define( 'G2RD_MCP_LOCK', 'writes' );
+		$lock = new McpEmergencyLock();
+		$lock->set( 'off' );
+
+		$this->assertSame( 'writes', $lock->minimum() );
+		$this->assertSame( 'writes', $lock->level() );
+	}
+
 	public function test_lock_levels(): void {
+		$this->assertSame( 'off', ( new McpEmergencyLock() )->minimum() );
 		$lock = new McpEmergencyLock();
 		$this->assertFalse( $lock->blocks( 'editor' ) );
 

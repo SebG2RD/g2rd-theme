@@ -431,7 +431,7 @@ Serveur JSON-RPC 2.0 natif exposant les CPTs et la configuration du thème à de
 - **Révocation et verrou d'urgence** (administrateur) : `POST /g2rd/v1/mcp-tokens/revoke-all`
   (`user_id` obligatoire, `0` = tous) ; `GET|POST /g2rd/v1/mcp-lock` avec `level` = `off`, `writes`
   (écritures gelées, file d'attente comprise) ou `all`. La constante `G2RD_MCP_LOCK` de
-  `wp-config.php` prime si elle est plus stricte. Pas encore d'interface.
+  `wp-config.php` prime si elle est plus stricte. Interface : onglet « Tokens » de la page d'options.
 - **Chiffrement** : `McpEncryption` — AES-256-GCM pour l'audit log et les tokens
 - **Audit** : `McpAuditLog` — journal paginé de toutes les requêtes MCP
 - **Confirmation** : `McpConfirmationQueue` — les opérations d'écriture (`editor` scope) passent par une file d'approbation admin

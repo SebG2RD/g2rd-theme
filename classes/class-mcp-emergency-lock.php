@@ -30,13 +30,12 @@ class McpEmergencyLock {
 
 	/** @return string Niveau effectif : le plus strict de la constante et de l'option. */
 	public function level(): string {
-		$levels = [ $this->rank( \get_option( self::OPTION, 'off' ) ) ];
+		return self::LEVELS[ \max( $this->rank( \get_option( self::OPTION, 'off' ) ), $this->rank( $this->minimum() ) ) ];
+	}
 
-		if ( \defined( 'G2RD_MCP_LOCK' ) ) {
-			$levels[] = $this->rank( \constant( 'G2RD_MCP_LOCK' ) );
-		}
-
-		return self::LEVELS[ \max( $levels ) ];
+	/** @return string Niveau imposé par wp-config.php, « off » sans constante. */
+	public function minimum(): string {
+		return \defined( 'G2RD_MCP_LOCK' ) ? self::LEVELS[ $this->rank( \constant( 'G2RD_MCP_LOCK' ) ) ] : 'off';
 	}
 
 	/**

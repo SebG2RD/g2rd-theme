@@ -262,6 +262,7 @@ class McpAdminApi {
 		return new \WP_REST_Response( [
 			'tokens' => $tokens,
 			'total'  => \count( $tokens ),
+			'owners' => $this->token_owners(),
 		], 200 );
 	}
 
@@ -450,9 +451,31 @@ class McpAdminApi {
 		return new \WP_REST_Response( [ 'revoked' => true ] );
 	}
 
-	/** @return \WP_REST_Response Niveau effectif du verrou d'urgence. */
+	/** @return \WP_REST_Response Niveau effectif du verrou d'urgence et niveau imposé. */
 	public function get_lock(): \WP_REST_Response {
-		return new \WP_REST_Response( [ 'level' => ( new McpEmergencyLock() )->level() ] );
+		$lock = new McpEmergencyLock();
+
+		return new \WP_REST_Response( [ 'level' => $lock->level(), 'minimum' => $lock->minimum() ] );
+	}
+
+	/**
+	 * Utilisateurs proposés à la révocation groupée.
+	 *
+	 * @return array<int, array{id: int, name: string, is_current: bool}>
+	 */
+	private function token_owners(): array {
+		return \array_map(
+			static function ( int $id ): array {
+				$user = \get_userdata( $id );
+
+				return [
+					'id'         => $id,
+					'name'       => $user ? (string) $user->display_name : '#' . $id,
+					'is_current' => \get_current_user_id() === $id,
+				];
+			},
+			$this->tokens->list_owner_ids()
+		);
 	}
 
 	/**
