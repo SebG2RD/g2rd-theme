@@ -120,6 +120,8 @@ class McpOrdersTest extends TestCase {
 		$this->assertSame( [ 1 ], array_column( $page['orders'], 'id' ) );
 		$this->assertSame( 2, McpFluentCartOrders::list_orders( [ 'status' => 'completed' ] )['total'] );
 		$this->assertSame( 1, McpWooOrders::list_orders( [ 'status' => 'wc-completed' ] )['total'] );
+		$this->assertSame( 3, McpFluentCartOrders::list_orders( [ 'date_from' => '2026-12-01', 'date_to' => '2026-12-01' ] )['total'] );
+		$this->assertSame( 0, McpFluentCartOrders::list_orders( [ 'date_from' => '2026-12-02' ] )['total'] );
 	}
 
 	public function test_get_refuses_what_the_list_does_not_show(): void {

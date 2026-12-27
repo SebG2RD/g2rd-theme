@@ -55,9 +55,9 @@ function getIcon( key ) {
 		patterns_require_license: 'lock',
 		pin_scroll:               'film',
 		contact_tracking:         'phone',
-		mcp_fluent_forms: 'mail',
-		mcp_fluentcart_orders: 'cart',
-		mcp_woo_orders: 'cart',
+		mcp_fluent_forms:         'mail',
+		mcp_fluentcart_orders:    'cart',
+		mcp_woo_orders:           'cart',
 	};
 	return icons[ key ] || 'dot';
 }
