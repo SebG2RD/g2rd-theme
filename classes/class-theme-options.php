@@ -159,6 +159,18 @@ class ThemeOptions {
             'label'       => 'Commandes WooCommerce via MCP',
             'description' => 'Permet à un agent IA muni d’un jeton MCP de lire les commandes WooCommerce (montants, statuts, produits), sans donnée client. Désactivé par défaut.',
         ],
+        'mcp_fluent_forms_write' => [
+            'label'       => 'Écriture Fluent Forms via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé de modifier des formulaires et de traiter des entrées, après confirmation par e-mail. Désactivé par défaut.',
+        ],
+        'mcp_fluentcart_write' => [
+            'label'       => 'Notes de commande FluentCart via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé d’ajouter une note interne à une commande, après confirmation par e-mail. Désactivé par défaut.',
+        ],
+        'mcp_woo_order_notes' => [
+            'label'       => 'Notes de commande WooCommerce via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé d’ajouter une note privée à une commande, après confirmation par e-mail. Le client n’est pas prévenu. Désactivé par défaut.',
+        ],
         'contact_tracking' => [
             'label'       => 'Suivi des clics de contact',
             'description' => 'Compte les clics sur les liens téléphone et e-mail, envoie un événement à Google Analytics et affiche les compteurs dans le tableau de bord. Nécessite une licence active.',
@@ -172,6 +184,9 @@ class ThemeOptions {
         'mcp_fluent_forms'         => false,
         'mcp_fluentcart_orders'    => false,
         'mcp_woo_orders'           => false,
+        'mcp_fluent_forms_write'   => false,
+        'mcp_fluentcart_write'     => false,
+        'mcp_woo_order_notes'      => false,
     ];
 
     private const BLOCKS = [

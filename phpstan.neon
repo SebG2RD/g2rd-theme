@@ -3,6 +3,8 @@ includes:
 
 parameters:
     level: 0
+    scanFiles:
+        - tools/phpstan-plugin-stubs.php
     paths:
         - classes
         - functions.php
@@ -23,5 +25,6 @@ parameters:
         # Commandes : McpWooOrders et McpFluentCartOrders vérifient is_available() avant tout appel.
         - '#Function wc_get_(orders?|order_statuses) not found\.#'
         - '#unknown class FluentCart\\App\\Models\\Order(Item)?\.#'
+        - '#^Class FluentCart\\App\\Models\\Order not found\.#'
         - '#Class WC_Order not found\.#'
-        - '#has invalid type WC_Order\.#'
+        - '#has invalid (return )?type WC_Order\.#'

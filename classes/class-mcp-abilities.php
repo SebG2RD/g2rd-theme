@@ -63,6 +63,27 @@ class McpAbilities {
 		'mcp_woo_orders'        => [ 'g2rd_list-woo-orders', 'g2rd_get-woo-order' ],
 	];
 
+	/** Écritures dans les extensions : réglage (désactivé par défaut) => adaptateur. */
+	private const WRITE_ADAPTERS = [
+		'mcp_fluent_forms_write' => McpFluentFormsWrite::class,
+		'mcp_fluentcart_write'   => McpFluentCartWrite::class,
+		'mcp_woo_order_notes'    => McpWooOrderWrite::class,
+	];
+
+	/**
+	 * @param string $tool Nom d'outil.
+	 * @return class-string|null Adaptateur, null s'il n'y en a pas ou si son réglage est coupé.
+	 */
+	public static function write_adapter( string $tool ): ?string {
+		foreach ( self::WRITE_ADAPTERS as $feature => $adapter ) {
+			if ( isset( $adapter::tools()[ $tool ] ) ) {
+				return ThemeOptions::isFeatureEnabled( $feature ) ? $adapter : null;
+			}
+		}
+
+		return null;
+	}
+
 	/** @var array<string, array<string, mixed>> Registered tool definitions. */
 	private array $registry;
 
@@ -1905,6 +1926,10 @@ class McpAbilities {
 		 *
 		 * @param array<string, array<string, mixed>> $registry Tool definitions keyed by name.
 		 */
+		foreach ( self::WRITE_ADAPTERS as $adapter ) {
+			$this->registry += $adapter::tools();
+		}
+
 		$extended = \apply_filters( 'g2rd_mcp_abilities', $this->registry );
 
 		if ( \is_array( $extended ) ) {
@@ -1925,6 +1950,11 @@ class McpAbilities {
 		}
 
 		// Retirés après le filtre : les noms restent protégés contre un outil tiers.
+		foreach ( self::WRITE_ADAPTERS as $feature => $adapter ) {
+			if ( ! ThemeOptions::isFeatureEnabled( $feature ) ) {
+				$this->registry = \array_diff_key( $this->registry, $adapter::tools() );
+			}
+		}
 		foreach ( self::OPT_IN_TOOLS as $feature => $tools ) {
 			if ( ! ThemeOptions::isFeatureEnabled( $feature ) ) {
 				$this->registry = \array_diff_key( $this->registry, \array_flip( $tools ) );
@@ -2112,6 +2142,14 @@ class McpAbilities {
 				return $this->exec_enqueue_write( $name, $args, $gate_result );
 
 			default:
+				$adapter = self::write_adapter( $name );
+				if ( null !== $adapter ) {
+					// Rien n'est mis en file si la demande est déjà invalide.
+					$error = $adapter::is_available() ? $adapter::validate( $name, $args ) : 'The required plugin is not active.';
+
+					return '' === $error ? $this->exec_enqueue_write( $name, $args, $gate_result ) : $this->tool_error( $error );
+				}
+
 				return $this->tool_error( "Unknown tool: {$name}" );
 		}
 	}

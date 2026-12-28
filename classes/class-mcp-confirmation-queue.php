@@ -486,7 +486,7 @@ class McpConfirmationQueue {
 	 * @return string Empty when the operation has no identifiable target.
 	 */
 	private function describe_target( array $payload ): string {
-		foreach ( [ 'post_id', 'product_id', 'media_id', 'attachment_id', 'item_id' ] as $key ) {
+		foreach ( [ 'post_id', 'product_id', 'media_id', 'attachment_id', 'item_id', 'form_id', 'entry_id', 'order_id' ] as $key ) {
 			if ( ! empty( $payload[ $key ] ) ) {
 				return $key . '=' . \absint( $payload[ $key ] );
 			}
@@ -828,7 +828,15 @@ class McpConfirmationQueue {
 			case 'g2rd_batch':
 				return $this->exec_batch( $arguments );
 			default:
-				return false;
+				// Réglage revérifié : coupé depuis la demande, rien ne s'exécute.
+				$adapter = McpAbilities::write_adapter( $ability_name );
+				if ( null === $adapter || ! $adapter::is_available() ) {
+					return false;
+				}
+				$result            = $adapter::execute( $ability_name, $arguments );
+				$this->last_error  = $result['error'];
+
+				return $result['ok'];
 		}
 	}
 
@@ -1107,6 +1115,11 @@ class McpConfirmationQueue {
 
 		if ( 'g2rd_create-woo-product' === $ability_name || 'g2rd_update-woo-product' === $ability_name ) {
 			return $this->format_woo_product_recap( $arguments );
+		}
+
+		$adapter = McpAbilities::write_adapter( $ability_name );
+		if ( null !== $adapter && $adapter::is_available() ) {
+			return $adapter::describe( $ability_name, $arguments );
 		}
 
 		return $this->format_generic_recap( $arguments );
