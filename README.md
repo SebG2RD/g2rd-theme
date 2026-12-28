@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.45.0** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.46.0** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,14 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.46.0**
+
+- **MCP — Tokens** : liés au domaine et à l'environnement du site, secret de 256 bits, préfixes en clair effacés de la base. Un changement de domaine impose de recréer les tokens, et le retour à la 1.45.0 n'est pas pris en charge.
+- **MCP — Verrou d'urgence et révocation** : écritures gelées ou tout bloqué, révocation par utilisateur ou globale, depuis l'onglet « Tokens ».
+- **MCP — Permissions** : un nouveau token peut être limité à des droits précis. Le droit « Articles et pages » couvre les types de contenu publics, hors produits et médias.
+- **MCP — Écritures** (désactivées par défaut, confirmées par e-mail) : titre et statut d'un formulaire Fluent Forms, statut et note d'une entrée, note de commande FluentCart et WooCommerce.
+- **Traductions** : catalogue mis à jour.
 
 ### **1.45.0**
 
