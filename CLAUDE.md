@@ -439,6 +439,28 @@ Serveur JSON-RPC 2.0 natif exposant les CPTs et la configuration du thème à de
 - **Anomalies** : `McpAnomalyDetector` — détection comportementale dans l'audit log
 - **Admin REST** : `McpAdminApi` — endpoints `/g2rd/v1/mcp-tokens`, `/mcp-audit`, `/mcp-queue`, `/mcp-anomalies`
 
+### Permissions des jetons (`McpAuthorization`)
+
+- Un jeton créé avec `permissions` n'appelle que les outils de ces permissions ; `permissions` nul =
+  jeton ancien, limité à la liste d'outils figée `McpAuthorization::LEGACY` (un nouvel outil ne
+  s'ouvre jamais à lui). Colonne ajoutée par `migrations/004-mcp-token-permissions.php`.
+- Contrôle à trois endroits : `tools/list`, appel (chaque opération d'un lot comprise) et
+  confirmation dans la file. Tout nouvel outil se déclare dans `McpAuthorization::EXPLICIT`.
+- Interface de choix des permissions : pas encore développée (maquette à valider).
+
+### Écritures dans les plugins tiers
+
+Désactivées par défaut, toujours confirmées par e-mail, réservées aux jetons ayant la permission.
+
+| Réglage | Classe | Outils |
+| --- | --- | --- |
+| `mcp_fluent_forms_write` | `McpFluentFormsWrite` | titre et statut d'un formulaire, statut et note d'une entrée |
+| `mcp_fluentcart_write` | `McpFluentCartWrite` | note sur une commande |
+| `mcp_woo_order_notes` | `McpWooOrderWrite` | note privée sur une commande |
+
+Montants, remboursements et statuts de commande sont volontairement exclus (il faut d'abord
+l'idempotence). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.php`.
+
 ### Bridge stdio (Claude Desktop)
 
 `tools/g2rd-mcp-bridge.js` est déclaré comme binaire npm (`bin: g2rd-mcp-bridge`).
@@ -547,6 +569,9 @@ La page d'options React (`blocks/g2rd-options-page/`) gère les features via `Th
 | `mcp_fluent_forms` | `class-mcp-fluent-forms.php` | non (outils MCP absents tant que désactivé) |
 | `mcp_fluentcart_orders` | `class-mcp-fluent-cart-orders.php` | non (idem) |
 | `mcp_woo_orders` | `class-mcp-woo-orders.php` | non (idem) |
+| `mcp_fluent_forms_write` | `class-mcp-fluent-forms-write.php` | non (idem) |
+| `mcp_fluentcart_write` | `class-mcp-fluent-cart-write.php` | non (idem) |
+| `mcp_woo_order_notes` | `class-mcp-woo-order-write.php` | non (idem) |
 
 ### Suivi des clics de contact (v1.42.0+)
 
