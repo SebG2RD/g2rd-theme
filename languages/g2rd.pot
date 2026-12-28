@@ -8,34 +8,34 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-26T13:12:46+00:00\n"
-"Project-Id-Version: G2RD Theme 1.44.8\n"
+"POT-Creation-Date: 2026-12-28T10:40:24+00:00\n"
+"Project-Id-Version: G2RD Theme 1.45.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/theme\n"
 "X-Domain: g2rd\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Theme Name of the theme
-#: style.css:2
+#: style.css:3
 msgid "G2RD Theme"
 msgstr ""
 
 #. Theme URI of the theme
-#: style.css:3
+#: style.css:5
 msgid "https://g2rd.fr/themes/g2rd-agence-web"
 msgstr ""
 
 #. Description of the theme
-#: style.css:7
+#: style.css:13
 msgid "Un thème Full Site Editing (FSE) moderne et flexible pour les agences web."
 msgstr ""
 
 #. Author of the theme
-#: style.css:4
+#: style.css:7
 msgid "Sebastien GERARD"
 msgstr ""
 
 #. Author URI of the theme
-#: style.css:5
+#: style.css:9
 msgid "https://g2rd.fr"
 msgstr ""
 
@@ -262,6 +262,7 @@ msgid "Régénérer"
 msgstr ""
 
 #: classes/ai/class-ai-module.php:177
+#: blocks/g2rd-options-page/build/index.js:2
 msgid "Annuler"
 msgstr ""
 
@@ -300,208 +301,216 @@ msgstr ""
 msgid "Limite journalière de générations IA atteinte."
 msgstr ""
 
-#: classes/class-abilities.php:59
+#: classes/class-abilities.php:49
+msgid "Accès suspendu par le verrou d'urgence."
+msgstr ""
+
+#: classes/class-abilities.php:50
+msgid "Trop de requêtes. Réessayez dans une minute."
+msgstr ""
+
+#: classes/class-abilities.php:103
 msgid "G2RD — Gestion du contenu"
 msgstr ""
 
-#: classes/class-abilities.php:60
+#: classes/class-abilities.php:104
 msgid "Lecture, création, modification et suppression du contenu G2RD (Portfolio, Prestations, Membres)."
 msgstr ""
 
-#: classes/class-abilities.php:67
+#: classes/class-abilities.php:111
 msgid "G2RD — Configuration du thème"
 msgstr ""
 
-#: classes/class-abilities.php:68
+#: classes/class-abilities.php:112
 msgid "Consultation de la configuration et des réglages du thème G2RD."
 msgstr ""
 
-#: classes/class-abilities.php:111
+#: classes/class-abilities.php:155
 msgid "Lister les projets portfolio"
 msgstr ""
 
-#: classes/class-abilities.php:112
+#: classes/class-abilities.php:156
 msgid "Retourne la liste paginée des projets portfolio publiés avec leurs scores et URL. Les champs sensibles (login, mot de passe) ne sont jamais exposés."
 msgstr ""
 
-#: classes/class-abilities.php:117
+#: classes/class-abilities.php:161
 msgid "Nombre de projets (max 50)"
 msgstr ""
 
-#: classes/class-abilities.php:136
+#: classes/class-abilities.php:180
 msgid "Voir un projet portfolio"
 msgstr ""
 
-#: classes/class-abilities.php:137
+#: classes/class-abilities.php:181
 msgid "Retourne toutes les données publiques d'un projet portfolio par son ID."
 msgstr ""
 
-#: classes/class-abilities.php:143
+#: classes/class-abilities.php:187
 msgid "ID du projet"
 msgstr ""
 
-#: classes/class-abilities.php:160
+#: classes/class-abilities.php:204
 msgid "Créer un projet portfolio"
 msgstr ""
 
-#: classes/class-abilities.php:161
+#: classes/class-abilities.php:205
 msgid "Crée un nouveau projet portfolio (brouillon par défaut)."
 msgstr ""
 
-#: classes/class-abilities.php:197
+#: classes/class-abilities.php:241
 msgid "Modifier un projet portfolio"
 msgstr ""
 
-#: classes/class-abilities.php:198
+#: classes/class-abilities.php:242
 msgid "Met à jour les données d'un projet portfolio existant."
 msgstr ""
 
-#: classes/class-abilities.php:235
+#: classes/class-abilities.php:279
 msgid "Supprimer un projet portfolio"
 msgstr ""
 
-#: classes/class-abilities.php:236
+#: classes/class-abilities.php:280
 msgid "Supprime définitivement un projet portfolio. Action irréversible — confirmation explicite requise."
 msgstr ""
 
-#: classes/class-abilities.php:243
+#: classes/class-abilities.php:287
 msgid "Doit être true pour confirmer la suppression"
 msgstr ""
 
-#: classes/class-abilities.php:277
+#: classes/class-abilities.php:321
 msgid "Lister les prestations"
 msgstr ""
 
-#: classes/class-abilities.php:278
+#: classes/class-abilities.php:322
 msgid "Retourne la liste des prestations publiées."
 msgstr ""
 
-#: classes/class-abilities.php:304
+#: classes/class-abilities.php:348
 msgid "Voir une prestation"
 msgstr ""
 
-#: classes/class-abilities.php:305
+#: classes/class-abilities.php:349
 msgid "Retourne les données complètes d'une prestation par son ID."
 msgstr ""
 
-#: classes/class-abilities.php:321
+#: classes/class-abilities.php:365
 msgid "Créer une prestation"
 msgstr ""
 
-#: classes/class-abilities.php:322
+#: classes/class-abilities.php:366
 msgid "Crée une nouvelle prestation avec son contenu Gutenberg."
 msgstr ""
 
-#: classes/class-abilities.php:328
+#: classes/class-abilities.php:372
 msgid "Contenu Gutenberg sérialisé ou HTML"
 msgstr ""
 
-#: classes/class-abilities.php:345
+#: classes/class-abilities.php:389
 msgid "Modifier une prestation"
 msgstr ""
 
-#: classes/class-abilities.php:346
+#: classes/class-abilities.php:390
 msgid "Met à jour le titre ou le contenu Gutenberg d'une prestation."
 msgstr ""
 
-#: classes/class-abilities.php:370
+#: classes/class-abilities.php:414
 msgid "Supprimer une prestation"
 msgstr ""
 
-#: classes/class-abilities.php:371
+#: classes/class-abilities.php:415
 msgid "Supprime définitivement une prestation. Confirmation requise."
 msgstr ""
 
-#: classes/class-abilities.php:405
+#: classes/class-abilities.php:449
 msgid "Lister les membres"
 msgstr ""
 
-#: classes/class-abilities.php:406
+#: classes/class-abilities.php:450
 msgid "Retourne la liste des membres (Qui sommes-nous) avec leurs compétences et objectifs."
 msgstr ""
 
-#: classes/class-abilities.php:431
+#: classes/class-abilities.php:475
 msgid "Voir un membre"
 msgstr ""
 
-#: classes/class-abilities.php:432
+#: classes/class-abilities.php:476
 msgid "Retourne les données complètes d'un membre par son ID."
 msgstr ""
 
-#: classes/class-abilities.php:448
+#: classes/class-abilities.php:492
 msgid "Créer un membre"
 msgstr ""
 
-#: classes/class-abilities.php:449
+#: classes/class-abilities.php:493
 msgid "Crée un nouveau profil de membre."
 msgstr ""
 
-#: classes/class-abilities.php:475
+#: classes/class-abilities.php:519
 msgid "Modifier un membre"
 msgstr ""
 
-#: classes/class-abilities.php:476
+#: classes/class-abilities.php:520
 msgid "Met à jour les données d'un membre existant."
 msgstr ""
 
-#: classes/class-abilities.php:503
+#: classes/class-abilities.php:547
 msgid "Supprimer un membre"
 msgstr ""
 
-#: classes/class-abilities.php:504
+#: classes/class-abilities.php:548
 msgid "Supprime définitivement un profil de membre. Confirmation requise."
 msgstr ""
 
-#: classes/class-abilities.php:538
+#: classes/class-abilities.php:582
 msgid "Lire la configuration du thème G2RD"
 msgstr ""
 
-#: classes/class-abilities.php:539
+#: classes/class-abilities.php:583
 msgid "Retourne la version du thème, les CPTs actifs et les fonctionnalités activées."
 msgstr ""
 
-#: classes/class-abilities.php:599
-#: classes/class-abilities.php:625
-#: classes/class-abilities.php:649
+#: classes/class-abilities.php:643
+#: classes/class-abilities.php:669
+#: classes/class-abilities.php:693
 #: classes/class-custom-post-types-portfolio.php:86
 msgid "Projet introuvable."
 msgstr ""
 
-#: classes/class-abilities.php:644
-#: classes/class-abilities.php:721
-#: classes/class-abilities.php:796
+#: classes/class-abilities.php:688
+#: classes/class-abilities.php:765
+#: classes/class-abilities.php:840
 msgid "La suppression doit être confirmée (confirm: true)."
 msgstr ""
 
-#: classes/class-abilities.php:679
-#: classes/class-abilities.php:703
-#: classes/class-abilities.php:726
+#: classes/class-abilities.php:723
+#: classes/class-abilities.php:747
+#: classes/class-abilities.php:770
 msgid "Prestation introuvable."
 msgstr ""
 
-#: classes/class-abilities.php:754
-#: classes/class-abilities.php:778
-#: classes/class-abilities.php:801
+#: classes/class-abilities.php:798
+#: classes/class-abilities.php:822
+#: classes/class-abilities.php:845
 msgid "Membre introuvable."
 msgstr ""
 
-#: classes/class-abilities.php:950
+#: classes/class-abilities.php:994
 msgid "URL du projet"
 msgstr ""
 
-#: classes/class-abilities.php:951
+#: classes/class-abilities.php:995
 msgid "Score performance (0-100)"
 msgstr ""
 
-#: classes/class-abilities.php:952
+#: classes/class-abilities.php:996
 msgid "Score accessibilité (0-100)"
 msgstr ""
 
-#: classes/class-abilities.php:953
+#: classes/class-abilities.php:997
 msgid "Score bonnes pratiques (0-100)"
 msgstr ""
 
-#: classes/class-abilities.php:954
+#: classes/class-abilities.php:998
 msgid "Score SEO (0-100)"
 msgstr ""
 
@@ -570,7 +579,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: classes/class-admin-console.php:167
-#: classes/class-theme-options.php:344
+#: classes/class-theme-options.php:374
 #: blocks/g2rd-advanced-list/index.js:1
 #: blocks/g2rd-breadcrumb/index.js:1
 #: blocks/g2rd-icon-box/index.js:1
@@ -584,7 +593,7 @@ msgstr ""
 #: classes/class-admin-console.php:170
 #: classes/class-admin-console.php:173
 #: classes/class-admin-console.php:290
-#: classes/class-theme-options.php:331
+#: classes/class-theme-options.php:361
 msgid "Console G2RD"
 msgstr ""
 
@@ -1212,35 +1221,40 @@ msgstr ""
 msgid "Clé introuvable."
 msgstr ""
 
-#: classes/class-mcp-admin-api.php:253
+#: classes/class-mcp-admin-api.php:303
 msgid "Impossible de créer le token. Vérifiez les paramètres."
 msgstr ""
 
-#: classes/class-mcp-admin-api.php:262
+#: classes/class-mcp-admin-api.php:312
 msgid "Token créé. Copiez-le maintenant — il ne sera plus affiché."
 msgstr ""
 
-#: classes/class-mcp-admin-api.php:281
+#: classes/class-mcp-admin-api.php:331
 msgid "Token introuvable ou déjà révoqué."
 msgstr ""
 
-#: classes/class-mcp-admin-api.php:308
+#: classes/class-mcp-admin-api.php:358
 msgid "Token introuvable, toujours actif, ou suppression non autorisée."
 msgstr ""
 
-#: classes/class-mcp-admin-api.php:379
-#: classes/class-mcp-admin-api.php:398
+#: classes/class-mcp-admin-api.php:429
+#: classes/class-mcp-admin-api.php:448
 msgid "Entrée introuvable, expirée ou déjà résolue."
 msgstr ""
 
+#: classes/class-mcp-admin-api.php:463
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "La révocation a échoué."
+msgstr ""
+
 #. translators: %s: site name
-#: classes/class-mcp-confirmation-queue.php:1037
+#: classes/class-mcp-confirmation-queue.php:1063
 #, php-format
 msgid "[%s] MCP — Action requiert votre confirmation"
 msgstr ""
 
 #. translators: 1: user login 2: tool name 3: readable recap 4: verbatim payload 5: expiry datetime UTC 6: confirm URL 7: reject URL
-#: classes/class-mcp-confirmation-queue.php:1041
+#: classes/class-mcp-confirmation-queue.php:1067
 #, php-format
 msgid ""
 "Un agent MCP connecté en tant que %1$s demande à exécuter l'action suivante.\n"
@@ -1272,111 +1286,210 @@ msgid ""
 "Si vous n'êtes pas à l'origine de cette demande, cliquez sur REFUSER immédiatement."
 msgstr ""
 
+#: classes/class-mcp-fluent-cart-write.php:115
+msgid "Opération FluentCart non reconnue."
+msgstr ""
+
+#. translators: 1: numéro de commande, 2: texte de la note.
+#: classes/class-mcp-fluent-cart-write.php:120
+#, php-format
+msgid ""
+"Ajouter une note interne à la commande FluentCart n° %1$d (visible par l'équipe seulement, aucun e-mail au client) :\n"
+"%2$s"
+msgstr ""
+
+#: classes/class-mcp-fluent-cart-write.php:138
+msgid "Droits insuffisants, ou FluentCart indisponible."
+msgstr ""
+
+#: classes/class-mcp-fluent-cart-write.php:147
+msgid "Note ajoutée par un assistant IA"
+msgstr ""
+
+#: classes/class-mcp-fluent-cart-write.php:158
+msgid "FluentCart n'a pas enregistré la note."
+msgstr ""
+
+#. translators: %d: numéro de commande.
+#: classes/class-mcp-fluent-cart-write.php:165
+#, php-format
+msgid "Note interne ajoutée à la commande FluentCart n° %d."
+msgstr ""
+
+#: classes/class-mcp-fluent-cart-write.php:171
+msgid "La note n'a pas pu être ajoutée. Vérifiez que FluentCart est à jour."
+msgstr ""
+
+#. translators: 1: ID du formulaire, 2: titre.
+#: classes/class-mcp-fluent-forms-write.php:126
+#, php-format
+msgid "Formulaire Fluent Forms n° %1$d « %2$s »"
+msgstr ""
+
+#. translators: 1: ancien titre, 2: nouveau titre.
+#: classes/class-mcp-fluent-forms-write.php:128
+#, php-format
+msgid "Titre : « %1$s » -> « %2$s »"
+msgstr ""
+
+#. translators: 1: ancien statut, 2: nouveau statut.
+#: classes/class-mcp-fluent-forms-write.php:131
+#: classes/class-mcp-fluent-forms-write.php:142
+#, php-format
+msgid "Statut : %1$s -> %2$s"
+msgstr ""
+
+#. translators: 1: numéro de l'entrée, 2: ID de l'entrée, 3: titre du formulaire.
+#: classes/class-mcp-fluent-forms-write.php:139
+#, php-format
+msgid "Entrée n° %1$d (ID %2$d) du formulaire « %3$s »"
+msgstr ""
+
+#. translators: 1: ancien statut, 2: nouveau statut.
+#: classes/class-mcp-fluent-forms-write.php:143
+#, php-format
+msgid "Ajout de la note : %s"
+msgstr ""
+
+#: classes/class-mcp-fluent-forms-write.php:146
+msgid "La corbeille ne compte plus dans la limite d'entrées du formulaire : une place se libère."
+msgstr ""
+
+#. translators: %d: ID du formulaire.
+#: classes/class-mcp-fluent-forms-write.php:214
+#, php-format
+msgid "Formulaire n° %d mis à jour."
+msgstr ""
+
+#. translators: 1: ID de l'entrée, 2: statut.
+#: classes/class-mcp-fluent-forms-write.php:229
+#, php-format
+msgid "Entrée ID %1$d : statut %2$s."
+msgstr ""
+
+#. translators: %d: ID de l'entrée.
+#: classes/class-mcp-fluent-forms-write.php:247
+#, php-format
+msgid "Note ajoutée à l'entrée ID %d."
+msgstr ""
+
 #: classes/class-mcp-js-bridge.php:81
 msgid "MCP — Demandes en attente"
 msgstr ""
 
-#: classes/class-mcp-server.php:326
+#: classes/class-mcp-server.php:338
 msgid "Seul un administrateur peut valider une opération MCP."
 msgstr ""
 
-#: classes/class-mcp-server.php:327
+#: classes/class-mcp-server.php:339
 msgid "MCP — Accès refusé"
 msgstr ""
 
-#: classes/class-mcp-server.php:338
+#: classes/class-mcp-server.php:350
 msgid "Lien invalide ou malformé."
 msgstr ""
 
-#: classes/class-mcp-server.php:339
-#: classes/class-mcp-server.php:354
-#: classes/class-mcp-server.php:408
+#: classes/class-mcp-server.php:351
+#: classes/class-mcp-server.php:366
+#: classes/class-mcp-server.php:420
 msgid "MCP — Erreur"
 msgstr ""
 
-#: classes/class-mcp-server.php:353
+#: classes/class-mcp-server.php:365
 msgid "Session expirée. Rouvrez le lien reçu par e-mail."
 msgstr ""
 
-#: classes/class-mcp-server.php:365
+#: classes/class-mcp-server.php:377
 msgid "MCP — Confirmation"
 msgstr ""
 
-#: classes/class-mcp-server.php:371
-#: classes/class-mcp-server.php:407
+#: classes/class-mcp-server.php:383
+#: classes/class-mcp-server.php:419
 msgid "Lien invalide, expiré ou déjà utilisé. Aucune modification effectuée."
 msgstr ""
 
-#: classes/class-mcp-server.php:372
+#: classes/class-mcp-server.php:384
 msgid "MCP — Erreur de confirmation"
 msgstr ""
 
-#: classes/class-mcp-server.php:381
+#: classes/class-mcp-server.php:393
 msgid "Opération MCP refusée. Aucune modification effectuée."
 msgstr ""
 
-#: classes/class-mcp-server.php:382
+#: classes/class-mcp-server.php:394
 msgid "MCP — Refus"
 msgstr ""
 
-#: classes/class-mcp-server.php:388
+#: classes/class-mcp-server.php:400
 msgid "Lien invalide, expiré ou déjà utilisé."
 msgstr ""
 
-#: classes/class-mcp-server.php:389
+#: classes/class-mcp-server.php:401
 msgid "MCP — Erreur de refus"
 msgstr ""
 
-#: classes/class-mcp-server.php:414
+#: classes/class-mcp-server.php:426
 msgid "Confirmer et exécuter"
 msgstr ""
 
-#: classes/class-mcp-server.php:415
+#: classes/class-mcp-server.php:427
 msgid "Refuser l’opération"
 msgstr ""
 
-#: classes/class-mcp-server.php:417
+#: classes/class-mcp-server.php:429
 msgid "Opération demandée par un agent MCP :"
 msgstr ""
 
-#: classes/class-mcp-server.php:418
+#: classes/class-mcp-server.php:430
 msgid "Le détail de ce qui sera écrit figure dans l’e-mail de confirmation."
 msgstr ""
 
-#: classes/class-mcp-server.php:428
+#: classes/class-mcp-server.php:440
 msgid "MCP — Validation requise"
 msgstr ""
 
-#: classes/class-mcp-server.php:445
+#: classes/class-mcp-server.php:457
 msgid "Opération MCP confirmée et exécutée avec succès."
 msgstr ""
 
-#: classes/class-mcp-server.php:460
+#: classes/class-mcp-server.php:472
 msgid "Lot MCP exécuté."
 msgstr ""
 
-#: classes/class-mcp-server.php:466
+#: classes/class-mcp-server.php:478
 msgid "Échec de la création de l'article."
 msgstr ""
 
-#: classes/class-mcp-server.php:479
+#: classes/class-mcp-server.php:491
 msgid "Éditer"
 msgstr ""
 
-#: classes/class-mcp-server.php:482
+#: classes/class-mcp-server.php:494
 msgid "Voir"
 msgstr ""
 
-#: classes/class-mcp-server.php:485
+#: classes/class-mcp-server.php:497
 msgid "Article créé avec succès."
 msgstr ""
 
-#: classes/class-mcp-server.php:486
+#: classes/class-mcp-server.php:498
 msgid "ID de l'article :"
 msgstr ""
 
-#: classes/class-mcp-server.php:487
+#: classes/class-mcp-server.php:499
 msgid "Média :"
+msgstr ""
+
+#. translators: 1: order number, 2: note text.
+#: classes/class-mcp-woo-order-write.php:130
+#, php-format
+msgid "Ajouter une note privée (invisible du client, aucun e-mail envoyé) à la commande n° %1$s : « %2$s »"
+msgstr ""
+
+#. translators: 1: note ID, 2: order number.
+#: classes/class-mcp-woo-order-write.php:165
+#, php-format
+msgid "Note privée n° %1$d ajoutée à la commande n° %2$s."
 msgstr ""
 
 #: classes/class-onboarding.php:58
@@ -1718,11 +1831,11 @@ msgstr ""
 msgid "Aucune version disponible au téléchargement pour le moment."
 msgstr ""
 
-#: classes/class-theme-options.php:332
+#: classes/class-theme-options.php:362
 msgid "G2RD"
 msgstr ""
 
-#: classes/class-theme-options.php:343
+#: classes/class-theme-options.php:373
 msgid "Console G2RD — Thème"
 msgstr ""
 
@@ -4462,6 +4575,7 @@ msgid "Lent"
 msgstr ""
 
 #: blocks/g2rd-countdown/build/index.js:1
+#: blocks/g2rd-options-page/build/index.js:1
 msgid "Normal"
 msgstr ""
 
@@ -6210,6 +6324,262 @@ msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:1
 msgid "Couleur par défaut du thème"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Lectures et écritures selon la portée de chaque token."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Revenir à la normale ?"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Réactiver les accès"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Les tokens non révoqués retrouvent leurs droits."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Les écritures déjà rejetées ne sont pas rejouées."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Écritures gelées"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Les agents lisent, mais ne modifient rien."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Geler les écritures ?"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Geler les écritures"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Les agents peuvent encore lire."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Une écriture en attente que vous validez pendant le gel est rejetée définitivement."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "L'API Abilities de WordPress est aussi concernée, même pour un utilisateur connecté."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Tout bloqué"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Aucune requête MCP n'est acceptée."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Bloquer tout accès MCP ?"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Tout bloquer"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Toutes les requêtes des agents sont refusées."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:1
+msgid "Une écriture en attente que vous validez pendant le blocage est rejetée définitivement."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:2
+#, js-format
+msgid "Saisissez %s pour confirmer"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:2
+msgid "Impossible de lire le verrou."
+msgstr ""
+
+#. translators: %s: lock level name.
+#: blocks/g2rd-options-page/build/index.js:4
+#, js-format
+msgid "Verrou : %s."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Le verrou n'a pas changé."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Verrou actif : aucun agent ne peut accéder au site."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Verrou actif : les écritures des agents sont gelées."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Revenir à la normale"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Verrou d'urgence"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Coupe l'accès des agents sans supprimer les tokens. Le retour à la normale les réactive."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Niveau du verrou"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Niveau minimal imposé par G2RD_MCP_LOCK dans wp-config.php. Modifiez ce fichier pour l'abaisser."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Révocation groupée"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Une révocation est définitive : il faudra créer de nouveaux tokens et mettre à jour chaque agent."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Tokens d'un utilisateur"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Pour un départ ou un poste compromis. Les autres utilisateurs ne sont pas touchés."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Utilisateur"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:4
+msgid "Choisir un utilisateur"
+msgstr ""
+
+#. translators: %s: user display name.
+#: blocks/g2rd-options-page/build/index.js:6
+#, js-format
+msgid "%s (vous)"
+msgstr ""
+
+#. translators: %s: user display name.
+#: blocks/g2rd-options-page/build/index.js:8
+#, js-format
+msgid "Révoquer les tokens de « %s » ?"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:8
+msgid "Tous ses tokens perdent l'accès immédiatement."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:8
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Cette action est définitive."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:8
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Révoquer ses tokens"
+msgstr ""
+
+#. translators: %s: user display name.
+#: blocks/g2rd-options-page/build/index.js:10
+#, js-format
+msgid "Tokens de « %s » révoqués."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Tous les tokens du site"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Pour une fuite ou un doute sérieux. Tous les agents perdent l'accès immédiatement."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Révoquer tous les tokens du site ?"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Les tokens de tous les utilisateurs perdent l'accès immédiatement."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Chaque agent devra être reconfiguré avec un nouveau token."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Tout révoquer"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "RÉVOQUER"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Tous les tokens du site sont révoqués."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Tout révoquer…"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Actif"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Expiré"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Révoqué"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Refusé : autre site"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Refusé : autre environnement"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Refusé : périmé"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Token révoqué."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Erreur lors de la révocation."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Révoquer ce token ?"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+#, js-format
+msgid "« %s » perd l'accès immédiatement."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Révoquer"
 msgstr ""
 
 #: blocks/g2rd-pin-scroll/build/index.js:1
