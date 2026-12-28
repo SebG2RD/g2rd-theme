@@ -1,0 +1,75 @@
+<?php
+/**
+ * wpdb adossé à SQLite : le journal et les compteurs MCP sont testés sur du vrai SQL.
+ *
+ * @package G2RD\Tests
+ */
+
+declare(strict_types=1);
+
+namespace G2RD\Tests;
+
+final class SqliteWpdb extends \G2rdWpdbStub {
+
+	public \PDO $pdo;
+
+	public function __construct() {
+		$this->pdo = new \PDO( 'sqlite::memory:' );
+		$this->pdo->setAttribute( \PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION );
+		$this->pdo->sqliteCreateFunction( 'GET_LOCK', static fn() => 1, 2 );
+		$this->pdo->sqliteCreateFunction( 'RELEASE_LOCK', static fn() => 1, 1 );
+		$this->pdo->exec( 'CREATE TABLE wp_g2rd_mcp_audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT, user_id INTEGER, token_id INTEGER, ip_address TEXT, user_agent TEXT, ability_name TEXT, input_hash TEXT, decision TEXT, denial_reason TEXT, execution_ms INTEGER, screen_context TEXT, chain_hash TEXT, purged_mac TEXT)' );
+		$this->pdo->exec( 'CREATE TABLE wp_g2rd_mcp_counters (bucket TEXT PRIMARY KEY, hits INTEGER, expires_at INTEGER)' );
+	}
+
+	public function insert( string $table, array $data, $format = null ) {
+		$columns = implode( ',', array_keys( $data ) );
+		$marks   = implode( ',', array_fill( 0, count( $data ), '?' ) );
+		$this->pdo->prepare( "INSERT INTO {$table} ({$columns}) VALUES ({$marks})" )->execute( array_values( $data ) );
+		$this->insert_id = (int) $this->pdo->lastInsertId();
+		return 1;
+	}
+
+	public function update( string $table, array $data, array $where, $format = null, $where_format = null ) {
+		$set  = implode( ',', array_map( static fn( $c ) => "{$c} = ?", array_keys( $data ) ) );
+		$cond = implode( ' AND ', array_map( static fn( $c ) => "{$c} = ?", array_keys( $where ) ) );
+		$stmt = $this->pdo->prepare( "UPDATE {$table} SET {$set} WHERE {$cond}" );
+		$stmt->execute( array_merge( array_values( $data ), array_values( $where ) ) );
+		return $stmt->rowCount();
+	}
+
+	public function get_results( $query, $output = OBJECT ) {
+		$rows = $this->pdo->query( $query )->fetchAll( \PDO::FETCH_ASSOC );
+		// MySQL rend des chaînes, et DATETIME(3) avec ses millisecondes.
+		return array_map(
+			static fn( $row ) => array_map(
+				static fn( $v ) => null === $v ? null : ( preg_match( '/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/', (string) $v ) ? $v . '.000' : (string) $v ),
+				$row
+			),
+			$rows
+		);
+	}
+
+	public function get_var( $query ) {
+		$value = $this->pdo->query( $query )->fetchColumn();
+		return false === $value || null === $value ? null : (string) $value;
+	}
+
+	public function query( string $query ) {
+		$query = str_replace( 'ON DUPLICATE KEY UPDATE', 'ON CONFLICT(bucket) DO UPDATE SET', $query );
+		return $this->pdo->exec( $query );
+	}
+
+	// Les requêtes du code testé n'emploient que %s et %d.
+	public function prepare( string $query, ...$args ): string {
+		$i = 0;
+		return preg_replace_callback(
+			'/%[sd]/',
+			function ( $m ) use ( $args, &$i ) {
+				$value = $args[ $i++ ] ?? '';
+				return '%d' === $m[0] ? (string) (int) $value : $this->pdo->quote( (string) $value );
+			},
+			$query
+		);
+	}
+}

@@ -146,7 +146,7 @@ if (!function_exists('do_action')) {
 }
 if (!function_exists('current_time')) {
     function current_time($type = 'mysql', $gmt = false) {
-        return ($type === 'timestamp') ? time() : gmdate('Y-m-d H:i:s');
+        return ($type === 'timestamp') ? time() : ($GLOBALS['g2rd_current_time'] ?? gmdate('Y-m-d H:i:s'));
     }
 }
 if (!defined('DAY_IN_SECONDS')) {
@@ -635,6 +635,10 @@ class G2rdWpdbStub {
 
     public array $queries = [];
 
+    public function get_var($query) {
+        return null;
+    }
+
     public function get_results($query, $output = OBJECT) {
         return $GLOBALS['g2rd_wpdb_get_results_return'] ?? [];
     }
@@ -667,6 +671,11 @@ $wpdb = new G2rdWpdbStub();
 global $g2rd_transient_store;
 $g2rd_transient_store = [];
 
+if (!function_exists('wp_cache_delete')) {
+    function wp_cache_delete($key, $group = '') {
+        return true;
+    }
+}
 if (!function_exists('get_transient')) {
     function get_transient($transient) {
         global $g2rd_transient_store;

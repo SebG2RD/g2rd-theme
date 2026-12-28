@@ -2,10 +2,10 @@
 /**
  * MCP Audit Log
  *
- * Immutable INSERT-only audit table with cryptographic chain integrity.
- * Every row's chain_hash covers all its columns plus the previous row's
- * chain_hash, so any retroactive modification is detectable via
- * verify_integrity().
+ * INSERT-only audit table with cryptographic chain integrity: every row's
+ * chain_hash covers its data plus the previous row's chain_hash. A signed head
+ * detects tail deletion; a signed checkpoint covers purged rows. This is
+ * detection only: code running with the site keys can rewrite everything.
  *
  * RGPD: input payloads are never stored in clear — only their SHA-256 hash.
  * Retention: 30 days by default, 1 year for destructive 'allowed' decisions.
@@ -21,7 +21,7 @@ namespace G2RD;
 /**
  * INSERT-only audit log with chain-hash tamper detection.
  *
- * No update() or delete() methods are intentionally exposed.
+ * No update() or delete() methods are exposed: only purge() removes expired data.
  */
 class McpAuditLog {
 
@@ -31,8 +31,19 @@ class McpAuditLog {
 	/** @var int Extended retention for destructive allowed decisions. */
 	private const RETENTION_DESTRUCTIVE_DAYS = 365;
 
-	/** @var string WordPress option holding the last chain hash seed. */
-	private const LAST_HASH_OPTION = 'g2rd_mcp_audit_chain_seed';
+	/** Signed {id, hash} of the latest row: deleting the tail becomes visible. */
+	private const HEAD_OPTION = 'g2rd_mcp_audit_head';
+
+	/** Signed {id, hash} of the last row removed by the purge. */
+	private const CHECKPOINT_OPTION = 'g2rd_mcp_audit_checkpoint';
+
+	/** Signed {id, hash}: rows written before locking existed are not verified. */
+	private const BASELINE_OPTION = 'g2rd_mcp_audit_baseline';
+
+	/** Hashed columns, in the order rows have always been hashed. */
+	private const COLUMNS = [ 'created_at', 'user_id', 'token_id', 'ip_address', 'user_agent', 'ability_name', 'input_hash', 'decision', 'denial_reason', 'execution_ms', 'screen_context' ];
+
+	private const BATCH = 500;
 
 	/** @var McpEncryption Crypto helper for chain key derivation. */
 	private McpEncryption $crypto;
@@ -69,49 +80,43 @@ class McpAuditLog {
 	public function log( array $entry ): int {
 		global $wpdb;
 
-		$prev_hash  = $this->get_last_chain_hash();
-		$input_hash = \hash( 'sha256', \wp_json_encode( $entry['input'] ?? '' ) );
-		$now        = \current_time( 'mysql', true ); // UTC with microseconds format.
+		$input_hash = \hash( 'sha256', (string) \wp_json_encode( $entry['input'] ?? '' ) );
+
+		// Tailles coupées ici : ce que la base tronquerait ne se relirait pas à l'identique.
+		$text = static fn( string $value, int $max ): string => \mb_substr( \sanitize_text_field( $value ), 0, $max );
 
 		$row = [
-			'created_at'    => $now,
-			'user_id'       => \absint( $entry['user_id'] ?? 0 ),
-			'token_id'      => \absint( $entry['token_id'] ?? 0 ),
-			'ip_address'    => \sanitize_text_field( (string) ( $entry['ip_address'] ?? '' ) ),
-			'user_agent'    => \sanitize_text_field( \substr( (string) ( $entry['user_agent'] ?? '' ), 0, 255 ) ),
-			'ability_name'  => \sanitize_key( (string) ( $entry['ability_name'] ?? '' ) ),
-			'input_hash'    => $input_hash,
-			'decision'      => $this->sanitize_decision( (string) ( $entry['decision'] ?? 'denied' ) ),
-			'denial_reason' => isset( $entry['denial_reason'] )
-				? \sanitize_text_field( \substr( (string) $entry['denial_reason'], 0, 255 ) )
-				: null,
-			'execution_ms'  => isset( $entry['execution_ms'] ) ? \absint( $entry['execution_ms'] ) : null,
-			'screen_context' => isset( $entry['screen_context'] )
-				? \sanitize_text_field( \substr( (string) $entry['screen_context'], 0, 500 ) )
-				: null,
+			'created_at'     => \current_time( 'mysql', true ),
+			'user_id'        => \absint( $entry['user_id'] ?? 0 ),
+			'token_id'       => \absint( $entry['token_id'] ?? 0 ),
+			'ip_address'     => $text( (string) ( $entry['ip_address'] ?? '' ), 45 ),
+			'user_agent'     => $text( (string) ( $entry['user_agent'] ?? '' ), 255 ),
+			'ability_name'   => \substr( \sanitize_key( (string) ( $entry['ability_name'] ?? '' ) ), 0, 100 ),
+			'input_hash'     => $input_hash,
+			'decision'       => $this->sanitize_decision( (string) ( $entry['decision'] ?? 'denied' ) ),
+			'denial_reason'  => isset( $entry['denial_reason'] ) ? $text( (string) $entry['denial_reason'], 255 ) : null,
+			'execution_ms'   => isset( $entry['execution_ms'] ) ? \min( 65535, \absint( $entry['execution_ms'] ) ) : null,
+			'screen_context' => isset( $entry['screen_context'] ) ? $text( (string) $entry['screen_context'], 500 ) : null,
 		];
 
-		// Compute chain_hash over the data columns only — exclude chain_hash itself
-		// (not yet set) and id (unknown at insert time; added by DB auto-increment).
-		// verify_integrity() must exclude the same fields to reproduce identical input.
-		$row['chain_hash'] = $this->compute_chain_hash( $row, $prev_hash );
+		return $this->locked(
+			function () use ( $row ): int {
+				global $wpdb;
 
-		$table  = $wpdb->prefix . 'g2rd_mcp_audit_log';
-		$format = [ '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s' ];
+				$row['chain_hash'] = $this->compute_chain_hash( $row, $this->previous_hash() );
+				$format            = [ '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s' ];
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Audit log: direct insert required for immutability guarantee.
-		$result = $wpdb->insert( $table, $row, $format );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Audit log: direct insert required for immutability guarantee.
+				if ( false === $wpdb->insert( $this->table(), $row, $format ) ) {
+					return 0;
+				}
 
-		if ( false === $result ) {
-			return 0;
-		}
+				$id = (int) $wpdb->insert_id;
+				$this->write_mark( self::HEAD_OPTION, $id, $row['chain_hash'] );
 
-		$inserted_id = (int) $wpdb->insert_id;
-
-		// Persist the new chain hash so the next insert can chain from it.
-		\update_option( self::LAST_HASH_OPTION, $row['chain_hash'], false );
-
-		return $inserted_id;
+				return $id;
+			}
+		);
 	}
 
 	/**
@@ -178,78 +183,142 @@ class McpAuditLog {
 	}
 
 	/**
-	 * Returns the chain hash of the last inserted row (or a seed if empty).
+	 * Fixe le point de départ de la vérification à la dernière ligne existante.
+	 * Appelée une fois par la migration 005.
 	 *
-	 * Used by log() to chain the next entry.
-	 *
-	 * @return string 64-character hex HMAC string.
+	 * @return void
 	 */
-	public function get_last_chain_hash(): string {
-		$stored = \get_option( self::LAST_HASH_OPTION, '' );
-
-		if ( ! empty( $stored ) ) {
-			return (string) $stored;
+	public function set_baseline(): void {
+		$last = $this->rows( 'SELECT id, chain_hash FROM `' . $this->table() . '` ORDER BY id DESC LIMIT 1' );
+		if ( $last ) {
+			$this->write_mark( self::BASELINE_OPTION, (int) $last[0]['id'], (string) $last[0]['chain_hash'] );
+			$this->write_mark( self::HEAD_OPTION, (int) $last[0]['id'], (string) $last[0]['chain_hash'] );
 		}
-
-		// Genesis hash: deterministic seed derived from the audit chain key.
-		return \hash_hmac( 'sha256', 'genesis', $this->crypto->derive_key( 'audit_chain' ) );
 	}
 
 	/**
-	 * Verifies the chain integrity of all rows in a given ID range.
+	 * Vérifie la chaîne depuis le dernier point signé jusqu'à la tête signée.
 	 *
-	 * Recomputes each row's chain_hash and compares it to the stored value.
-	 * A mismatch indicates the row (or a predecessor) was tampered with.
-	 *
-	 * @param int $from_id Starting row ID (inclusive). Default 1 (from beginning).
-	 * @param int $to_id   Ending row ID (inclusive). Default 0 (all rows).
 	 * @return array{valid: bool, checked: int, broken_at: int|null} Integrity report.
 	 */
-	public function verify_integrity( int $from_id = 1, int $to_id = 0 ): array {
-		global $wpdb;
-
-		$table = $wpdb->prefix . 'g2rd_mcp_audit_log';
-
-		if ( $to_id > 0 ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Integrity check must read live data.
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE id >= %d AND id <= %d ORDER BY id ASC", $from_id, $to_id ), \ARRAY_A );
-		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Same.
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE id >= %d ORDER BY id ASC", $from_id ), \ARRAY_A );
+	public function verify_integrity(): array {
+		$anchor = $this->anchor();
+		$head   = $this->read_mark( self::HEAD_OPTION );
+		if ( false === $anchor || false === $head ) {
+			return [ 'valid' => false, 'checked' => 0, 'broken_at' => null ];
 		}
 
-		if ( empty( $rows ) ) {
-			return [ 'valid' => true, 'checked' => 0, 'broken_at' => null ];
+		$table = $this->table();
+		if ( null === $head ) {
+			$any = $this->rows( "SELECT id FROM `{$table}` WHERE id > " . (int) $anchor['id'] . ' LIMIT 1' );
+
+			return [ 'valid' => ! $any, 'checked' => 0, 'broken_at' => $any ? (int) $any[0]['id'] : null ];
 		}
 
-		// Determine the previous hash before the first row in range.
-		if ( (int) $rows[0]['id'] <= 1 ) {
-			$prev_hash = \hash_hmac( 'sha256', 'genesis', $this->crypto->derive_key( 'audit_chain' ) );
-		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Live chain hash fetch for integrity verification.
-			$prev_row  = $wpdb->get_row( $wpdb->prepare( "SELECT chain_hash FROM `{$table}` WHERE id = %d", (int) $rows[0]['id'] - 1 ), \ARRAY_A );
-			$prev_hash = $prev_row ? (string) $prev_row['chain_hash'] : '';
-		}
-
+		$prev    = $anchor['hash'];
+		$last    = $anchor['id'];
 		$checked = 0;
 
-		foreach ( $rows as $row ) {
-			$stored_hash  = $row['chain_hash'];
-			$row_for_hash = $row;
-			// Exclude id (auto-increment, absent at log() time) and chain_hash
-			// to match exactly the fields hashed in log().
-			unset( $row_for_hash['id'], $row_for_hash['chain_hash'] );
-			$expected_hash = $this->compute_chain_hash( $row_for_hash, $prev_hash );
+		do {
+			$rows = $this->rows( "SELECT * FROM `{$table}` WHERE id > " . (int) $last . ' AND id <= ' . (int) $head['id'] . ' ORDER BY id ASC LIMIT ' . self::BATCH );
 
-			if ( ! \hash_equals( $expected_hash, $stored_hash ) ) {
-				return [ 'valid' => false, 'checked' => $checked, 'broken_at' => (int) $row['id'] ];
+			foreach ( $rows as $row ) {
+				$intact = ! empty( $row['purged_mac'] )
+					? \hash_equals( $this->tombstone_mac( $row, $prev ), (string) $row['purged_mac'] )
+					: \hash_equals( $this->compute_chain_hash( $this->hashed_values( $row ), $prev ), (string) $row['chain_hash'] );
+
+				if ( ! $intact ) {
+					return [ 'valid' => false, 'checked' => $checked, 'broken_at' => (int) $row['id'] ];
+				}
+
+				$prev = (string) $row['chain_hash'];
+				$last = (int) $row['id'];
+				++$checked;
 			}
+			$more = self::BATCH === \count( $rows );
+		} while ( $more );
 
-			$prev_hash = $stored_hash;
-			++$checked;
+		// La tête signée doit être la dernière ligne lue : sinon la fin a été coupée.
+		if ( $head['id'] > $anchor['id'] && ( $last !== $head['id'] || ! \hash_equals( $head['hash'], $prev ) ) ) {
+			return [ 'valid' => false, 'checked' => $checked, 'broken_at' => (int) $head['id'] ];
 		}
 
 		return [ 'valid' => true, 'checked' => $checked, 'broken_at' => null ];
+	}
+
+	/**
+	 * Applique la conservation : 30 jours, un an pour les écritures autorisées.
+	 *
+	 * Les données d'une ligne expirée sont vidées en gardant son chaînon ; les lignes
+	 * vidées en tête de journal sont ensuite supprimées sous un point signé.
+	 *
+	 * @return int Nombre de lignes dont les données ont été effacées.
+	 */
+	public function purge(): int {
+		// Purger une chaîne rompue blanchirait la falsification : on attend l'administrateur.
+		if ( ! $this->verify_integrity()['valid'] ) {
+			return 0;
+		}
+
+		return $this->locked(
+			function (): int {
+				global $wpdb;
+
+				$table  = $this->table();
+				$short  = \gmdate( 'Y-m-d H:i:s', \time() - self::RETENTION_DEFAULT_DAYS * 86400 );
+				$long   = \gmdate( 'Y-m-d H:i:s', \time() - self::RETENTION_DESTRUCTIVE_DAYS * 86400 );
+				$after  = 0;
+				$purged = 0;
+
+				for ( $batch = 0; $batch < 40; $batch++ ) {
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table from $wpdb->prefix.
+					$rows = $this->rows( $wpdb->prepare( "SELECT id, created_at, ability_name, decision, chain_hash FROM `{$table}` WHERE id > %d AND purged_mac IS NULL AND created_at < %s ORDER BY id ASC LIMIT %d", $after, $short, self::BATCH ) );
+
+					foreach ( $rows as $row ) {
+						$after = (int) $row['id'];
+						if ( 'allowed' === $row['decision'] && McpAuthorization::is_write( (string) $row['ability_name'] ) && (string) $row['created_at'] >= $long ) {
+							continue;
+						}
+
+						// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Retention: personal data removal.
+						$wpdb->update(
+							$table,
+							[
+								'user_id'        => 0,
+								'token_id'       => 0,
+								'ip_address'     => '',
+								'user_agent'     => '',
+								'ability_name'   => '',
+								'input_hash'     => '',
+								'denial_reason'  => null,
+								'execution_ms'   => null,
+								'screen_context' => null,
+								'purged_mac'     => $this->tombstone_mac( $row, $this->hash_before( $after ) ),
+							],
+							[ 'id' => $after ]
+						);
+						++$purged;
+					}
+
+					if ( \count( $rows ) < self::BATCH ) {
+						break;
+					}
+				}
+
+				// Préfixe entièrement vidé : on le supprime, en gardant toujours la dernière ligne.
+				$keep = $this->rows( "SELECT id FROM `{$table}` WHERE purged_mac IS NULL ORDER BY id ASC LIMIT 1" )
+					?: $this->rows( "SELECT id FROM `{$table}` ORDER BY id DESC LIMIT 1" );
+				$cut  = $keep ? $this->rows( "SELECT id, chain_hash FROM `{$table}` WHERE id < " . (int) $keep[0]['id'] . ' ORDER BY id DESC LIMIT 1' ) : [];
+
+				if ( $cut ) {
+					$this->write_mark( self::CHECKPOINT_OPTION, (int) $cut[0]['id'], (string) $cut[0]['chain_hash'] );
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table from $wpdb->prefix, id cast to int.
+					$wpdb->query( "DELETE FROM `{$table}` WHERE id <= " . (int) $cut[0]['id'] );
+				}
+
+				return $purged;
+			}
+		);
 	}
 
 	/**
@@ -278,13 +347,170 @@ class McpAuditLog {
 
 		$output  = \implode( ',', \array_keys( $items[0] ) ) . "\n";
 		foreach ( $items as $row ) {
-			$output .= \implode( ',', \array_map( static fn( $v ) => '"' . \str_replace( '"', '""', (string) $v ) . '"', $row ) ) . "\n";
+			$output .= \implode( ',', \array_map( [ self::class, 'csv_cell' ], $row ) ) . "\n";
 		}
 
 		return $output;
 	}
 
 	// ── Private helpers ───────────────────────────────────────────────────────
+
+	/** Neutralise les formules : un tableur ne doit rien exécuter depuis le journal. */
+	private static function csv_cell( mixed $value ): string {
+		$value = (string) $value;
+		if ( '' !== $value && false !== \strpbrk( $value[0], "=+-@\t\r" ) ) {
+			$value = "'" . $value;
+		}
+
+		return '"' . \str_replace( '"', '""', $value ) . '"';
+	}
+
+	/** @return string Audit table name. */
+	private function table(): string {
+		global $wpdb;
+
+		return $wpdb->prefix . 'g2rd_mcp_audit_log';
+	}
+
+	/** @return array<int, array<string, mixed>> */
+	private function rows( string $query ): array {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Live audit data; callers cast or prepare every value.
+		return $wpdb->get_results( $query, \ARRAY_A ) ?: [];
+	}
+
+	/**
+	 * Sérialise les écritures du journal. Sans verrou, deux requêtes simultanées
+	 * chaîneraient depuis la même ligne et la vérification crierait à la falsification.
+	 *
+	 * @param callable(): int $work Travail à exécuter sous verrou.
+	 * @return int Résultat du travail, 0 si le verrou reste pris.
+	 */
+	private function locked( callable $work ): int {
+		global $wpdb;
+
+		$name = 'g2rd_audit_' . \substr( \hash( 'sha256', ( \defined( 'DB_NAME' ) ? \DB_NAME : '' ) . $wpdb->prefix ), 0, 32 );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Named lock.
+		$got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $name, 10 ) );
+
+		// '0' = occupé ; null = verrous non gérés par cette base, on écrit sans.
+		if ( '0' === (string) $got ) {
+			\error_log( 'G2RD MCP : journal d\'audit occupé, entrée non écrite.' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			return 0;
+		}
+
+		try {
+			return $work();
+		} finally {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Named lock.
+			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) );
+		}
+	}
+
+	/** Ramène une ligne relue aux types qu'elle avait à l'écriture. */
+	private function hashed_values( array $row ): array {
+		$values = [];
+		foreach ( self::COLUMNS as $column ) {
+			$value = $row[ $column ] ?? null;
+			if ( null !== $value ) {
+				$value = match ( $column ) {
+					'user_id', 'token_id', 'execution_ms' => (int) $value,
+					'created_at'                          => \substr( (string) $value, 0, 19 ),
+					default                               => (string) $value,
+				};
+			}
+			$values[ $column ] = $value;
+		}
+
+		return $values;
+	}
+
+	/** Hash à chaîner : la tête signée, sauf si une écriture interrompue l'a laissée en retard. */
+	private function previous_hash(): string {
+		$head = $this->read_mark( self::HEAD_OPTION );
+		$last = $this->rows( 'SELECT id, chain_hash FROM `' . $this->table() . '` ORDER BY id DESC LIMIT 1' );
+
+		if ( $last && ( ! $head || (int) $last[0]['id'] > $head['id'] ) ) {
+			return (string) $last[0]['chain_hash'];
+		}
+		if ( $head ) {
+			return $head['hash'];
+		}
+
+		$anchor = $this->anchor();
+
+		return $anchor ? $anchor['hash'] : '';
+	}
+
+	/** @return array{id: int, hash: string}|false Point de départ de la vérification, false s'il est falsifié. */
+	private function anchor(): array|false {
+		$start = [ 'id' => 0, 'hash' => \hash_hmac( 'sha256', 'genesis', $this->crypto->derive_key( 'audit_chain' ) ) ];
+
+		foreach ( [ self::BASELINE_OPTION, self::CHECKPOINT_OPTION ] as $option ) {
+			$mark = $this->read_mark( $option );
+			if ( false === $mark ) {
+				return false;
+			}
+			if ( $mark && $mark['id'] > $start['id'] ) {
+				$start = $mark;
+			}
+		}
+
+		return $start;
+	}
+
+	/** Enregistre un point de chaîne signé. */
+	private function write_mark( string $option, int $id, string $hash ): void {
+		\update_option(
+			$option,
+			[
+				'id'   => $id,
+				'hash' => $hash,
+				'mac'  => $this->sign( $option . '|' . $id . '|' . $hash ),
+			],
+			false
+		);
+	}
+
+	/** @return array{id: int, hash: string}|false|null null = absent, false = signature invalide. */
+	private function read_mark( string $option ): array|false|null {
+		// Un autre processus a pu l'écrire depuis la première lecture de la requête.
+		\wp_cache_delete( $option, 'options' );
+		$mark = \get_option( $option, null );
+		if ( null === $mark || false === $mark ) {
+			return null;
+		}
+
+		$id   = (int) ( $mark['id'] ?? 0 );
+		$hash = (string) ( $mark['hash'] ?? '' );
+
+		return \hash_equals( $this->sign( $option . '|' . $id . '|' . $hash ), (string) ( $mark['mac'] ?? '' ) )
+			? [ 'id' => $id, 'hash' => $hash ]
+			: false;
+	}
+
+	/** Signature d'une ligne vidée, liée à la précédente : en supprimer une reste visible. */
+	private function tombstone_mac( array $row, string $prev_hash ): string {
+		return $this->sign( 'purged|' . (int) $row['id'] . '|' . \substr( (string) $row['created_at'], 0, 19 ) . '|' . $row['chain_hash'] . '|' . $prev_hash );
+	}
+
+	/** @return string Hash chaîné précédant une ligne. */
+	private function hash_before( int $id ): string {
+		$row = $this->rows( 'SELECT chain_hash FROM `' . $this->table() . '` WHERE id < ' . $id . ' ORDER BY id DESC LIMIT 1' );
+		if ( $row ) {
+			return (string) $row[0]['chain_hash'];
+		}
+
+		$anchor = $this->anchor();
+
+		return $anchor ? $anchor['hash'] : '';
+	}
+
+	/** @return string HMAC avec la clé du journal. */
+	private function sign( string $data ): string {
+		return \hash_hmac( 'sha256', $data, $this->crypto->derive_key( 'audit_chain' ) );
+	}
 
 	/**
 	 * Computes the HMAC chain hash for a row.

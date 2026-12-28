@@ -111,6 +111,14 @@ class McpAuthorization {
 		return self::LEGACY[ $tool ] ?? self::EXPLICIT[ $tool ] ?? 'ext.' . $tool;
 	}
 
+	/** @return bool True pour un outil qui modifie (tout ce qui n'est pas une permission « .read »). */
+	public static function is_write( string $tool ): bool {
+		// Les noms du protocole arrivent nettoyés depuis le journal (« mcptools-list »).
+		$protocol = \array_merge( self::PROTOCOL, \array_map( 'sanitize_key', self::PROTOCOL ) );
+
+		return ! \in_array( $tool, $protocol, true ) && ! \str_ends_with( self::permission_of( $tool ), '.read' );
+	}
+
 	/** @return array<int, string> Permissions du cœur, attribuables à un jeton. */
 	public static function known(): array {
 		$all = \array_values( \array_unique( \array_merge( \array_values( self::LEGACY ), \array_values( self::EXPLICIT ) ) ) );
