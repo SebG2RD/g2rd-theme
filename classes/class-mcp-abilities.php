@@ -1941,7 +1941,16 @@ class McpAbilities {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	public function list_tools(): array {
+	public function list_tools( array $gate_result = [] ): array {
+		// Un jeton à permissions ne découvre que ce qu'il peut appeler.
+		$granted = $gate_result['permissions'] ?? null;
+		$scope   = (string) ( $gate_result['scope'] ?? '' );
+		$tools   = \array_filter(
+			$this->registry,
+			static fn( array $tool ): bool => McpAuthorization::allows( $granted, (string) $tool['name'] )
+				&& ( null === $granted || 'read_only' !== $scope || 'editor' !== $tool['required_scope'] )
+		);
+
 		return \array_values(
 			\array_map(
 				static fn( array $tool ): array => [

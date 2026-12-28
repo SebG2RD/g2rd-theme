@@ -96,8 +96,21 @@ class McpTokenManager {
 			$allowed_ips = ! empty( $valid_ips ) ? \implode( ',', $valid_ips ) : null;
 		}
 
+		// Permissions explicites : une liste vide ou inconnue fait échouer la création,
+		// jamais un repli silencieux sur la liste historique, plus large.
+		$permissions = null;
+		if ( isset( $options['permissions'] ) ) {
+			$requested = \is_array( $options['permissions'] ) ? \array_values( \array_unique( $options['permissions'] ) ) : [];
+			if ( [] === $requested || $requested !== \array_filter( $requested, static fn( $p ) => \is_string( $p ) && McpAuthorization::is_assignable( $p ) ) ) {
+				return false;
+			}
+			$permissions = (string) \wp_json_encode( $requested );
+		}
+
+		$data = null === $permissions ? [] : [ 'permissions' => $permissions ];
+
 		return $this->insert_token(
-			[
+			$data + [
 				'user_id'          => $user_id,
 				'token_name'       => \sanitize_text_field( \substr( $name, 0, 100 ) ),
 				'scope'            => $scope,
@@ -167,6 +180,7 @@ class McpTokenManager {
 			'scope'       => (string) $row['scope'],
 			'allowed_ips' => $row['allowed_ips'] ?? null,
 			'expires_at'  => (string) $row['expires_at'],
+			'permissions' => self::decode_permissions( $row['permissions'] ?? null ),
 		];
 	}
 
@@ -236,6 +250,40 @@ class McpTokenManager {
 	}
 
 	/**
+	 * Permissions explicites d'un jeton, pour l'exécution différée.
+	 *
+	 * @param int $token_id Token row ID.
+	 * @return array<int, string>|null Null = pas de restriction propre ; [] = rien (ligne absente ou illisible).
+	 */
+	public function permissions_of( int $token_id ): ?array {
+		global $wpdb;
+		$table = $wpdb->prefix . 'g2rd_mcp_tokens';
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Live lookup; table name from $wpdb->prefix.
+		$row = $wpdb->get_row(
+			$wpdb->prepare( "SELECT * FROM `{$table}` WHERE id = %d", $token_id ),
+			\ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		return $row ? self::decode_permissions( $row['permissions'] ?? null ) : [];
+	}
+
+	/**
+	 * @param mixed $stored Colonne « permissions ».
+	 * @return array<int, string>|null Une valeur illisible n'autorise rien.
+	 */
+	private static function decode_permissions( mixed $stored ): ?array {
+		if ( null === $stored ) {
+			return null;
+		}
+
+		$list = \json_decode( (string) $stored, true );
+
+		return \is_array( $list ) ? \array_values( \array_filter( $list, 'is_string' ) ) : [];
+	}
+
+	/**
 	 * Rotates a token: replaces its secret without widening anything — same owner,
 	 * scope, IP list, site, environment and expiry date.
 	 *
@@ -266,7 +314,7 @@ class McpTokenManager {
 		$new = $this->insert_token(
 			\array_intersect_key(
 				$row,
-				\array_flip( [ 'user_id', 'token_name', 'scope', 'allowed_ips', 'expires_at', 'site_hash', 'environments', 'security_version' ] )
+				\array_flip( [ 'user_id', 'token_name', 'scope', 'allowed_ips', 'expires_at', 'site_hash', 'environments', 'security_version', 'permissions' ] )
 			)
 		);
 
@@ -329,7 +377,7 @@ class McpTokenManager {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Live token list; table name and where clause are controlled values.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT id, token_name, scope, token_prefix, last_used_at, last_used_ip, expires_at, revoked_at, created_at, site_hash, environments, security_version FROM `{$table}` WHERE user_id = %d {$where} ORDER BY created_at DESC",
+				"SELECT id, token_name, scope, token_prefix, last_used_at, last_used_ip, expires_at, revoked_at, created_at, site_hash, environments, security_version, permissions FROM `{$table}` WHERE user_id = %d {$where} ORDER BY created_at DESC",
 				$user_id
 			),
 			\ARRAY_A
@@ -346,6 +394,7 @@ class McpTokenManager {
 			} else {
 				$row['status'] = $this->refusal_reason( $row ) ?? 'active';
 			}
+			$row['permissions'] = self::decode_permissions( $row['permissions'] ?? null );
 			unset( $row['site_hash'], $row['environments'], $row['security_version'] );
 		}
 		unset( $row );

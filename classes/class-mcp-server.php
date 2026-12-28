@@ -249,7 +249,7 @@ class McpServer {
 		}
 
 		return $this->rpc_success( $id, [
-			'tools' => $this->abilities->list_tools(),
+			'tools' => $this->abilities->list_tools( $gate_result ),
 		] );
 	}
 

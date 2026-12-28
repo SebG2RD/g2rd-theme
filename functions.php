@@ -51,6 +51,7 @@ if ( \file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
             'class-mcp-environment-policy.php',
             'class-mcp-rate-limiter.php',
             'class-mcp-audit-log.php',
+            'class-mcp-authorization.php',
             'class-mcp-token-manager.php',
             'class-mcp-security-gate.php',
             'class-mcp-confirmation-queue.php',
@@ -126,6 +127,10 @@ require_once __DIR__ . '/migrations/002-mcp-confirmation-queue.php';
 require_once __DIR__ . '/migrations/003-mcp-token-binding.php';
 \add_action( 'after_switch_theme', __NAMESPACE__ . '\g2rd_mcp_run_migration_003' );
 \add_action( 'after_setup_theme',  __NAMESPACE__ . '\g2rd_mcp_run_migration_003' );
+
+require_once __DIR__ . '/migrations/004-mcp-token-permissions.php';
+\add_action( 'after_switch_theme', __NAMESPACE__ . '\g2rd_mcp_run_migration_004' );
+\add_action( 'after_setup_theme',  __NAMESPACE__ . '\g2rd_mcp_run_migration_004' );
 
 /**
  * Initialise toutes les composantes du thème

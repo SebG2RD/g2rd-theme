@@ -98,6 +98,12 @@ class McpSecurityGate {
 			return $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'insufficient_scope', "Token scope '{$token_data['scope']}' does not satisfy required '{$required_scope}'", $req_ctx );
 		}
 
+		// Permissions granulaires, lots compris. Elles restreignent la portée, jamais l'inverse.
+		$permissions = $token_data['permissions'] ?? null;
+		if ( ! McpAuthorization::allows_call( $permissions, $ability_name, $input ) ) {
+			return $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'insufficient_permission', 'Token lacks permission: ' . McpAuthorization::permission_of( $ability_name ), $req_ctx );
+		}
+
 		// Verrou d'urgence — après l'authentification : un anonyme ne voit que « jeton invalide ».
 		if ( ( new McpEmergencyLock() )->blocks( $required_scope ) ) {
 			return $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'locked', 'MCP emergency lock is active', $req_ctx );
@@ -140,6 +146,7 @@ class McpSecurityGate {
 			'user_id'       => $user_id,
 			'token_id'      => $token_id,
 			'scope'         => $token_data['scope'],
+			'permissions'   => $permissions,
 			'denial_reason' => '',
 			'denial_code'   => '',
 		];

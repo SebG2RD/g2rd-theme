@@ -105,6 +105,14 @@ class McpAdminApi {
 						'maximum'  => 365,
 						'default'  => 30,
 					],
+					// Absent = liste d'outils historique ; présent = seulement ces permissions.
+					'permissions'     => [
+						'required' => false,
+						'type'     => 'array',
+						'items'    => [ 'type' => 'string' ],
+						'minItems' => 1,
+						'maxItems' => 100,
+					],
 				],
 			],
 		] );
@@ -263,6 +271,7 @@ class McpAdminApi {
 			'tokens' => $tokens,
 			'total'  => \count( $tokens ),
 			'owners' => $this->token_owners(),
+			'available_permissions' => McpAuthorization::known(),
 		], 200 );
 	}
 
@@ -280,7 +289,13 @@ class McpAdminApi {
 		$scope   = (string) $request->get_param( 'scope' );
 		$days    = \absint( $request->get_param( 'expires_in_days' ) ?: 30 );
 
-		$result = $this->tokens->create_token( $user_id, $name, $scope, [ 'expires_in_days' => $days ] );
+		$options     = [ 'expires_in_days' => $days ];
+		$permissions = $request->get_param( 'permissions' );
+		if ( null !== $permissions ) {
+			$options['permissions'] = $permissions;
+		}
+
+		$result = $this->tokens->create_token( $user_id, $name, $scope, $options );
 
 		if ( false === $result ) {
 			return new \WP_REST_Response( [

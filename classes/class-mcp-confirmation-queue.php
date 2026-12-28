@@ -601,7 +601,8 @@ class McpConfirmationQueue {
 
 		// A token revoked, purged or expired since the request — or the emergency lock — cancels the operation.
 		$token_revoked = $execute && ( ( new McpEmergencyLock() )->blocks( 'editor' )
-			|| ! $this->tokens->is_active( (int) $entry['token_id'], (int) $entry['user_id'] ) );
+			|| ! $this->tokens->is_active( (int) $entry['token_id'], (int) $entry['user_id'] )
+			|| ! $this->is_permitted( $entry ) );
 		if ( $token_revoked ) {
 			$status  = 'rejected';
 			$execute = false;
@@ -713,6 +714,22 @@ class McpConfirmationQueue {
 		}
 
 		return $success;
+	}
+
+	/**
+	 * Le jeton a-t-il encore la permission de ce qu'il a demandé ?
+	 *
+	 * @param array<string, mixed> $entry Ligne de la file.
+	 * @return bool
+	 */
+	private function is_permitted( array $entry ): bool {
+		$plain = $this->crypto->decrypt( (string) ( $entry['arguments_enc'] ?? '' ) );
+
+		return McpAuthorization::allows_call(
+			$this->tokens->permissions_of( (int) $entry['token_id'] ),
+			(string) $entry['ability_name'],
+			false === $plain ? [] : \json_decode( $plain, true )
+		);
 	}
 
 	/**

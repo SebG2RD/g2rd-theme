@@ -206,4 +206,27 @@ final class McpTokenHardeningTest extends TestCase {
 		$this->assertSame( 'locked', $gate->authorize( $this->raw, 'read_only', 'read', 't', [], '203.0.113.5' )['denial_code'] );
 		$this->assertFalse( $gate->authorize_wp_user( 'a', [], true ) );
 	}
+
+	public function test_permissions_are_validated_stored_and_enforced_by_the_gate(): void {
+		global $wpdb, $g2rd_wpdb_get_row_return, $g2rd_transient_store;
+
+		$this->assertFalse( $this->manager->create_token( 1, 't', 'editor', [ 'permissions' => [] ] ) );
+		$this->assertFalse( $this->manager->create_token( 1, 't', 'editor', [ 'permissions' => [ 'wordpress.posts.read', '*' ] ] ) );
+
+		$created = $this->manager->create_token( 1, 't', 'editor', [ 'permissions' => [ 'wordpress.posts.read' ] ] );
+		$row     = \array_merge( [ 'id' => 1, 'revoked_at' => null ], \end( $wpdb->inserts )['data'] );
+		$this->assertSame( '["wordpress.posts.read"]', $row['permissions'] );
+
+		$g2rd_transient_store     = [];
+		$g2rd_wpdb_get_row_return = $row;
+		$crypto                   = new McpEncryption();
+		$gate                     = new McpSecurityGate( $this->manager, new McpRateLimiter( $crypto ), new McpAuditLog( $crypto ) );
+
+		$this->assertTrue( $gate->authorize( $created['token'], 'read_only', 'read', 'g2rd_get-post', [], '203.0.113.5' )['allowed'] );
+		$this->assertSame( 'insufficient_permission', $gate->authorize( $created['token'], 'editor', 'edit_posts', 'g2rd_create-post', [], '203.0.113.5' )['denial_code'] );
+		$this->assertSame( [ 'wordpress.posts.read' ], $this->manager->permissions_of( 1 ) );
+
+		$g2rd_wpdb_get_row_return['permissions'] = 'illisible';
+		$this->assertSame( [], $this->manager->permissions_of( 1 ) );
+	}
 }
