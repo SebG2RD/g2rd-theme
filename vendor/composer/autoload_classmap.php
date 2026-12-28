@@ -95,6 +95,7 @@ return array(
     'G2RD\\McpReadTool' => $baseDir . '/classes/class-mcp-read-tool.php',
     'G2RD\\McpSecurityGate' => $baseDir . '/classes/class-mcp-security-gate.php',
     'G2RD\\McpServer' => $baseDir . '/classes/class-mcp-server.php',
+    'G2RD\\McpSiteEditor' => $baseDir . '/classes/class-mcp-site-editor.php',
     'G2RD\\McpTokenManager' => $baseDir . '/classes/class-mcp-token-manager.php',
     'G2RD\\McpWooOrderWrite' => $baseDir . '/classes/class-mcp-woo-order-write.php',
     'G2RD\\McpWooOrders' => $baseDir . '/classes/class-mcp-woo-orders.php',

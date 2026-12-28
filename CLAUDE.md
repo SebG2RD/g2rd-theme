@@ -151,6 +151,7 @@ g2rd-theme/
 │   ├── class-mcp-js-bridge.php                # Bridge JS côté PHP pour l'interface admin
 │   ├── class-mcp-operations.php               # Opérations en file : sceau, idempotence, suivi, simulation
 │   ├── class-mcp-rate-limiter.php             # Rate limiter par token/IP
+│   ├── class-mcp-site-editor.php              # Outils MCP éditeur de site, révisions, corbeille, commentaires
 │   ├── class-mcp-security-gate.php            # Validation des tokens Bearer — authentification MCP
 │   ├── class-mcp-token-manager.php            # CRUD tokens MCP (création, révocation, purge BD)
 │   │
@@ -494,6 +495,18 @@ l'idempotence). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stub
 - Exécution sous verrou MySQL par ressource ; résultat, message et durée conservés.
 - `g2rd_get-operation`, `g2rd_list-operations`, `g2rd_cancel-operation` : opérations du jeton
   seulement ; réservés aux jetons personnalisés ayant un droit d'écriture.
+
+### Éditeur de site, révisions, commentaires (`McpSiteEditor`)
+
+- 9 lectures et 7 écritures, réservées aux jetons personnalisés (`wordpress.design|history|comments`).
+  Écritures confirmées ; `design.write` est au risque 2. L'API REST du cœur exécute sous le compte
+  du propriétaire du jeton.
+- **Pas de kses** sur les modèles et blocs (il retire `clamp()` et `color-mix()`) : `inspect()`
+  refuse scripts, iframes, attributs `on*`, URL exécutables, PHP et HTML incomplet, attributs de
+  blocs compris. Toute évolution passe par le cas de `<svg><style>` (seconde analyse).
+- Blocs inconnus : signalés par `g2rd_validate-blocks`, pas refusés.
+- Styles globaux : fusion avec l'existant ; CSS libre refusé.
+- Révisions et corbeille : contenus publics seulement ; la corbeille restaure en brouillon.
 
 ### Bridge stdio (Claude Desktop)
 

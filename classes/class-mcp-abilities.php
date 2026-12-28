@@ -82,6 +82,10 @@ class McpAbilities {
 	 * @return class-string|null Adaptateur, null s'il n'y en a pas ou si son réglage est coupé.
 	 */
 	public static function write_adapter( string $tool ): ?string {
+		// Sans réglage : ces outils exigent de toute façon une permission cochée sur le jeton.
+		if ( isset( McpSiteEditor::write_tools()[ $tool ] ) ) {
+			return McpSiteEditor::class;
+		}
 		foreach ( self::WRITE_ADAPTERS as $feature => $adapter ) {
 			if ( isset( $adapter::tools()[ $tool ] ) ) {
 				return ThemeOptions::isFeatureEnabled( $feature ) ? $adapter : null;
@@ -1936,7 +1940,7 @@ class McpAbilities {
 		foreach ( self::WRITE_ADAPTERS as $adapter ) {
 			$this->registry += $adapter::tools();
 		}
-		$this->registry += self::operation_tools();
+		$this->registry += McpSiteEditor::tools() + self::operation_tools();
 
 		$extended = \apply_filters( 'g2rd_mcp_abilities', $this->registry );
 
@@ -2239,7 +2243,9 @@ class McpAbilities {
 		$adapter = self::write_adapter( $name );
 		if ( null !== $adapter ) {
 			// Rien n'est mis en file si la demande est déjà invalide.
-			$error = $adapter::is_available() ? $adapter::validate( $name, $args ) : 'The required plugin is not active.';
+			// Le schéma d'abord : l'adaptateur reçoit des arguments présents et typés.
+			$error = $adapter::is_available() ? $this->schema_error( $name, $args ) : 'The required plugin is not active.';
+			$error = '' === $error ? $adapter::validate( $name, $args ) : $error;
 
 			return '' === $error ? $this->exec_checked_write( $name, $args, $gate_result ) : $this->tool_error( $error );
 		}
@@ -2259,9 +2265,18 @@ class McpAbilities {
 	 * @return array<string, \Closure>
 	 */
 	private function readers(): array {
+		$site = [];
+		foreach ( \array_keys( McpSiteEditor::read_tools() ) as $tool ) {
+			$site[ $tool ] = function ( array $a, array $g ) use ( $tool ): array {
+				$result = McpSiteEditor::read( $tool, $a, (int) ( $g['user_id'] ?? 0 ) );
+
+				return $result['ok'] ? $this->tool_success( (string) \wp_json_encode( $result['data'] ) ) : $this->tool_error( $result['error'] );
+			};
+		}
+
 		$operations = static fn(): McpOperations => new McpOperations( new McpEncryption() );
 
-		return [
+		return $site + [
 			'g2rd_get-operation'        => function ( array $a, array $g ) use ( $operations ): array {
 				$found = $operations()->get( \sanitize_text_field( (string) ( $a['operation_id'] ?? '' ) ), (int) ( $g['user_id'] ?? 0 ), (int) ( $g['token_id'] ?? 0 ) );
 

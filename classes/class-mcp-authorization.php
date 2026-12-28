@@ -96,6 +96,22 @@ class McpAuthorization {
 		'g2rd_add-form-entry-note'         => 'fluentforms.entries.write',
 		'g2rd_add-fluentcart-order-note'   => 'fluentcart.orders.write',
 		'g2rd_add-woo-order-note'          => 'woocommerce.orders.write',
+		'g2rd_list-block-types'            => 'wordpress.design.read',
+		'g2rd_validate-blocks'             => 'wordpress.design.read',
+		'g2rd_list-patterns'               => 'wordpress.design.read',
+		'g2rd_list-templates'              => 'wordpress.design.read',
+		'g2rd_get-template'                => 'wordpress.design.read',
+		'g2rd_get-global-styles'           => 'wordpress.design.read',
+		'g2rd_list-content-blocks'         => 'wordpress.design.read',
+		'g2rd_list-revisions'              => 'wordpress.history.read',
+		'g2rd_list-comments'               => 'wordpress.comments.read',
+		'g2rd_update-template'             => 'wordpress.design.write',
+		'g2rd_reset-template'              => 'wordpress.design.write',
+		'g2rd_save-content-block'          => 'wordpress.design.write',
+		'g2rd_update-global-styles'        => 'wordpress.design.write',
+		'g2rd_restore-revision'            => 'wordpress.history.write',
+		'g2rd_restore-post'                => 'wordpress.history.write',
+		'g2rd_moderate-comment'            => 'wordpress.comments.write',
 	];
 
 	/**
@@ -143,7 +159,7 @@ class McpAuthorization {
 			return 3;
 		}
 
-		return 'wordpress.options.write' === $permission ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
+		return \in_array( $permission, [ 'wordpress.options.write', 'wordpress.design.write' ], true ) ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
 	}
 
 	/** @return bool True pour un outil qui modifie (tout ce qui n'est pas une permission « .read »). */
