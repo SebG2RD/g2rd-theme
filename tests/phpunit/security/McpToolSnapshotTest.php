@@ -12,6 +12,7 @@ namespace G2RD\Tests;
 
 use G2RD\McpAbilities;
 use G2RD\McpAuthorization;
+use G2RD\McpConfirmationQueue;
 use PHPUnit\Framework\TestCase;
 
 final class McpToolSnapshotTest extends TestCase {
@@ -47,10 +48,75 @@ final class McpToolSnapshotTest extends TestCase {
 		\sort( $lines );
 		$snapshot = \implode( "\n", $lines ) . "\n";
 
-		if ( ! \is_file( self::FIXTURE ) ) {
-			\file_put_contents( self::FIXTURE, $snapshot );
-		}
-
 		$this->assertSame( \str_replace( "\r", '', (string) \file_get_contents( self::FIXTURE ) ), $snapshot );
+	}
+
+	/** Une écriture ne passe que par la file ; une lecture ne la touche jamais. */
+	public function test_writes_only_enqueue_and_reads_never_do(): void {
+		$gate = [ 'scope' => 'editor', 'user_id' => 1, 'token_id' => 1, 'client_ip' => '127.0.0.1' ];
+
+		foreach ( self::fixture() as [ $name, $scope ] ) {
+			$enqueued = 0;
+			$queue    = $this->createMock( McpConfirmationQueue::class );
+			$queue->method( 'enqueue' )->willReturnCallback(
+				static function () use ( &$enqueued ): array {
+					++$enqueued;
+					return [ 'expires_at' => 'x' ];
+				}
+			);
+
+			try {
+				// « @ » : les lectures chargent des fichiers de wp-admin absents hors WordPress.
+				$result = @( new McpAbilities( $queue ) )->call( $name, [], $gate );
+			} catch ( \Throwable $e ) {
+				// Lecture qui atteint une fonction WordPress absente des stubs : elle a bien été appelée.
+				$this->assertStringNotContainsString( 'ArgumentCountError', $e::class, $name );
+				$result = [];
+			}
+
+			if ( 'read_only' === $scope ) {
+				$this->assertSame( 0, $enqueued, $name );
+				$this->assertStringNotContainsString( 'Unknown tool', (string) ( $result['content'][0]['text'] ?? '' ), $name );
+			} else {
+				$this->assertTrue( 1 === $enqueued || ! empty( $result['isError'] ), $name );
+			}
+		}
+	}
+
+	public function test_batch_stays_a_closed_list(): void {
+		$allowed = ( new \ReflectionClass( McpConfirmationQueue::class ) )->getConstant( 'BATCH_ALLOWED_TOOLS' );
+		\sort( $allowed );
+
+		$this->assertSame(
+			'activate-plugin create-category create-full-post create-post create-redirection create-tag deactivate-plugin delete-media delete-post flush-cache update-media update-menu-item update-option update-plugin update-post update-post-meta update-seo-data upload-media upload-media-base64',
+			\implode( ' ', \str_replace( 'g2rd_', '', $allowed ) )
+		);
+	}
+
+	public function test_disabled_opt_in_tools_are_absent_and_their_names_stay_reserved(): void {
+		unset( $GLOBALS['g2rd_option_store']['g2rd_theme_features'] );
+		\add_filter(
+			'g2rd_mcp_abilities',
+			static fn( array $registry ): array => $registry + [
+				'g2rd_add-woo-order-note' => [
+					'name'        => 'g2rd_add-woo-order-note',
+					'description' => 'x',
+					'inputSchema' => [],
+					'callback'    => static fn(): array => [],
+				],
+			]
+		);
+		$abilities = new McpAbilities();
+
+		$this->assertNull( $abilities->get( 'g2rd_list-forms' ) );
+		$this->assertNull( $abilities->get( 'g2rd_add-woo-order-note' ) );
+	}
+
+	/** @return array<int, array<int, string>> */
+	private static function fixture(): array {
+		return \array_map(
+			static fn( string $line ): array => \explode( ' ', \trim( $line ) ),
+			\array_filter( \explode( "\n", (string) \file_get_contents( self::FIXTURE ) ) )
+		);
 	}
 }
