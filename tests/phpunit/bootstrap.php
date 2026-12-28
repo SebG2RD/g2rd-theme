@@ -32,6 +32,11 @@ if (!function_exists('wp_json_encode')) {
         return json_encode($data, $options, $depth);
     }
 }
+if (!function_exists('wp_doing_cron')) {
+    function wp_doing_cron() {
+        return false;
+    }
+}
 if (!function_exists('absint')) {
     function absint($maybeint) {
         return abs((int) $maybeint);

@@ -124,6 +124,15 @@ class McpAuthorization {
 		return \in_array( $permission, self::known(), true ) || 1 === \preg_match( '#^ext\.[A-Za-z0-9_/-]{1,80}$#', $permission );
 	}
 
+	/** Outils « articles et pages » qui visent un contenu par son identifiant. */
+	private const BY_POST_ID = [ 'g2rd_get-post', 'g2rd_get-post-meta', 'g2rd_update-post', 'g2rd_update-post-meta', 'g2rd_delete-post', 'g2rd_get-seo-data', 'g2rd_update-seo-data' ];
+
+	/** Outils « articles et pages » qui visent un type de contenu. */
+	private const BY_POST_TYPE = [ 'g2rd_list-posts', 'g2rd_create-post', 'g2rd_create-full-post' ];
+
+	/** Types publics couverts par d'autres permissions (médias, produits). */
+	private const FOREIGN_TYPES = [ 'attachment', 'product', 'fluent-products', 'fc_product', 'fc-product', 'fluentcart-product' ];
+
 	/**
 	 * @param array<int, string>|null $granted Permissions du jeton, null = jeton sans restriction propre.
 	 * @param string                  $tool    Nom de l'outil.
@@ -154,6 +163,9 @@ class McpAuthorization {
 		if ( ! self::allows( $granted, $tool ) ) {
 			return false;
 		}
+		if ( null !== $granted && self::targets_foreign_content( $tool, $arguments ) ) {
+			return false;
+		}
 		if ( 'g2rd_batch' !== $tool ) {
 			return true;
 		}
@@ -161,11 +173,38 @@ class McpAuthorization {
 		$operations = \is_array( $arguments ) && \is_array( $arguments['operations'] ?? null ) ? $arguments['operations'] : [];
 		foreach ( $operations as $operation ) {
 			$name = \is_array( $operation ) ? (string) ( $operation['tool'] ?? '' ) : '';
-			if ( '' !== $name && ! self::allows( $granted, $name ) ) {
+			if ( '' !== $name && ! self::allows_call( $granted, $name, $operation['arguments'] ?? [] ) ) {
 				return false;
 			}
 		}
 
 		return true;
+	}
+
+	/**
+	 * Les permissions « articles et pages » ne valent que pour les contenus publics du site :
+	 * sans ce contrôle, elles liraient les métadonnées d'une commande ou modifieraient un produit.
+	 *
+	 * @param string $tool      Nom de l'outil.
+	 * @param mixed  $arguments Arguments de l'appel.
+	 * @return bool True si l'appel vise un autre type de contenu.
+	 */
+	private static function targets_foreign_content( string $tool, mixed $arguments ): bool {
+		$arguments = \is_array( $arguments ) ? $arguments : [];
+
+		if ( \in_array( $tool, self::BY_POST_TYPE, true ) ) {
+			$type = \sanitize_key( (string) ( $arguments['post_type'] ?? 'post' ) );
+		} elseif ( \in_array( $tool, self::BY_POST_ID, true ) ) {
+			$post = \get_post( \absint( $arguments['post_id'] ?? 0 ) );
+			// Contenu introuvable : rien à atteindre, l'outil répondra « introuvable ».
+			if ( ! $post ) {
+				return false;
+			}
+			$type = (string) $post->post_type;
+		} else {
+			return false;
+		}
+
+		return ! \in_array( $type, \array_diff( \get_post_types( [ 'public' => true ] ), self::FOREIGN_TYPES ), true );
 	}
 }

@@ -27,6 +27,11 @@ function g2rd_mcp_run_migration_003(): void {
 	if ( '1' === \get_option( 'g2rd_mcp_db_version_003', '' ) ) {
 		return;
 	}
+	// Les jetons sont liés au domaine et à l'environnement lus ici : cron système et WP-CLI
+	// peuvent en voir d'autres que les requêtes web, qui refuseraient ensuite tous les jetons.
+	if ( \wp_doing_cron() || ( \defined( 'WP_CLI' ) && WP_CLI ) ) {
+		return;
+	}
 
 	global $wpdb;
 	$table   = $wpdb->prefix . 'g2rd_mcp_tokens';
