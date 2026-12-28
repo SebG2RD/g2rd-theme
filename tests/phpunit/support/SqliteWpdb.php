@@ -51,13 +51,28 @@ final class SqliteWpdb extends \G2rdWpdbStub {
 	}
 
 	public function get_var( $query ) {
-		$value = $this->pdo->query( $query )->fetchColumn();
+		$statement = $this->pdo->query( $query );
+		$value     = $statement ? $statement->fetchColumn() : null;
 		return false === $value || null === $value ? null : (string) $value;
 	}
 
 	public function query( string $query ) {
-		$query = str_replace( 'ON DUPLICATE KEY UPDATE', 'ON CONFLICT(bucket) DO UPDATE SET', $query );
-		return $this->pdo->exec( $query );
+		$query = str_replace( 'START TRANSACTION', 'BEGIN', $query );
+		if ( ! str_contains( $query, 'ON DUPLICATE KEY UPDATE' ) ) {
+			return $this->pdo->exec( $query );
+		}
+		// MySQL : insert_id vaut 0 à la création, LAST_INSERT_ID(x) à la mise à jour.
+		preg_match( "/VALUES \('([^']+)'/", $query, $m );
+		$exists          = (bool) $this->get_var( "SELECT 1 FROM wp_g2rd_mcp_counters WHERE bucket = '{$m[1]}'" );
+		$query           = str_replace( 'ON DUPLICATE KEY UPDATE', 'ON CONFLICT(bucket) DO UPDATE SET', $query );
+		$query           = preg_replace( '/LAST_INSERT_ID\(([^)]*)\)/', '$1', $query ) . ' RETURNING hits';
+		$statement       = $this->pdo->query( $query );
+		if ( false === $statement ) {
+			return false;
+		}
+		$hits            = (int) $statement->fetchColumn();
+		$this->insert_id = $exists ? $hits : 0;
+		return 1;
 	}
 
 	// Les requêtes du code testé n'emploient que %s et %d.

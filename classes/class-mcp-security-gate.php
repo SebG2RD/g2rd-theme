@@ -85,7 +85,10 @@ class McpSecurityGate {
 		$token_id = $token_data['id'];
 
 		if ( ! $this->check_ip_allowlist( $client_ip, $token_data['allowed_ips'] ) ) {
-			return $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'ip_not_allowed', 'Client IP is not in the token allowlist', $req_ctx );
+			// Hors quota du jeton (le propriétaire ne doit pas le perdre), mais une ligne par minute.
+			return 1 === $this->limiter->hit( 'logged', 'ip:' . $token_id . '|' . $client_ip )
+				? $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'ip_not_allowed', 'Client IP is not in the token allowlist', $req_ctx )
+				: $this->refusal( $user_id, $token_id, 'ip_not_allowed', 'Client IP is not in the token allowlist' );
 		}
 
 		// Quotas avant les droits : un appel refusé compte aussi.

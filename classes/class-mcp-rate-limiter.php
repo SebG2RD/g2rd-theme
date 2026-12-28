@@ -89,13 +89,14 @@ class McpRateLimiter {
 		$key   = $kind . '_' . \substr( \hash_hmac( 'sha256', $subject, $this->crypto->derive_key( 'rate_limit' ) ), 0, 32 ) . '_' . \intdiv( $now, $window );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Atomic counter; table name from $wpdb->prefix.
-		$written = $wpdb->query( $wpdb->prepare( "INSERT INTO {$table} (bucket, hits, expires_at) VALUES (%s, %d, %d) ON DUPLICATE KEY UPDATE hits = hits + %d", $key, $cost, $now + 2 * $window, $cost ) );
+		$written = $wpdb->query( $wpdb->prepare( "INSERT INTO {$table} (bucket, hits, expires_at) VALUES (%s, %d, %d) ON DUPLICATE KEY UPDATE hits = LAST_INSERT_ID(hits + %d)", $key, $cost, $now + 2 * $window, $cost ) );
 		if ( false === $written ) {
 			return \PHP_INT_MAX;
 		}
 
-		// Sous concurrence la lecture peut voir des appels plus récents : jamais moins que le sien.
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT hits FROM {$table} WHERE bucket = %s", $key ) );
+		// Valeur propre à cet appel (LAST_INSERT_ID de la connexion) : sous concurrence, un seul
+		// appel voit chaque rang. 0 = ligne créée à l'instant.
+		return (int) $wpdb->insert_id > 0 ? (int) $wpdb->insert_id : $cost;
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
@@ -112,7 +113,6 @@ class McpRateLimiter {
 		$base = 'g2rd_slot_' . \substr( \hash( 'sha256', ( \defined( 'DB_NAME' ) ? \DB_NAME : '' ) . $wpdb->prefix . $subject ), 0, 32 );
 
 		for ( $slot = 0; $slot < self::CONCURRENT_CALLS; $slot++ ) {
-			// IS_FREE_LOCK d'abord : GET_LOCK réussit toujours pour la connexion qui détient déjà le nom.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Named lock.
 			$got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', "{$base}_{$slot}" ) );
 			if ( null === $got ) {

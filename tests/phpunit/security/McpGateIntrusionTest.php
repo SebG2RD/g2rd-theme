@@ -92,6 +92,17 @@ final class McpGateIntrusionTest extends TestCase {
 		$this->assertSame( 'ip_locked_out', $this->call( 'faux' ) );
 	}
 
+	public function test_refused_address_is_logged_once_and_spares_the_owner_quota(): void {
+		$this->row['allowed_ips'] = '203.0.113.5';
+		for ( $i = 0; $i < McpRateLimiter::LIMITS['tool'] + 5; $i++ ) {
+			$this->assertSame( 'ip_not_allowed', $this->call( $this->token ) );
+		}
+
+		$this->assertSame( 1, $this->logged( 'ip_not_allowed' ) );
+		$this->row['allowed_ips'] = null;
+		$this->assertSame( 'allowed', $this->call( $this->token ) );
+	}
+
 	public function test_writes_have_their_own_quota_and_batches_count_each_operation(): void {
 		$batch = [ 'operations' => array_fill( 0, McpRateLimiter::LIMITS['write'] - 1, [ 'tool' => 'g2rd_update-post', 'arguments' => [] ] ) ];
 

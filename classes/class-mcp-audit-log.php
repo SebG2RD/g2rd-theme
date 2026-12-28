@@ -256,60 +256,81 @@ class McpAuditLog {
 	 * Les données d'une ligne expirée sont vidées en gardant son chaînon ; les lignes
 	 * vidées en tête de journal sont ensuite supprimées sous un point signé.
 	 *
+	 * @param bool $verified True si l'appelant vient de vérifier la chaîne.
 	 * @return int Nombre de lignes dont les données ont été effacées.
 	 */
-	public function purge(): int {
+	public function purge( bool $verified = false ): int {
+		global $wpdb;
+
 		// Purger une chaîne rompue blanchirait la falsification : on attend l'administrateur.
-		if ( ! $this->verify_integrity()['valid'] ) {
+		if ( ! $verified && ! $this->verify_integrity()['valid'] ) {
 			return 0;
 		}
 
-		return $this->locked(
-			function (): int {
-				global $wpdb;
+		$table  = $this->table();
+		$short  = \gmdate( 'Y-m-d H:i:s', \time() - self::RETENTION_DEFAULT_DAYS * 86400 );
+		$long   = \gmdate( 'Y-m-d H:i:s', \time() - self::RETENTION_DESTRUCTIVE_DAYS * 86400 );
+		$after  = 0;
+		$purged = 0;
 
-				$table  = $this->table();
-				$short  = \gmdate( 'Y-m-d H:i:s', \time() - self::RETENTION_DEFAULT_DAYS * 86400 );
-				$long   = \gmdate( 'Y-m-d H:i:s', \time() - self::RETENTION_DESTRUCTIVE_DAYS * 86400 );
-				$after  = 0;
-				$purged = 0;
+		// Vider une ligne ne change pas son chain_hash : les écritures concurrentes n'ont pas à attendre.
+		// Un commit par lot, et un temps borné : la tâche planifiée reprendra au passage suivant.
+		$deadline = \microtime( true ) + 20;
+		for ( $batch = 0; $batch < 40; $batch++ ) {
+			if ( \microtime( true ) >= $deadline ) {
+				break;
+			}
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table from $wpdb->prefix.
+			$rows = $this->rows( $wpdb->prepare( "SELECT id, created_at, ability_name, decision, chain_hash FROM `{$table}` WHERE id > %d AND purged_mac IS NULL AND created_at < %s ORDER BY id ASC LIMIT %d", $after, $short, self::BATCH ) );
+			if ( ! $rows ) {
+				break;
+			}
 
-				for ( $batch = 0; $batch < 40; $batch++ ) {
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table from $wpdb->prefix.
-					$rows = $this->rows( $wpdb->prepare( "SELECT id, created_at, ability_name, decision, chain_hash FROM `{$table}` WHERE id > %d AND purged_mac IS NULL AND created_at < %s ORDER BY id ASC LIMIT %d", $after, $short, self::BATCH ) );
+			// Chaînons de l'intervalle en une requête, pour lier chaque ligne à la précédente.
+			$first  = (int) $rows[0]['id'];
+			$prev   = $this->hash_before( $first );
+			$before = [];
+			foreach ( $this->rows( "SELECT id, chain_hash FROM `{$table}` WHERE id >= {$first} AND id <= " . (int) \end( $rows )['id'] . ' ORDER BY id ASC' ) as $link ) {
+				$before[ (int) $link['id'] ] = $prev;
+				$prev                        = (string) $link['chain_hash'];
+			}
 
-					foreach ( $rows as $row ) {
-						$after = (int) $row['id'];
-						if ( 'allowed' === $row['decision'] && McpAuthorization::is_write( (string) $row['ability_name'] ) && (string) $row['created_at'] >= $long ) {
-							continue;
-						}
-
-						// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Retention: personal data removal.
-						$wpdb->update(
-							$table,
-							[
-								'user_id'        => 0,
-								'token_id'       => 0,
-								'ip_address'     => '',
-								'user_agent'     => '',
-								'ability_name'   => '',
-								'input_hash'     => '',
-								'denial_reason'  => null,
-								'execution_ms'   => null,
-								'screen_context' => null,
-								'purged_mac'     => $this->tombstone_mac( $row, $this->hash_before( $after ) ),
-							],
-							[ 'id' => $after ]
-						);
-						++$purged;
-					}
-
-					if ( \count( $rows ) < self::BATCH ) {
-						break;
-					}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Batch transaction.
+			$wpdb->query( 'START TRANSACTION' );
+			foreach ( $rows as $row ) {
+				$after = (int) $row['id'];
+				if ( 'allowed' === $row['decision'] && McpAuthorization::is_write( (string) $row['ability_name'] ) && (string) $row['created_at'] >= $long ) {
+					continue;
 				}
 
-				// Préfixe entièrement vidé : on le supprime, en gardant toujours la dernière ligne.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Retention: personal data removal.
+				$wpdb->update(
+					$table,
+					[
+						'user_id'        => 0,
+						'token_id'       => 0,
+						'ip_address'     => '',
+						'user_agent'     => '',
+						'ability_name'   => '',
+						'input_hash'     => '',
+						'denial_reason'  => null,
+						'execution_ms'   => null,
+						'screen_context' => null,
+						'purged_mac'     => $this->tombstone_mac( $row, $before[ $after ] ?? '' ),
+					],
+					[ 'id' => $after ]
+				);
+				++$purged;
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Batch transaction.
+			$wpdb->query( 'COMMIT' );
+		}
+
+		// Préfixe entièrement vidé : on le supprime sous verrou, en gardant toujours la dernière ligne.
+		$this->locked(
+			function () use ( $table ): int {
+				global $wpdb;
+
 				$keep = $this->rows( "SELECT id FROM `{$table}` WHERE purged_mac IS NULL ORDER BY id ASC LIMIT 1" )
 					?: $this->rows( "SELECT id FROM `{$table}` ORDER BY id DESC LIMIT 1" );
 				$cut  = $keep ? $this->rows( "SELECT id, chain_hash FROM `{$table}` WHERE id < " . (int) $keep[0]['id'] . ' ORDER BY id DESC LIMIT 1' ) : [];
@@ -320,9 +341,11 @@ class McpAuditLog {
 					$wpdb->query( "DELETE FROM `{$table}` WHERE id <= " . (int) $cut[0]['id'] );
 				}
 
-				return $purged;
+				return 1;
 			}
 		);
+
+		return $purged;
 	}
 
 	/**

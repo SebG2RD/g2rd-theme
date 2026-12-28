@@ -68,7 +68,7 @@ class McpMaintenance {
 		$this->limiter->prune();
 
 		if ( $this->verify()['valid'] ) {
-			$this->audit->purge();
+			$this->audit->purge( true );
 		}
 
 		foreach ( $this->anomalies->detect() as $anomaly ) {

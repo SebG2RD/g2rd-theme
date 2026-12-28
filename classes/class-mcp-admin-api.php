@@ -452,6 +452,8 @@ class McpAdminApi {
 			'ability_name'  => 'mcp/audit-rebaseline',
 			'input'         => $before,
 			'decision'      => 'allowed',
+			// Le rapport est écrasé ensuite : l'endroit de la rupture reste lisible au journal.
+			'denial_reason' => 'previous chain: ' . ( $before['valid'] ? 'valid' : 'broken at ' . ( $before['broken_at'] ?? 'unknown' ) ),
 		] );
 
 		return $this->get_integrity();

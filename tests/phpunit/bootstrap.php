@@ -646,6 +646,10 @@ class G2rdWpdbStub {
     public function query(string $query) {
         global $g2rd_wpdb_query_return;
         $this->queries[] = $query;
+        // Comme wpdb : une requête INSERT remplace insert_id (0 sans colonne auto-incrémentée).
+        if (str_starts_with($query, 'INSERT')) {
+            $this->insert_id = 0;
+        }
         return $g2rd_wpdb_query_return;
     }
 
