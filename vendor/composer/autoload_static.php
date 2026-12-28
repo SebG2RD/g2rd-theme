@@ -157,6 +157,7 @@ class ComposerStaticInit28de9bce36293c473162ad03e9cc6112
         'G2RD\\McpFluentForms' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-forms.php',
         'G2RD\\McpFluentFormsWrite' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-forms-write.php',
         'G2RD\\McpJsBridge' => __DIR__ . '/../..' . '/classes/class-mcp-js-bridge.php',
+        'G2RD\\McpMaintenance' => __DIR__ . '/../..' . '/classes/class-mcp-maintenance.php',
         'G2RD\\McpPluginSettings' => __DIR__ . '/../..' . '/classes/class-mcp-plugin-settings.php',
         'G2RD\\McpProducts' => __DIR__ . '/../..' . '/classes/class-mcp-products.php',
         'G2RD\\McpRateLimiter' => __DIR__ . '/../..' . '/classes/class-mcp-rate-limiter.php',

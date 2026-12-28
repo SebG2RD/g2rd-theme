@@ -188,7 +188,7 @@ class McpAnomalyDetector {
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from server constant
-				"SELECT token_id, COUNT(*) AS total_count, SUM(decision = 'denied') AS denied_count FROM `{$table}` WHERE created_at >= %s AND (token_id > 0 OR decision = 'denied') GROUP BY token_id HAVING total_count >= %d AND (denied_count * 100 / total_count) > %f ORDER BY (denied_count * 100 / total_count) DESC LIMIT 20",
+				"SELECT token_id, COUNT(*) AS total_count, SUM(decision = 'denied') AS denied_count FROM `{$table}` WHERE created_at >= %s AND (token_id > 0 OR decision = 'denied') GROUP BY token_id HAVING COUNT(*) >= %d AND SUM(decision = 'denied') * 100 > %f * COUNT(*) ORDER BY SUM(decision = 'denied') / COUNT(*) DESC LIMIT 20",
 				$since,
 				$min_reqs,
 				$denial_rate

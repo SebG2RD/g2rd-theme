@@ -87,6 +87,7 @@ return array(
     'G2RD\\McpFluentForms' => $baseDir . '/classes/class-mcp-fluent-forms.php',
     'G2RD\\McpFluentFormsWrite' => $baseDir . '/classes/class-mcp-fluent-forms-write.php',
     'G2RD\\McpJsBridge' => $baseDir . '/classes/class-mcp-js-bridge.php',
+    'G2RD\\McpMaintenance' => $baseDir . '/classes/class-mcp-maintenance.php',
     'G2RD\\McpPluginSettings' => $baseDir . '/classes/class-mcp-plugin-settings.php',
     'G2RD\\McpProducts' => $baseDir . '/classes/class-mcp-products.php',
     'G2RD\\McpRateLimiter' => $baseDir . '/classes/class-mcp-rate-limiter.php',

@@ -191,6 +191,10 @@ class McpAuditLog {
 	public function set_baseline(): void {
 		$last = $this->rows( 'SELECT id, chain_hash FROM `' . $this->table() . '` ORDER BY id DESC LIMIT 1' );
 		if ( $last ) {
+			// Une signature de purge illisible (clés du site changées) ne doit pas bloquer la reprise.
+			if ( false === $this->read_mark( self::CHECKPOINT_OPTION ) ) {
+				\delete_option( self::CHECKPOINT_OPTION );
+			}
 			$this->write_mark( self::BASELINE_OPTION, (int) $last[0]['id'], (string) $last[0]['chain_hash'] );
 			$this->write_mark( self::HEAD_OPTION, (int) $last[0]['id'], (string) $last[0]['chain_hash'] );
 		}

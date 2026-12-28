@@ -200,6 +200,19 @@ class McpAdminApi {
 			],
 		] );
 
+		\register_rest_route( self::REST_NAMESPACE, '/mcp-audit/integrity', [
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'get_integrity' ],
+				'permission_callback' => $admin_perm,
+			],
+			[
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'reset_integrity' ],
+				'permission_callback' => $admin_perm,
+			],
+		] );
+
 		\register_rest_route( self::REST_NAMESPACE, '/mcp-queue', [
 			'methods'             => \WP_REST_Server::READABLE,
 			'callback'            => [ $this, 'get_queue' ],
@@ -412,6 +425,36 @@ class McpAdminApi {
 		$result = $this->anomalies->detect_with_summary();
 
 		return new \WP_REST_Response( $result, 200 );
+	}
+
+	/**
+	 * GET /mcp-audit/integrity — vérifie la chaîne du journal maintenant.
+	 *
+	 * @return \WP_REST_Response
+	 */
+	public function get_integrity(): \WP_REST_Response {
+		return new \WP_REST_Response( ( new McpMaintenance( $this->audit ) )->verify(), 200 );
+	}
+
+	/**
+	 * POST /mcp-audit/integrity — après examen d'une rupture, repart de la dernière entrée.
+	 * La décision elle-même est inscrite au journal.
+	 *
+	 * @return \WP_REST_Response
+	 */
+	public function reset_integrity(): \WP_REST_Response {
+		$before = $this->audit->verify_integrity();
+		$this->audit->set_baseline();
+		$this->audit->log( [
+			'user_id'       => \get_current_user_id(),
+			'token_id'      => 0,
+			'ip_address'    => ( new McpEnvironmentPolicy() )->client_ip(),
+			'ability_name'  => 'mcp/audit-rebaseline',
+			'input'         => $before,
+			'decision'      => 'allowed',
+		] );
+
+		return $this->get_integrity();
 	}
 
 	/**

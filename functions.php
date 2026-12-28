@@ -261,6 +261,9 @@ function bootstrap_theme(): void
     // Serveur MCP — endpoint REST + dispatcher JSON-RPC 2.0
     ( new McpServer() )->register_hooks();
 
+    // Journal MCP : vérification, conservation et alertes (tâche horaire)
+    ( new McpMaintenance() )->register_hooks();
+
     // API MCP admin — endpoints REST pour la page d'options (tokens, audit, queue, anomalies)
     ( new McpAdminApi() )->register_hooks();
 

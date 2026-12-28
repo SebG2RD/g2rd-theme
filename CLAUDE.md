@@ -433,10 +433,19 @@ Serveur JSON-RPC 2.0 natif exposant les CPTs et la configuration du thème à de
   (écritures gelées, file d'attente comprise) ou `all`. La constante `G2RD_MCP_LOCK` de
   `wp-config.php` prime si elle est plus stricte. Interface : onglet « Tokens » de la page d'options.
 - **Chiffrement** : `McpEncryption` — AES-256-GCM pour l'audit log et les tokens
-- **Audit** : `McpAuditLog` — journal paginé de toutes les requêtes MCP
+- **Audit** : `McpAuditLog` — INSERT seul, chaîne HMAC sous verrou, tête signée (suppression de fin
+  détectée), conservation 30 jours (1 an pour les écritures autorisées) par `purge()`, suspendue si
+  la chaîne est rompue. Détection seulement : du code disposant des clés du site peut tout réécrire.
+  `GET|POST /g2rd/v1/mcp-audit/integrity` vérifie, puis repart de la dernière entrée après examen.
 - **Confirmation** : `McpConfirmationQueue` — les opérations d'écriture (`editor` scope) passent par une file d'approbation admin
-- **Rate limiting** : `McpRateLimiter` — par token et par IP
-- **Anomalies** : `McpAnomalyDetector` — détection comportementale dans l'audit log
+- **Quotas** (`McpRateLimiter`, table `g2rd_mcp_counters`, compteurs atomiques) : par minute, adresse
+  60, jeton 60, utilisateur 120, outil 30, écritures 10 (filtre `g2rd_mcp_rate_limits`) ; 4 appels
+  simultanés par jeton. 5 jetons faux par adresse puis blocage de 15 min, sans bloquer un jeton
+  valide de la même adresse. Le journal ne garde qu'une ligne par blocage.
+- **Alertes** : `McpMaintenance` (tâche horaire `g2rd_mcp_maintenance`) purge, vérifie, et envoie à
+  `admin_email` les ruptures de chaîne et anomalies graves (`McpAnomalyDetector`), une fois par 6 h.
+- **Nouvelle classe** : `vendor/` est versionné ; lancer `composer dump-autoload` et commiter
+  `vendor/composer/autoload_classmap.php` et `autoload_static.php`, sinon erreur fatale.
 - **Admin REST** : `McpAdminApi` — endpoints `/g2rd/v1/mcp-tokens`, `/mcp-audit`, `/mcp-queue`, `/mcp-anomalies`
 
 ### Permissions des jetons (`McpAuthorization`)
