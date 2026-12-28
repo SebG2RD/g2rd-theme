@@ -37,7 +37,7 @@ const ACTIONS = {
 export const isReadPermission = ( permission ) => permission.endsWith( '.read' );
 
 /** Range les permissions par extension puis par ressource, dans l'ordre d'affichage. */
-function groupPermissions( available ) {
+export function groupPermissions( available ) {
 	return Object.keys( GROUPS ).map( ( group ) => {
 		const mine = available.filter( ( p ) => p.startsWith( `${ group }.` ) );
 		const rows = Object.keys( RESOURCES ).map( ( resource ) => ( {
@@ -77,7 +77,7 @@ export function TokenPermissions( { available, custom, onCustom, selected, onSel
 	return (
 		<div className="g2rd-perms">
 			<fieldset className="g2rd-lock">
-				<legend className="screen-reader-text">{ __( 'Droits du token', 'g2rd' ) }</legend>
+				<legend className="g2rd-perms__legend">{ __( 'Droits', 'g2rd' ) }</legend>
 				{ mode( false, __( 'Standard', 'g2rd' ), __( 'Comme les tokens actuels. N’inclut pas les écritures dans les extensions ajoutées depuis.', 'g2rd' ) ) }
 				{ mode( true, __( 'Personnalisé', 'g2rd' ), __( 'Uniquement les droits cochés ci-dessous.', 'g2rd' ) ) }
 			</fieldset>
@@ -87,7 +87,7 @@ export function TokenPermissions( { available, custom, onCustom, selected, onSel
 					{ groupPermissions( available ).map( ( { group, rows } ) => {
 						const count = selected.filter( ( p ) => p.startsWith( `${ group }.` ) ).length;
 						return (
-							<details key={ group } className="g2rd-perms__group">
+							<details key={ group } className="g2rd-perms__group" open={ group !== 'wordpress' }>
 								<summary>
 									<strong>{ GROUPS[ group ] }</strong>
 									{ count > 0 && (

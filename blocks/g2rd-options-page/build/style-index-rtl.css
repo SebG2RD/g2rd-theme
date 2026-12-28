@@ -1287,4 +1287,6 @@
 .g2rd-perms__row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .g2rd-perms__row label:has( input:disabled ) { opacity: 0.45; cursor: not-allowed; }
 .g2rd-perms__row input[type="checkbox"] { margin: 0; }
+.g2rd-perms__legend { padding: 0; font-size: var(--g2rd-fs-sm); font-weight: 600; }
+.g2rd-perms__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 16px; }
 

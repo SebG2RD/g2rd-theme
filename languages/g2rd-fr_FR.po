@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: French\n"
 "Last-Translator: Sebastien GERARD <contact@g2rd.fr>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-28T11:34:58+00:00\n"
+"PO-Revision-Date: 2026-12-28T11:45:27+00:00\n"
 "POT-Creation-Date: 2024-03-20T12:00:00+00:00\n"
 "Project-Id-Version: g2rd-theme 1.0.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/g2rd-theme\n"
@@ -6606,7 +6606,7 @@ msgid "exécuter"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
-msgid "Droits du token"
+msgid "Droits"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
@@ -6683,6 +6683,10 @@ msgstr ""
 #: blocks/g2rd-options-page/build/index.js:13
 #, js-format
 msgid "%d droit(s) choisi(s)"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Créer le token"
 msgstr ""
 
 #: blocks/g2rd-pin-scroll/build/index.js:1

@@ -405,16 +405,6 @@ export function TabMcpTokens() {
 								onChange={ ( v ) => setExpiresIn( Math.min( 365, Math.max( 1, parseInt( v, 10 ) || 30 ) ) ) }
 							/>
 						</div>
-						<div className="g2rd-field__action">
-							<Button variant="primary" onClick={ handleCreate } disabled={ isCreating || missingRight }>
-								{ isCreating ? <Spinner /> : (
-									<>
-										<span className="dashicons dashicons-plus-alt g2rd-ico g2rd-ico--btn"></span>
-										{ ' ' }Créer
-									</>
-								) }
-							</Button>
-						</div>
 					</div>
 					<TokenPermissions
 						available={ available }
@@ -424,14 +414,22 @@ export function TabMcpTokens() {
 						onSelected={ setPermissions }
 						readOnly={ scope === 'read_only' }
 					/>
-					{ custom && (
-						<p className="g2rd-muted g2rd-muted--sm" role="status">
-							{ missingRight
+					<div className="g2rd-perms__actions">
+						<span className="g2rd-muted g2rd-muted--sm" role="status">
+							{ custom && ( missingRight
 								? __( 'Cochez au moins un droit', 'g2rd' )
 								// translators: %d : nombre total de droits cochés.
-								: sprintf( __( '%d droit(s) choisi(s)', 'g2rd' ), permissions.length ) }
-						</p>
-					) }
+								: sprintf( __( '%d droit(s) choisi(s)', 'g2rd' ), permissions.length ) ) }
+						</span>
+						<Button variant="primary" onClick={ handleCreate } disabled={ isCreating || missingRight }>
+							{ isCreating ? <Spinner /> : (
+								<>
+									<span className="dashicons dashicons-plus-alt g2rd-ico g2rd-ico--btn"></span>
+									{ ' ' }{ __( 'Créer le token', 'g2rd' ) }
+								</>
+							) }
+						</Button>
+					</div>
 				</div>
 
 				{ /* ── Tableau des tokens ── */ }
