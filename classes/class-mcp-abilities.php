@@ -2035,123 +2035,71 @@ class McpAbilities {
 			return $this->tool_error( "Unknown tool: {$name}" );
 		}
 
-		switch ( $name ) {
-			// ── Read tools ─────────────────────────────────────────────────────
-			case 'g2rd_get-site-info':
-				return $this->exec_get_site_info();
-			case 'g2rd_list-posts':
-				return $this->exec_list_posts( $args, $gate_result );
-			case 'g2rd_get-post':
-				return $this->exec_get_post( $args, $gate_result );
-			case 'g2rd_get-post-meta':
-				return $this->exec_get_post_meta( $args, $gate_result );
-			case 'g2rd_list-categories':
-				return $this->exec_list_categories();
-			case 'g2rd_list-tags':
-				return $this->exec_list_tags();
-			case 'g2rd_list-media':
-				return $this->exec_list_media( $args );
-			case 'g2rd_get-media':
-				return $this->exec_get_media( $args );
-			case 'g2rd_get-seo-data':
-				return $this->exec_get_seo_data( $args, $gate_result );
-			case 'g2rd_get-seo-overview':
-				return $this->exec_get_seo_overview();
-			case 'g2rd_get-redirections':
-				return $this->exec_get_redirections();
-			case 'g2rd_list-plugins':
-				return $this->exec_list_plugins( $gate_result );
-			case 'g2rd_get-theme-info':
-				return $this->exec_get_theme_info();
-			case 'g2rd_list-themes':
-				return $this->exec_list_themes();
-			case 'g2rd_get-options':
-				return $this->exec_get_options( $gate_result );
-			case 'g2rd_get-users':
-				return $this->exec_get_users( $args, $gate_result );
-			case 'g2rd_get-site-health':
-				return $this->exec_get_site_health( $gate_result );
-			case 'g2rd_get-cron-jobs':
-				return $this->exec_get_cron_jobs( $gate_result );
-			case 'g2rd_list-menus':
-				return $this->exec_list_menus();
-			case 'g2rd_list-plugin-settings':
-				return $this->exec_list_plugin_settings( $args, $gate_result );
-			case 'g2rd_get-plugin-setting':
-				return $this->exec_get_plugin_setting( $args, $gate_result );
-			case 'g2rd_list-post-types':
-				return $this->exec_list_post_types( $gate_result );
-			case 'g2rd_list-products':
-				return $this->exec_list_products( $args, $gate_result );
-			case 'g2rd_get-product':
-				return $this->exec_get_product( $args, $gate_result );
-			case 'g2rd_list-woo-products':
-				return $this->exec_list_woo_products( $args, $gate_result );
-			case 'g2rd_get-woo-product':
-				return $this->exec_get_woo_product( $args, $gate_result );
-			case 'g2rd_list-woo-variations':
-				return $this->exec_list_woo_variations( $args, $gate_result );
-			case 'g2rd_get-woo-variation':
-				return $this->exec_get_woo_variation( $args, $gate_result );
-			case 'g2rd_list-forms':
-				return $this->exec_plugin_read( [ McpFluentForms::class, 'list_forms' ], $args, $gate_result );
-			case 'g2rd_get-form':
-				return $this->exec_plugin_read( [ McpFluentForms::class, 'get_form' ], $args, $gate_result );
-			case 'g2rd_list-form-entries':
-				return $this->exec_plugin_read( [ McpFluentForms::class, 'list_entries' ], $args, $gate_result );
-			case 'g2rd_list-orders':
-				return $this->exec_plugin_read( [ McpFluentCartOrders::class, 'list_orders' ], $args, $gate_result );
-			case 'g2rd_get-order':
-				return $this->exec_plugin_read( [ McpFluentCartOrders::class, 'get_order' ], $args, $gate_result );
-			case 'g2rd_list-woo-orders':
-				return $this->exec_plugin_read( [ McpWooOrders::class, 'list_orders' ], $args, $gate_result );
-			case 'g2rd_get-woo-order':
-				return $this->exec_plugin_read( [ McpWooOrders::class, 'get_order' ], $args, $gate_result );
-
-			// ── Write tools (enqueue for confirmation) ─────────────────────────
-			case 'g2rd_create-post':
-			case 'g2rd_update-post':
-			case 'g2rd_delete-post':
-			case 'g2rd_update-post-meta':
-			case 'g2rd_update-seo-data':
-			case 'g2rd_create-redirection':
-			case 'g2rd_create-category':
-			case 'g2rd_create-tag':
-			case 'g2rd_update-media':
-			case 'g2rd_activate-plugin':
-			case 'g2rd_deactivate-plugin':
-			case 'g2rd_update-plugin':
-			case 'g2rd_update-option':
-			case 'g2rd_create-product':
-			case 'g2rd_update-product':
-			case 'g2rd_delete-product':
-			case 'g2rd_create-woo-product':
-			case 'g2rd_update-woo-product':
-			case 'g2rd_delete-woo-product':
-			case 'g2rd_create-woo-variation':
-			case 'g2rd_update-woo-variation':
-			case 'g2rd_delete-woo-variation':
-			case 'g2rd_update-plugin-setting':
-			case 'g2rd_flush-cache':
-			case 'g2rd_update-menu-item':
-			case 'g2rd_upload-media':
-			case 'g2rd_upload-media-base64':
-			case 'g2rd_delete-media':
-			case 'g2rd_create-full-post':
-			case 'g2rd_batch':
-				return $this->exec_enqueue_write( $name, $args, $gate_result );
-
-			default:
-				$adapter = self::write_adapter( $name );
-				if ( null !== $adapter ) {
-					// Rien n'est mis en file si la demande est déjà invalide.
-					$error = $adapter::is_available() ? $adapter::validate( $name, $args ) : 'The required plugin is not active.';
-
-					return '' === $error ? $this->exec_enqueue_write( $name, $args, $gate_result ) : $this->tool_error( $error );
-				}
-
-				return $this->tool_error( "Unknown tool: {$name}" );
+		$reader = $this->readers()[ $name ] ?? null;
+		if ( null !== $reader ) {
+			return $reader( $args, $gate_result );
 		}
+
+		$adapter = self::write_adapter( $name );
+		if ( null !== $adapter ) {
+			// Rien n'est mis en file si la demande est déjà invalide.
+			$error = $adapter::is_available() ? $adapter::validate( $name, $args ) : 'The required plugin is not active.';
+
+			return '' === $error ? $this->exec_enqueue_write( $name, $args, $gate_result ) : $this->tool_error( $error );
+		}
+
+		// Tout outil d'écriture du cœur passe par la file, qui refuse ce qu'elle ne sait pas exécuter.
+		if ( 'editor' === $registered['required_scope'] ) {
+			return $this->exec_enqueue_write( $name, $args, $gate_result );
+		}
+
+		return $this->tool_error( "Unknown tool: {$name}" );
+	}
+
+	/**
+	 * Exécuteurs des lectures du cœur. Chaque fermeture choisit ses paramètres : les
+	 * arguments du client ne doivent jamais prendre la place du résultat du contrôle d'accès.
+	 *
+	 * @return array<string, \Closure>
+	 */
+	private function readers(): array {
+		return [
+			'g2rd_get-site-info'        => fn(): array => $this->exec_get_site_info(),
+			'g2rd_list-posts'           => fn( array $a, array $g ): array => $this->exec_list_posts( $a, $g ),
+			'g2rd_get-post'             => fn( array $a, array $g ): array => $this->exec_get_post( $a, $g ),
+			'g2rd_get-post-meta'        => fn( array $a, array $g ): array => $this->exec_get_post_meta( $a, $g ),
+			'g2rd_list-categories'      => fn(): array => $this->exec_list_categories(),
+			'g2rd_list-tags'            => fn(): array => $this->exec_list_tags(),
+			'g2rd_list-media'           => fn( array $a ): array => $this->exec_list_media( $a ),
+			'g2rd_get-media'            => fn( array $a ): array => $this->exec_get_media( $a ),
+			'g2rd_get-seo-data'         => fn( array $a, array $g ): array => $this->exec_get_seo_data( $a, $g ),
+			'g2rd_get-seo-overview'     => fn(): array => $this->exec_get_seo_overview(),
+			'g2rd_get-redirections'     => fn(): array => $this->exec_get_redirections(),
+			'g2rd_list-plugins'         => fn( array $a, array $g ): array => $this->exec_list_plugins( $g ),
+			'g2rd_get-theme-info'       => fn(): array => $this->exec_get_theme_info(),
+			'g2rd_list-themes'          => fn(): array => $this->exec_list_themes(),
+			'g2rd_get-options'          => fn( array $a, array $g ): array => $this->exec_get_options( $g ),
+			'g2rd_get-users'            => fn( array $a, array $g ): array => $this->exec_get_users( $a, $g ),
+			'g2rd_get-site-health'      => fn( array $a, array $g ): array => $this->exec_get_site_health( $g ),
+			'g2rd_get-cron-jobs'        => fn( array $a, array $g ): array => $this->exec_get_cron_jobs( $g ),
+			'g2rd_list-menus'           => fn(): array => $this->exec_list_menus(),
+			'g2rd_list-plugin-settings' => fn( array $a, array $g ): array => $this->exec_list_plugin_settings( $a, $g ),
+			'g2rd_get-plugin-setting'   => fn( array $a, array $g ): array => $this->exec_get_plugin_setting( $a, $g ),
+			'g2rd_list-post-types'      => fn( array $a, array $g ): array => $this->exec_list_post_types( $g ),
+			'g2rd_list-products'        => fn( array $a, array $g ): array => $this->exec_list_products( $a, $g ),
+			'g2rd_get-product'          => fn( array $a, array $g ): array => $this->exec_get_product( $a, $g ),
+			'g2rd_list-woo-products'    => fn( array $a, array $g ): array => $this->exec_list_woo_products( $a, $g ),
+			'g2rd_get-woo-product'      => fn( array $a, array $g ): array => $this->exec_get_woo_product( $a, $g ),
+			'g2rd_list-woo-variations'  => fn( array $a, array $g ): array => $this->exec_list_woo_variations( $a, $g ),
+			'g2rd_get-woo-variation'    => fn( array $a, array $g ): array => $this->exec_get_woo_variation( $a, $g ),
+			'g2rd_list-forms'           => fn( array $a, array $g ): array => $this->exec_plugin_read( [ McpFluentForms::class, 'list_forms' ], $a, $g ),
+			'g2rd_get-form'             => fn( array $a, array $g ): array => $this->exec_plugin_read( [ McpFluentForms::class, 'get_form' ], $a, $g ),
+			'g2rd_list-form-entries'    => fn( array $a, array $g ): array => $this->exec_plugin_read( [ McpFluentForms::class, 'list_entries' ], $a, $g ),
+			'g2rd_list-orders'          => fn( array $a, array $g ): array => $this->exec_plugin_read( [ McpFluentCartOrders::class, 'list_orders' ], $a, $g ),
+			'g2rd_get-order'            => fn( array $a, array $g ): array => $this->exec_plugin_read( [ McpFluentCartOrders::class, 'get_order' ], $a, $g ),
+			'g2rd_list-woo-orders'      => fn( array $a, array $g ): array => $this->exec_plugin_read( [ McpWooOrders::class, 'list_orders' ], $a, $g ),
+			'g2rd_get-woo-order'        => fn( array $a, array $g ): array => $this->exec_plugin_read( [ McpWooOrders::class, 'get_order' ], $a, $g ),
+		];
 	}
 
 	// ── Read-only tool implementations ────────────────────────────────────────
