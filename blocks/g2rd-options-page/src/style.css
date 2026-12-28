@@ -1289,3 +1289,4 @@
 .g2rd-perms__row input[type="checkbox"] { margin: 0; }
 .g2rd-perms__legend { padding: 0; font-size: var(--g2rd-fs-sm); font-weight: 600; }
 .g2rd-perms__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 16px; }
+.g2rd-reveal { scroll-margin-top: 46px; }

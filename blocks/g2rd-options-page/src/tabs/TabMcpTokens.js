@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, Fragment } from '@wordpress/element';
+import { useState, useEffect, useCallback, useRef, Fragment } from '@wordpress/element';
 import { Button, Spinner, TextControl, SelectControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
@@ -208,6 +208,20 @@ export function TabMcpTokens() {
 		if ( next === 'read_only' ) setPermissions( ( prev ) => prev.filter( isReadPermission ) );
 	}, [] );
 
+	// Le bouton « Créer » est sous le formulaire : sans défilement, le token (affiché une seule
+	// fois) et les erreurs apparaissent hors de l'écran.
+	const revealRef = useRef( null );
+	const noticeRef = useRef( null );
+
+	useEffect( () => {
+		revealRef.current?.focus( { preventScroll: true } );
+		revealRef.current?.scrollIntoView( { block: 'start' } );
+	}, [ newToken ] );
+
+	useEffect( () => {
+		if ( notice?.type === 'error' ) noticeRef.current?.scrollIntoView( { block: 'center' } );
+	}, [ notice ] );
+
 	const showNotice = useCallback( ( type, message ) => {
 		setNotice( { type, message } );
 		setTimeout( () => setNotice( null ), 8000 );
@@ -346,13 +360,13 @@ export function TabMcpTokens() {
 				</p>
 
 				{ notice && (
-					<div className={ `notice notice-${ notice.type } is-dismissible g2rd-notice-inline` }>
+					<div ref={ noticeRef } role="alert" className={ `notice notice-${ notice.type } is-dismissible g2rd-notice-inline` }>
 						<p>{ notice.message }</p>
 					</div>
 				) }
 
 				{ newToken && (
-					<div className="g2rd-reveal">
+					<div ref={ revealRef } tabIndex={ -1 } className="g2rd-reveal">
 						<strong className="g2rd-reveal__title">
 							<span className="dashicons dashicons-yes-alt g2rd-ico g2rd-ico--lead"></span>
 							Token créé — copiez-le maintenant, il ne sera plus affiché.
