@@ -192,7 +192,8 @@ class McpConfirmationQueue {
 	 * @param string               $ip_address   Client IP address.
 	 * @param string               $ability_name Tool name (e.g. 'g2rd_create-post').
 	 * @param array<string, mixed> $arguments    Tool arguments (plain text — encrypted before storage).
-	 * @return array{confirm_token: string, reject_token: string, expires_at: string}|false
+	 * @param array<string, mixed> $options      'risk' (int) et 'idempotency_key' (string), facultatifs.
+	 * @return array<string, mixed>|false
 	 *   Confirmation handles on success, false on DB or encryption failure.
 	 *   On failure, get_last_error() explains why.
 	 */
@@ -201,7 +202,8 @@ class McpConfirmationQueue {
 		int $token_id,
 		string $ip_address,
 		string $ability_name,
-		array $arguments
+		array $arguments,
+		array $options = []
 	): array|false {
 		global $wpdb;
 
@@ -209,8 +211,9 @@ class McpConfirmationQueue {
 
 		$confirm_token  = $this->generate_token();
 		$reject_token   = $this->generate_token();
+		$risk           = (int) ( $options['risk'] ?? McpAuthorization::risk_of( $ability_name ) );
 		$now            = \gmdate( 'Y-m-d H:i:s' );
-		$expires_at     = \gmdate( 'Y-m-d H:i:s', \time() + ( self::TTL_MINUTES * 60 ) );
+		$expires_at     = \gmdate( 'Y-m-d H:i:s', \time() + McpOperations::ttl_seconds( $risk ) );
 		$arguments_json = \wp_json_encode( $arguments );
 
 		if ( ! \is_string( $arguments_json ) ) {
@@ -231,6 +234,48 @@ class McpConfirmationQueue {
 			return false;
 		}
 
+		$operations = new McpOperations( $this->crypto );
+		$args_hash  = $operations->fingerprint( $ability_name, $arguments_json );
+		$key        = (string) ( $options['idempotency_key'] ?? '' );
+		$key_hash   = '' === $key ? '' : $operations->fingerprint( 'idempotency', $key );
+
+		// Le verrou évite deux demandes identiques insérées en parallèle.
+		$lock = 'g2rd_mcp_enqueue_' . $token_id;
+		if ( ! $this->lock( $lock ) ) {
+			$this->last_error = 'Another operation is being queued for this token. Please retry.';
+			return false;
+		}
+
+		try {
+			$known = $operations->find_duplicate( $token_id, $args_hash, $key_hash );
+			if ( null !== $known ) {
+				if ( ! \hash_equals( (string) $known['args_hash'], $args_hash ) ) {
+					$this->last_error = 'This idempotency_key was already used with a different operation.';
+					return false;
+				}
+
+				return [
+					'operation_id' => (string) $known['operation_id'],
+					'expires_at'   => (string) $known['expires_at'],
+					'status'       => McpOperations::present( $known )['status'],
+					'duplicate'    => true,
+				];
+			}
+
+			return $this->insert_operation( $operations, $user_id, $token_id, $ip_address, $ability_name, $arguments, $arguments_json, $args_hash, $key_hash, $risk, $confirm_token, $reject_token, $now, $expires_at );
+		} finally {
+			$this->unlock( $lock );
+		}
+	}
+
+	/**
+	 * Chiffre, scelle et insère une demande, puis prévient l'administrateur.
+	 *
+	 * @return array<string, mixed>|false
+	 */
+	private function insert_operation( McpOperations $operations, int $user_id, int $token_id, string $ip_address, string $ability_name, array $arguments, string $arguments_json, string $args_hash, string $key_hash, int $risk, string $confirm_token, string $reject_token, string $now, string $expires_at ): array|false {
+		global $wpdb;
+
 		$arguments_enc = $this->crypto->encrypt( $arguments_json );
 
 		// encrypt() returns '' (never false) when OpenSSL fails.
@@ -238,6 +283,16 @@ class McpConfirmationQueue {
 			$this->last_error = 'Operation arguments could not be encrypted.';
 			return false;
 		}
+
+		$row         = [
+			'operation_id' => \wp_generate_uuid4(),
+			'user_id'      => $user_id,
+			'token_id'     => $token_id,
+			'ability_name' => $ability_name,
+			'risk'         => $risk,
+			'expires_at'   => $expires_at,
+		];
+		$row['seal'] = $operations->seal( $row, $arguments_json );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- confirmation queue write
 		$inserted = $wpdb->insert(
@@ -253,8 +308,11 @@ class McpConfirmationQueue {
 				'status'        => 'pending',
 				'created_at'    => $now,
 				'expires_at'    => $expires_at,
-			],
-			[ '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s' ]
+				'operation_id'  => $row['operation_id'],
+				'seal'          => $row['seal'],
+				'args_hash'     => $args_hash,
+				'risk'          => $risk,
+			] + ( '' === $key_hash ? [] : [ 'idempotency_hash' => $key_hash ] )
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 
@@ -278,6 +336,9 @@ class McpConfirmationQueue {
 			'confirm_token' => $confirm_token,
 			'reject_token'  => $reject_token,
 			'expires_at'    => $expires_at,
+			'operation_id'  => $row['operation_id'],
+			'status'        => 'pending',
+			'duplicate'     => false,
 		];
 	}
 
@@ -597,12 +658,74 @@ class McpConfirmationQueue {
 	 * @return bool
 	 */
 	private function resolve( array $entry, string $status, bool $execute ): bool {
+		if ( ! $execute ) {
+			return $this->finish( $entry, $status, false );
+		}
+
+		// Deux opérations sur la même ressource ne s'exécutent pas en même temps ;
+		// la demande reste en attente si la ressource est occupée.
+		$lock = 'g2rd_mcp_res_' . \md5( $this->resource_of( $entry ) );
+		if ( ! $this->lock( $lock ) ) {
+			return false;
+		}
+
+		try {
+			return $this->finish( $entry, $status, true );
+		} finally {
+			$this->unlock( $lock );
+		}
+	}
+
+	/**
+	 * @param array<string, mixed> $entry Ligne de la file.
+	 * @return string Ressource visée, à défaut l'outil.
+	 */
+	private function resource_of( array $entry ): string {
+		$plain = $this->crypto->decrypt( (string) ( $entry['arguments_enc'] ?? '' ) );
+		$args  = false === $plain ? [] : (array) \json_decode( $plain, true );
+
+		foreach ( [ 'post_id', 'media_id', 'attachment_id', 'product_id', 'variation_id', 'order_id', 'form_id', 'entry_id', 'item_id' ] as $key ) {
+			if ( isset( $args[ $key ] ) && \is_scalar( $args[ $key ] ) ) {
+				// Articles, médias et produits partagent la même table d'identifiants.
+				$kind = \in_array( $key, [ 'post_id', 'media_id', 'attachment_id', 'product_id', 'variation_id' ], true ) ? 'post' : $key;
+
+				return $kind . ':' . \absint( $args[ $key ] );
+			}
+		}
+
+		return (string) ( $entry['ability_name'] ?? '' );
+	}
+
+	/** @return bool True si le verrou MySQL nommé est obtenu (5 s d'attente). */
+	private function lock( string $name ): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		return 1 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $wpdb->prefix . $name, 5 ) );
+	}
+
+	/** Libère un verrou obtenu par lock(). */
+	private function unlock( string $name ): void {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $wpdb->prefix . $name ) );
+	}
+
+	/**
+	 * @param array<string, mixed> $entry   Ligne de la file.
+	 * @param string               $status  'confirmed' ou 'rejected'.
+	 * @param bool                 $execute Exécuter l'écriture.
+	 * @return bool
+	 */
+	private function finish( array $entry, string $status, bool $execute ): bool {
 		global $wpdb;
 
 		// A token revoked, purged or expired since the request — or the emergency lock — cancels the operation.
 		$token_revoked = $execute && ( ( new McpEmergencyLock() )->blocks( 'editor' )
 			|| ! $this->tokens->is_active( (int) $entry['token_id'], (int) $entry['user_id'] )
-			|| ! $this->is_permitted( $entry ) );
+			|| ! $this->is_permitted( $entry )
+			|| ! $this->is_sealed( $entry ) );
 		if ( $token_revoked ) {
 			$status  = 'rejected';
 			$execute = false;
@@ -655,10 +778,23 @@ class McpConfirmationQueue {
 			return false;
 		}
 
+		$started = \microtime( true );
 		$success = $this->execute_operation(
 			(string) $entry['ability_name'],
 			$arguments,
 			(int) $entry['user_id']
+		);
+		$report  = $this->get_last_report();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->update(
+			$wpdb->prefix . self::TABLE_SUFFIX,
+			[
+				'success'     => (int) $success,
+				'message'     => $success ? '' : (string) ( $report['summary'] ?? $this->get_last_error() ),
+				'duration_ms' => (int) \round( ( \microtime( true ) - $started ) * 1000 ),
+			],
+			[ 'id' => (int) $entry['id'] ]
 		);
 
 		/*
@@ -668,7 +804,6 @@ class McpConfirmationQueue {
 		 * relance dupliquerait les opérations déjà passées. On distingue donc
 		 * trois issues, pas deux.
 		 */
-		$report    = $this->get_last_report();
 		$is_batch  = ! empty( $report['batch'] );
 		$applied   = (int) ( $report['succeeded'] ?? 0 );
 		$failed    = (int) ( $report['failed'] ?? 0 );
@@ -730,6 +865,18 @@ class McpConfirmationQueue {
 			(string) $entry['ability_name'],
 			false === $plain ? [] : \json_decode( $plain, true )
 		);
+	}
+
+	/**
+	 * @param array<string, mixed> $entry Ligne de la file.
+	 * @return bool True si ni la ligne ni les arguments n'ont changé depuis la demande.
+	 */
+	private function is_sealed( array $entry ): bool {
+		$plain = $this->crypto->decrypt( (string) ( $entry['arguments_enc'] ?? '' ) );
+		$seal  = (string) ( $entry['seal'] ?? '' );
+
+		return false !== $plain && '' !== $seal
+			&& \hash_equals( ( new McpOperations( $this->crypto ) )->seal( $entry, $plain ), $seal );
 	}
 
 	/**

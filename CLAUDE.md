@@ -149,6 +149,7 @@ g2rd-theme/
 │   ├── class-mcp-encryption.php               # Chiffrement AES-256-GCM des données sensibles MCP
 │   ├── class-mcp-environment-policy.php       # Règles réseau MCP : adresse client, HTTPS, hôte, taille
 │   ├── class-mcp-js-bridge.php                # Bridge JS côté PHP pour l'interface admin
+│   ├── class-mcp-operations.php               # Opérations en file : sceau, idempotence, suivi, simulation
 │   ├── class-mcp-rate-limiter.php             # Rate limiter par token/IP
 │   ├── class-mcp-security-gate.php            # Validation des tokens Bearer — authentification MCP
 │   ├── class-mcp-token-manager.php            # CRUD tokens MCP (création, révocation, purge BD)
@@ -481,6 +482,18 @@ l'idempotence). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stub
 - `McpAbilities::describe()` : intégration, permission, risque, destructif, idempotent, confirmation,
   déduits de la permission. `tests/phpunit/support/mcp-core-tools.txt` fige portée, capacité et
   permission de chaque outil : toute différence doit être voulue.
+
+### Opérations, confirmations et simulations (`McpOperations`, migration 006)
+
+- Chaque demande porte un identifiant et un **sceau** (jeton, utilisateur, site, outil, arguments,
+  risque, `POLICY_VERSION`, échéance) vérifié avant exécution. Changer une règle de confirmation :
+  augmenter `POLICY_VERSION`.
+- Durée : 1 h, jusqu'à 24 h par le filtre `g2rd_mcp_confirmation_ttl` (secondes) ; 1 h à partir du risque 3.
+- Réponse d'une écriture : `operation_id`. Arguments facultatifs `dry_run` (aperçu, rien n'est mis en
+  file) et `idempotency_key`. Une demande identique encore en attente n'est pas remise en file.
+- Exécution sous verrou MySQL par ressource ; résultat, message et durée conservés.
+- `g2rd_get-operation`, `g2rd_list-operations`, `g2rd_cancel-operation` : opérations du jeton
+  seulement ; réservés aux jetons personnalisés ayant un droit d'écriture.
 
 ### Bridge stdio (Claude Desktop)
 

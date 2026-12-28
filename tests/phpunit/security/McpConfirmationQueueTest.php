@@ -396,11 +396,45 @@ final class McpConfirmationQueueTest extends TestCase {
 			'token_id'      => 1,
 			'ip_address'    => '127.0.0.1',
 		];
-		$g2rd_wpdb_update_return = 1;
+		$g2rd_wpdb_get_row_return['seal'] = ( new \G2RD\McpOperations( $this->crypto ) )->seal( $g2rd_wpdb_get_row_return, (string) wp_json_encode( $arguments ) );
+		$g2rd_wpdb_update_return          = 1;
 
 		$result = $this->queue->confirm( str_repeat( 'f', 64 ) );
 
 		$this->assertTrue( $result );
+	}
+
+	/** Arguments, outil, échéance ou sceau modifiés après la demande : rien ne s'exécute. */
+	public function test_confirm_refuses_a_row_changed_after_the_request(): void {
+		global $g2rd_wpdb_get_row_return, $g2rd_post_store;
+
+		$json = (string) wp_json_encode( [ 'title' => 'Demandé', 'status' => 'draft' ] );
+		$row  = [
+			'id'           => 3,
+			'status'       => 'pending',
+			'operation_id' => 'abc',
+			'risk'         => 1,
+			'expires_at'   => gmdate( 'Y-m-d H:i:s', time() + 900 ),
+			'ability_name' => 'g2rd_create-post',
+			'user_id'      => 1,
+			'token_id'     => 1,
+			'ip_address'   => '127.0.0.1',
+		];
+		$row['arguments_enc'] = $this->crypto->encrypt( $json );
+		$row['seal']          = ( new \G2RD\McpOperations( $this->crypto ) )->seal( $row, $json );
+
+		foreach ( [
+			[ 'arguments_enc' => $this->crypto->encrypt( (string) wp_json_encode( [ 'title' => 'Autre' ] ) ) ],
+			[ 'ability_name' => 'g2rd_create-category' ],
+			[ 'expires_at' => gmdate( 'Y-m-d H:i:s', time() + 90000 ) ],
+			[ 'user_id' => 2 ],
+			[ 'seal' => '' ],
+		] as $change ) {
+			$g2rd_wpdb_get_row_return = array_merge( $row, $change );
+			$this->assertFalse( $this->queue->confirm( 'x' ), (string) key( $change ) );
+		}
+
+		$this->assertSame( [], $g2rd_post_store );
 	}
 
 	/**

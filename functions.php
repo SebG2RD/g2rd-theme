@@ -133,8 +133,11 @@ require_once __DIR__ . '/migrations/004-mcp-token-permissions.php';
 \add_action( 'after_setup_theme',  __NAMESPACE__ . '\g2rd_mcp_run_migration_004' );
 
 require_once __DIR__ . '/migrations/005-mcp-intrusion.php';
+require_once __DIR__ . '/migrations/006-mcp-operations.php';
 \add_action( 'after_switch_theme', __NAMESPACE__ . '\g2rd_mcp_run_migration_005' );
+\add_action( 'after_switch_theme', __NAMESPACE__ . '\g2rd_mcp_run_migration_006' );
 \add_action( 'after_setup_theme',  __NAMESPACE__ . '\g2rd_mcp_run_migration_005' );
+\add_action( 'after_setup_theme',  __NAMESPACE__ . '\g2rd_mcp_run_migration_006' );
 
 /**
  * Initialise toutes les composantes du thème

@@ -3,6 +3,7 @@ g2rd_add-fluentcart-order-note editor manage_options fluentcart.orders.write exp
 g2rd_add-form-entry-note editor manage_options fluentforms.entries.write explicit
 g2rd_add-woo-order-note editor manage_options woocommerce.orders.write explicit
 g2rd_batch editor edit_posts wordpress.batch legacy
+g2rd_cancel-operation read_only edit_posts wordpress.operations.cancel explicit
 g2rd_create-category editor manage_categories wordpress.terms.write legacy
 g2rd_create-full-post editor edit_posts wordpress.posts.write legacy
 g2rd_create-post editor edit_posts wordpress.posts.write legacy
@@ -21,6 +22,7 @@ g2rd_flush-cache editor manage_options wordpress.options.write legacy
 g2rd_get-cron-jobs read_only manage_options wordpress.site.read legacy
 g2rd_get-form read_only manage_options fluentforms.forms.read legacy
 g2rd_get-media read_only read wordpress.media.read legacy
+g2rd_get-operation read_only edit_posts wordpress.operations.read explicit
 g2rd_get-options read_only manage_options wordpress.options.read legacy
 g2rd_get-order read_only manage_options fluentcart.orders.read legacy
 g2rd_get-plugin-setting read_only manage_options wordpress.options.read legacy
@@ -42,6 +44,7 @@ g2rd_list-form-entries read_only manage_options fluentforms.entries.read legacy
 g2rd_list-forms read_only manage_options fluentforms.forms.read legacy
 g2rd_list-media read_only read wordpress.media.read legacy
 g2rd_list-menus read_only read wordpress.menus.read legacy
+g2rd_list-operations read_only edit_posts wordpress.operations.read explicit
 g2rd_list-orders read_only manage_options fluentcart.orders.read legacy
 g2rd_list-plugin-settings read_only manage_options wordpress.options.read legacy
 g2rd_list-plugins read_only manage_options wordpress.plugins.read legacy

@@ -1936,6 +1936,7 @@ class McpAbilities {
 		foreach ( self::WRITE_ADAPTERS as $adapter ) {
 			$this->registry += $adapter::tools();
 		}
+		$this->registry += self::operation_tools();
 
 		$extended = \apply_filters( 'g2rd_mcp_abilities', $this->registry );
 
@@ -1990,6 +1991,8 @@ class McpAbilities {
 			$this->registry,
 			static fn( array $tool ): bool => McpAuthorization::allows( $granted, (string) $tool['name'] )
 				&& ( null === $granted || 'read_only' !== $scope || 'editor' !== $tool['required_scope'] )
+				// Un jeton en lecture seule n'a aucune opération à suivre.
+				&& ( 'read_only' !== $scope || ! McpAuthorization::is_operation_tool( (string) $tool['name'] ) )
 		);
 
 		return \array_values(
@@ -2001,6 +2004,20 @@ class McpAbilities {
 						'inputSchema' => $tool['inputSchema'],
 					];
 					$meta   = $this->describe( (string) $tool['name'] );
+					if ( ! empty( $meta['confirmation'] ) ) {
+						$schema               = $listed['inputSchema'];
+						$schema['properties'] = (array) ( $schema['properties'] ?? [] ) + [
+							'dry_run'         => [
+								'type'        => 'boolean',
+								'description' => 'Preview the changes without queuing, writing or emailing anything.',
+							],
+							'idempotency_key' => [
+								'type'        => 'string',
+								'description' => 'Reuse the same key to retry safely: the existing operation is returned.',
+							],
+						];
+						$listed['inputSchema'] = $schema;
+					}
 					// Outil tiers sans risque déclaré : pas d'indication plutôt qu'une indication fausse.
 					if ( null !== ( $meta['risk'] ?? null ) ) {
 						$listed['annotations'] = [
@@ -2012,6 +2029,38 @@ class McpAbilities {
 
 					return $listed;
 				},
+				$tools
+			)
+		);
+	}
+
+	/** @return array<string, array<string, mixed>> Suivi des opérations en attente. */
+	private static function operation_tools(): array {
+		$id    = [
+			'type'        => 'string',
+			'description' => 'Operation identifier returned by the write tool.',
+		];
+		$tools = [
+			'g2rd_get-operation'    => [ 'Returns the status and result of one of your queued operations.', [ 'operation_id' => $id ], [ 'operation_id' ] ],
+			'g2rd_list-operations'  => [ 'Lists your 20 most recent operations.', new \stdClass(), [] ],
+			'g2rd_cancel-operation' => [ 'Cancels one of your operations that is still awaiting confirmation.', [ 'operation_id' => $id ], [ 'operation_id' ] ],
+		];
+
+		return \array_combine(
+			\array_keys( $tools ),
+			\array_map(
+				static fn( string $name, array $tool ): array => [
+					'name'           => $name,
+					'description'    => $tool[0],
+					'required_scope' => 'read_only',
+					'wp_capability'  => 'edit_posts',
+					'inputSchema'    => [
+						'type'       => 'object',
+						'properties' => $tool[1],
+						'required'   => $tool[2],
+					],
+				],
+				\array_keys( $tools ),
 				$tools
 			)
 		);
@@ -2121,6 +2170,18 @@ class McpAbilities {
 	public function call( string $name, mixed $arguments, array $gate_result ): array {
 		$args = \is_array( $arguments ) ? $arguments : [];
 
+		// Une simulation demandée à un outil qui ne passe pas par la file l'exécuterait : refus.
+		$writes    = 'editor' === ( $this->registry[ $name ]['required_scope'] ?? '' );
+		$simulated = ! empty( $args['dry_run'] );
+		if ( $simulated && $writes && isset( $this->registry[ $name ]['callback'] ) && empty( $this->registry[ $name ]['confirm'] ) ) {
+			return $this->tool_error( "dry_run is not supported by this tool: {$name}" );
+		}
+		foreach ( 'g2rd_batch' === $name && \is_array( $args['operations'] ?? null ) ? $args['operations'] : [] as $operation ) {
+			if ( isset( $operation['arguments']['dry_run'] ) ) {
+				return $this->tool_error( 'dry_run applies to the whole batch, not to one operation.' );
+			}
+		}
+
 		// Third-party tools registered via the g2rd_mcp_abilities filter carry
 		// their own callback; core tools never do, so the switch below is untouched.
 		$registered = $this->registry[ $name ] ?? null;
@@ -2172,7 +2233,22 @@ class McpAbilities {
 	 * @return array<string, \Closure>
 	 */
 	private function readers(): array {
+		$operations = static fn(): McpOperations => new McpOperations( new McpEncryption() );
+
 		return [
+			'g2rd_get-operation'        => function ( array $a, array $g ) use ( $operations ): array {
+				$found = $operations()->get( \sanitize_text_field( (string) ( $a['operation_id'] ?? '' ) ), (int) ( $g['token_id'] ?? 0 ) );
+
+				return null === $found ? $this->tool_error( 'Operation not found.' ) : $this->tool_success( (string) \wp_json_encode( $found ) );
+			},
+			'g2rd_list-operations'      => fn( array $a, array $g ): array => $this->tool_success( (string) \wp_json_encode( $operations()->recent( (int) ( $g['token_id'] ?? 0 ) ) ) ),
+			'g2rd_cancel-operation'     => function ( array $a, array $g ) use ( $operations ): array {
+				$id = \sanitize_text_field( (string) ( $a['operation_id'] ?? '' ) );
+
+				return $operations()->cancel( $id, (int) ( $g['token_id'] ?? 0 ) )
+					? $this->tool_success( (string) \wp_json_encode( $operations()->get( $id, (int) $g['token_id'] ) ) )
+					: $this->tool_error( 'No pending operation with this identifier.' );
+			},
 			'g2rd_get-site-info'        => fn(): array => $this->exec_get_site_info(),
 			'g2rd_list-posts'           => fn( array $a, array $g ): array => $this->exec_list_posts( $a, $g ),
 			'g2rd_get-post'             => fn( array $a, array $g ): array => $this->exec_get_post( $a, $g ),
@@ -3451,6 +3527,28 @@ class McpAbilities {
 			return $this->tool_error( 'Write tools require editor scope.' );
 		}
 
+		$key  = \is_scalar( $args['idempotency_key'] ?? null ) ? (string) $args['idempotency_key'] : '';
+		$dry  = ! empty( $args['dry_run'] );
+		$args = \array_diff_key( $args, \array_flip( [ 'dry_run', 'idempotency_key' ] ) );
+		$meta = $this->describe( $ability_name );
+
+		if ( $dry ) {
+			return $this->tool_success(
+				(string) \wp_json_encode(
+					[
+						'status'                => 'dry_run',
+						'success'               => true,
+						'tool'                  => $ability_name,
+						'risk'                  => $meta['risk'] ?? null,
+						'destructive'           => $meta['destructive'] ?? false,
+						'side_effects'          => [ 'Queuing this operation emails the administrator for confirmation.' ],
+						'confirmation_required' => true,
+						'rollback_available'    => false,
+					] + McpOperations::preview( $args, (int) ( $gate_result['user_id'] ?? 0 ) )
+				)
+			);
+		}
+
 		if ( null === $this->queue ) {
 			return $this->tool_error( 'Confirmation queue unavailable.' );
 		}
@@ -3460,7 +3558,8 @@ class McpAbilities {
 			(int) ( $gate_result['token_id'] ?? 0 ),
 			(string) ( $gate_result['client_ip'] ?? '0.0.0.0' ),
 			$ability_name,
-			$args
+			$args,
+			[ 'idempotency_key' => $key ] + ( isset( $meta['risk'] ) ? [ 'risk' => $meta['risk'] ] : [] )
 		);
 
 		if ( false === $result ) {
@@ -3473,10 +3572,17 @@ class McpAbilities {
 			);
 		}
 
-		$data = [
-			'status'     => 'pending',
-			'message'    => 'An email has been sent to the administrator for confirmation. The operation will execute after approval.',
-			'expires_at' => $result['expires_at'],
+		$duplicate = ! empty( $result['duplicate'] );
+		$data      = [
+			'operation_id'       => $result['operation_id'] ?? '',
+			'status'             => $result['status'] ?? 'pending',
+			'success'            => true,
+			'message'            => $duplicate
+				? 'This operation was already requested: nothing new was queued.'
+				: 'An email has been sent to the administrator for confirmation. The operation will execute after approval.',
+			'expires_at'         => $result['expires_at'],
+			'duplicate'          => $duplicate,
+			'rollback_available' => false,
 		];
 
 		return $this->tool_success( (string) \wp_json_encode( $data ) );

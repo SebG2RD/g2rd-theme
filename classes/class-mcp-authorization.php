@@ -98,6 +98,16 @@ class McpAuthorization {
 		'g2rd_add-woo-order-note'          => 'woocommerce.orders.write',
 	];
 
+	/**
+	 * Suivi des opérations du jeton lui-même. Aucune permission à cocher : elles viennent avec
+	 * tout droit d'écriture d'un jeton personnalisé. Les jetons sans permissions ne les ont pas.
+	 */
+	private const OPERATIONS = [
+		'g2rd_get-operation'    => 'wordpress.operations.read',
+		'g2rd_list-operations'  => 'wordpress.operations.read',
+		'g2rd_cancel-operation' => 'wordpress.operations.cancel',
+	];
+
 	/** Permissions supplémentaires d'un outil composite. */
 	private const ALSO_REQUIRES = [
 		'g2rd_create-full-post' => [ 'wordpress.media.write', 'wordpress.terms.write', 'wordpress.seo.write' ],
@@ -106,9 +116,14 @@ class McpAuthorization {
 	/** Noms internes du serveur : lister ou sonder n'exige aucune permission. */
 	private const PROTOCOL = [ 'mcp/tools-list', 'mcp/tools-call' ];
 
+	/** @return bool True pour un outil de suivi des opérations. */
+	public static function is_operation_tool( string $tool ): bool {
+		return isset( self::OPERATIONS[ $tool ] );
+	}
+
 	/** @return string Permission exigée par un outil (« ext.<nom> » pour un outil tiers). */
 	public static function permission_of( string $tool ): string {
-		return self::LEGACY[ $tool ] ?? self::EXPLICIT[ $tool ] ?? 'ext.' . $tool;
+		return self::LEGACY[ $tool ] ?? self::EXPLICIT[ $tool ] ?? self::OPERATIONS[ $tool ] ?? 'ext.' . $tool;
 	}
 
 	/**
@@ -171,7 +186,10 @@ class McpAuthorization {
 			return true;
 		}
 		if ( null === $granted ) {
-			return ! isset( self::EXPLICIT[ $tool ] );
+			return ! isset( self::EXPLICIT[ $tool ] ) && ! isset( self::OPERATIONS[ $tool ] );
+		}
+		if ( isset( self::OPERATIONS[ $tool ] ) ) {
+			return [] !== \array_filter( $granted, static fn( string $permission ): bool => ! \str_ends_with( $permission, '.read' ) );
 		}
 
 		$required = \array_merge( [ self::permission_of( $tool ) ], self::ALSO_REQUIRES[ $tool ] ?? [] );

@@ -62,7 +62,7 @@ final class McpSecurityFixesTest extends TestCase {
 	}
 
 	private function pending_entry(): array {
-		return [
+		$entry = [
 			'id'            => 5,
 			'user_id'       => 1,
 			'token_id'      => 7,
@@ -72,6 +72,9 @@ final class McpSecurityFixesTest extends TestCase {
 			'status'        => 'pending',
 			'expires_at'    => gmdate( 'Y-m-d H:i:s', time() + 600 ),
 		];
+		$entry['seal'] = ( new \G2RD\McpOperations( new McpEncryption() ) )->seal( $entry, '[]' );
+
+		return $entry;
 	}
 
 	// ── Uploads ──────────────────────────────────────────────────────────────

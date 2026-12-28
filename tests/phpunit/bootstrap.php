@@ -636,6 +636,10 @@ class G2rdWpdbStub {
     public array $queries = [];
 
     public function get_var($query) {
+        // Verrous nommés MySQL : toujours obtenus.
+        if (str_contains((string) $query, '_LOCK(')) {
+            return 1;
+        }
         return null;
     }
 
@@ -1275,5 +1279,12 @@ if (!function_exists('rest_validate_value_from_schema')) {
             }
         }
         return true;
+    }
+}
+
+if (!function_exists('wp_generate_uuid4')) {
+    function wp_generate_uuid4(): string {
+        $hex = bin2hex(random_bytes(16));
+        return sprintf('%s-%s-4%s-a%s-%s', substr($hex, 0, 8), substr($hex, 8, 4), substr($hex, 13, 3), substr($hex, 17, 3), substr($hex, 20));
     }
 }
