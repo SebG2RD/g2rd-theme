@@ -1,6 +1,6 @@
 <?php
 /**
- * MCP WooCommerce — boutique : classements, coupons, stocks, configuration, ventes,
+ * MCP WooCommerce — boutique : classements, coupons, configuration, ventes,
  * statut de commande et enregistrement d'un remboursement.
  *
  * Tout passe par l'API REST wc/v3 (API CRUD, compatible HPOS) sous le compte du
@@ -20,7 +20,7 @@
 namespace G2RD;
 
 /**
- * WooCommerce catalogue terms, coupons, stock, settings and order operations.
+ * WooCommerce catalogue terms, coupons, settings and order operations.
  */
 class McpWooStore {
 
@@ -67,9 +67,8 @@ class McpWooStore {
 				'g2rd_save-woo-term'           => McpRestBridge::define( 'Creates or updates a product category or tag (requires confirmation).', 'editor', 'manage_woocommerce', [ 'taxonomy' => McpRestBridge::enum( [ 'category', 'tag' ] ), 'id' => self::id(), 'name' => $string, 'description' => $string ], [ 'taxonomy', 'name' ] ),
 				'g2rd_save-woo-coupon'         => McpRestBridge::define( 'Creates (without "id": code, discount_type and amount are required) or updates a coupon (requires confirmation).', 'editor', 'manage_woocommerce', [ 'id' => self::id(), 'code' => $string, 'discount_type' => McpRestBridge::enum( [ 'percent', 'fixed_cart', 'fixed_product' ] ), 'amount' => $amount, 'description' => $string, 'date_expires' => [ 'type' => 'string', 'format' => 'date' ], 'usage_limit' => self::id(), 'usage_limit_per_user' => self::id(), 'minimum_amount' => $amount, 'maximum_amount' => $amount, 'individual_use' => [ 'type' => 'boolean' ], 'product_ids' => [ 'type' => 'array', 'items' => self::id() ] ] ),
 				'g2rd_delete-woo-coupon'       => McpRestBridge::define( 'Moves a coupon to the trash (requires confirmation).', 'editor', 'manage_woocommerce', [ 'id' => self::id() ], [ 'id' ] ),
-				'g2rd_set-woo-stock'           => McpRestBridge::define( 'Sets the absolute stock quantity of a product or variation that already manages stock (requires confirmation).', 'editor', 'manage_woocommerce', [ 'product_id' => self::id(), 'variation_id' => self::id(), 'stock_quantity' => [ 'type' => 'integer', 'minimum' => 0 ] ], [ 'product_id', 'stock_quantity' ] ),
-				'g2rd_update-woo-order-status' => McpRestBridge::define( 'Changes an order status. WooCommerce then sends its e-mails, moves stock and, with some gateways, captures the payment (requires confirmation).', 'editor', 'manage_woocommerce', [ 'order_id' => self::id(), 'expected_status' => $string, 'status' => McpRestBridge::enum( self::STATUSES ) ], [ 'order_id', 'expected_status', 'status' ] ),
-				'g2rd_create-woo-refund'       => McpRestBridge::define( 'Records a refund in WooCommerce. No money is sent: refund the customer at the payment provider. WooCommerce e-mails the customer (requires confirmation).', 'editor', 'manage_woocommerce', [ 'order_id' => self::id(), 'amount' => $amount, 'expected_refunded_total' => [ 'type' => 'string', 'description' => 'Amount already refunded on this order, "0" if none.' ], 'reason' => $string ], [ 'order_id', 'amount', 'expected_refunded_total' ] ),
+				'g2rd_update-woo-order-status' => McpRestBridge::define( 'Changes an order status. WooCommerce then sends its e-mails, moves stock and, with some gateways, captures the payment (requires confirmation).', 'editor', 'manage_options', [ 'order_id' => self::id(), 'expected_status' => $string, 'status' => McpRestBridge::enum( self::STATUSES ) ], [ 'order_id', 'expected_status', 'status' ] ),
+				'g2rd_create-woo-refund'       => McpRestBridge::define( 'Records a refund on a paid order. No money is sent: refund the customer at the payment provider. WooCommerce e-mails the customer (requires confirmation).', 'editor', 'manage_options', [ 'order_id' => self::id(), 'amount' => $amount, 'expected_refunded_total' => [ 'type' => 'string', 'description' => 'Amount already refunded on this order, "0" if none.' ], 'reason' => $string ], [ 'order_id', 'amount', 'expected_refunded_total' ] ),
 			]
 		);
 	}
@@ -112,12 +111,6 @@ class McpWooStore {
 					return self::coupon_error( $args );
 				case 'g2rd_delete-woo-coupon':
 					return 'shop_coupon' === \get_post_type( \absint( $args['id'] ?? 0 ) ) ? '' : 'Coupon not found.';
-				case 'g2rd_set-woo-stock':
-					$product = \wc_get_product( \absint( $args['variation_id'] ?? $args['product_id'] ?? 0 ) );
-					if ( ! $product || ( isset( $args['variation_id'] ) && $product->get_parent_id() !== \absint( $args['product_id'] ) ) ) {
-						return 'Product or variation not found.';
-					}
-					return true === $product->get_manage_stock() ? '' : 'This product does not manage its own stock.';
 				case 'g2rd_update-woo-order-status':
 					return self::status_error( $args );
 				case 'g2rd_create-woo-refund':
@@ -139,7 +132,7 @@ class McpWooStore {
 		if ( 'g2rd_create-woo-refund' === $name ) {
 			return \sprintf(
 				/* translators: 1: amount, 2: order ID, 3: amount already refunded, 4: reason. */
-				\__( 'Enregistrer un remboursement de %1$s sur la commande %2$d (déjà remboursé : %3$s). Aucun argent n’est envoyé : le remboursement se fait chez le prestataire de paiement. Le client reçoit un e-mail. Motif : « %4$s »', 'g2rd' ),
+				\__( 'Enregistrer un remboursement de %1$s sur la commande %2$d (déjà remboursé : %3$s). Aucun argent n’est envoyé : le remboursement se fait chez le prestataire de paiement. Le client reçoit un e-mail ; un remboursement total passe la commande à « remboursée ». Motif : « %4$s »', 'g2rd' ),
 				(string) ( $args['amount'] ?? '' ),
 				\absint( $args['order_id'] ?? 0 ),
 				(string) ( $args['expected_refunded_total'] ?? '' ),
@@ -196,24 +189,20 @@ class McpWooStore {
 			case 'g2rd_delete-woo-coupon':
 				$result = McpRestBridge::call( 'DELETE', '/wc/v3/coupons/' . $id, [ 'force' => false ] );
 				break;
-			case 'g2rd_set-woo-stock':
-				$route  = '/wc/v3/products/' . \absint( $args['product_id'] ) . ( isset( $args['variation_id'] ) ? '/variations/' . \absint( $args['variation_id'] ) : '' );
-				$result = McpRestBridge::call( 'PUT', $route, [ 'stock_quantity' => (int) $args['stock_quantity'] ] );
-				break;
 			case 'g2rd_update-woo-order-status':
 				$result = McpRestBridge::call( 'PUT', '/wc/v3/orders/' . \absint( $args['order_id'] ), [ 'status' => (string) $args['status'] ] );
 				break;
 			default:
-				$result = McpRestBridge::call(
-					'POST',
-					'/wc/v3/orders/' . \absint( $args['order_id'] ) . '/refunds',
+				$refund = \wc_create_refund(
 					[
-						'amount'      => (string) $args['amount'],
-						'reason'      => \sanitize_text_field( (string) ( $args['reason'] ?? '' ) ),
-						'api_refund'  => false,
-						'api_restock' => false,
+						'order_id'       => \absint( $args['order_id'] ),
+						'amount'         => (string) $args['amount'],
+						'reason'         => \sanitize_text_field( (string) ( $args['reason'] ?? '' ) ),
+						'refund_payment' => false,
+						'restock_items'  => false,
 					]
 				);
+				$result = \is_wp_error( $refund ) ? McpRestBridge::failure( $refund->get_error_message() ) : McpRestBridge::success( null );
 		}
 
 		return [
@@ -357,13 +346,31 @@ class McpWooStore {
 			}
 		}
 
-		$decimals = \wc_get_price_decimals();
-		$refunded = \round( (float) $order->get_total_refunded(), $decimals );
-		$amount   = (float) $args['amount'];
-		if ( \round( (float) $args['expected_refunded_total'], $decimals ) !== $refunded ) {
+		if ( null === $order->get_date_paid() ) {
+			return 'This order has not been paid: there is nothing to refund.';
+		}
+
+		return self::refund_rule( (float) $order->get_total(), (float) $order->get_total_refunded(), \wc_get_price_decimals(), (string) $args['amount'], (string) $args['expected_refunded_total'] );
+	}
+
+	/**
+	 * Règle d'un remboursement, sans dépendance : montant positif, aux décimales de la boutique,
+	 * au plus égal au reste, et montant déjà remboursé conforme à l'attendu (rejeu refusé).
+	 *
+	 * @param float  $total    Total de la commande.
+	 * @param float  $refunded Déjà remboursé.
+	 * @param int    $decimals Décimales de la boutique.
+	 * @param string $amount   Montant demandé.
+	 * @param string $expected Déjà remboursé selon le demandeur.
+	 * @return string Message d'erreur, vide si la demande est admise.
+	 */
+	public static function refund_rule( float $total, float $refunded, int $decimals, string $amount, string $expected ): string {
+		$refunded = \round( $refunded, $decimals );
+		$value    = (float) $amount;
+		if ( \round( (float) $expected, $decimals ) !== $refunded ) {
 			return 'Already refunded on this order: ' . $refunded . '. Check before refunding again.';
 		}
-		if ( $amount <= 0 || \round( $amount, $decimals ) !== $amount || \round( $amount, $decimals ) > \round( (float) $order->get_total() - $refunded, $decimals ) ) {
+		if ( $value <= 0 || \round( $value, $decimals ) !== $value || $value > \round( $total - $refunded, $decimals ) ) {
 			return 'amount must be positive, use the shop decimals and not exceed what is left to refund.';
 		}
 

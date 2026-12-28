@@ -472,12 +472,12 @@ Désactivées par défaut, toujours confirmées par e-mail, réservées aux jeto
 | `mcp_fluent_forms_write` | `McpFluentFormsWrite` | titre et statut d'un formulaire, statut et note d'une entrée |
 | `mcp_fluentcart_write` | `McpFluentCartWrite` | note sur une commande |
 | `mcp_woo_order_notes` | `McpWooOrderWrite` | note privée sur une commande |
-| `mcp_woo_store_write` | `McpWooStore` | catégorie/étiquette, coupon, stock, statut de commande, remboursement enregistré |
+| `mcp_woo_store_write` | `McpWooStore` | catégorie/étiquette, coupon, statut de commande, remboursement enregistré |
 
 WooCommerce (`McpWooStore`) : tout passe par `wc/v3` en interne ; lectures (classements, coupons,
 taxes et livraison, ventes) sans donnée client ni passerelle. Un remboursement n'envoie **jamais**
 d'argent (`api_refund: false`) ; statut et remboursement exigent l'état attendu (rejoués, ils
-échouent), risque 3. FluentCart et Fluent Forms : ni montants ni remboursements. Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.php`.
+échouent), risque 3, hors lots ; commande payée obligatoire. Le stock s'écrit par les outils produit. FluentCart et Fluent Forms : ni montants ni remboursements. Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.php`.
 
 ### Registre : lectures, écritures, métadonnées
 

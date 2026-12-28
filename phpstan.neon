@@ -25,7 +25,7 @@ parameters:
         # Commandes : McpWooOrders et McpFluentCartOrders vérifient is_available() avant tout appel.
         - '#Function wc_get_(orders?|order_statuses) not found\.#'
         # McpWooStore : is_available() avant tout appel.
-        - '#Function (wc_get_price_decimals|get_woocommerce_currency) not found\.#'
+        - '#Function (wc_get_price_decimals|get_woocommerce_currency|wc_create_refund) not found\.#'
         - '#Instantiated class WC_Coupon not found\.#'
         - '#unknown class FluentCart\\App\\Models\\Order(Item)?\.#'
         - '#^Class FluentCart\\App\\Models\\Order not found\.#'

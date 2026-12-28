@@ -119,7 +119,6 @@ class McpAuthorization {
 		'g2rd_save-woo-term'               => 'woocommerce.products.write',
 		'g2rd_save-woo-coupon'             => 'woocommerce.coupons.write',
 		'g2rd_delete-woo-coupon'           => 'woocommerce.coupons.delete',
-		'g2rd_set-woo-stock'               => 'woocommerce.products.write',
 		'g2rd_update-woo-order-status'     => 'woocommerce.orders.status',
 		'g2rd_create-woo-refund'           => 'woocommerce.refunds.write',
 	];
