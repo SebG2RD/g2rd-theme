@@ -1988,7 +1988,7 @@ class McpAbilities {
 					'description' => $tool['description'],
 					'inputSchema' => $tool['inputSchema'],
 				],
-				$this->registry
+				$tools
 			)
 		);
 	}

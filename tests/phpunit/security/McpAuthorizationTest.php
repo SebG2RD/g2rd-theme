@@ -49,6 +49,21 @@ final class McpAuthorizationTest extends TestCase {
 		}
 	}
 
+	public function test_listing_shows_only_what_the_token_may_call(): void {
+		$abilities = new McpAbilities();
+		$names     = static fn( array $gate ): array => array_column( $abilities->list_tools( $gate ), 'name' );
+
+		$this->assertSame( [ 'g2rd_get-post', 'g2rd_get-post-meta', 'g2rd_list-posts' ], $this->sorted( $names( [ 'permissions' => [ 'wordpress.posts.read' ], 'scope' => 'editor' ] ) ) );
+		$this->assertSame( [], $names( [ 'permissions' => [ 'wordpress.posts.write' ], 'scope' => 'read_only' ] ) );
+		$this->assertContains( 'g2rd_create-post', $names( [ 'permissions' => null, 'scope' => 'read_only' ] ) );
+	}
+
+	private function sorted( array $names ): array {
+		sort( $names );
+
+		return $names;
+	}
+
 	public function test_only_core_or_external_permissions_are_assignable(): void {
 		$this->assertTrue( McpAuthorization::is_assignable( 'wordpress.posts.read' ) );
 		$this->assertTrue( McpAuthorization::is_assignable( 'ext.facture_list' ) );
