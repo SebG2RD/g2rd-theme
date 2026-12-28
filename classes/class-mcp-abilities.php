@@ -68,6 +68,7 @@ class McpAbilities {
 		'mcp_fluent_forms_write' => McpFluentFormsWrite::class,
 		'mcp_fluentcart_write'   => McpFluentCartWrite::class,
 		'mcp_woo_order_notes'    => McpWooOrderWrite::class,
+		'mcp_woo_store_write'    => McpWooStore::class,
 	];
 
 	/** Extension requise par les outils d'une intégration. */
@@ -1940,7 +1941,7 @@ class McpAbilities {
 		foreach ( self::WRITE_ADAPTERS as $adapter ) {
 			$this->registry += $adapter::tools();
 		}
-		$this->registry += McpSiteEditor::tools() + self::operation_tools();
+		$this->registry += McpSiteEditor::tools() + McpWooStore::read_tools() + self::operation_tools();
 
 		$extended = \apply_filters( 'g2rd_mcp_abilities', $this->registry );
 
@@ -2269,6 +2270,14 @@ class McpAbilities {
 		foreach ( \array_keys( McpSiteEditor::read_tools() ) as $tool ) {
 			$site[ $tool ] = function ( array $a, array $g ) use ( $tool ): array {
 				$result = McpSiteEditor::read( $tool, $a, (int) ( $g['user_id'] ?? 0 ) );
+
+				return $result['ok'] ? $this->tool_success( (string) \wp_json_encode( $result['data'] ) ) : $this->tool_error( $result['error'] );
+			};
+		}
+
+		foreach ( \array_keys( McpWooStore::read_tools() ) as $tool ) {
+			$site[ $tool ] = function ( array $a, array $g ) use ( $tool ): array {
+				$result = McpWooStore::read( $tool, $a, (int) ( $g['user_id'] ?? 0 ) );
 
 				return $result['ok'] ? $this->tool_success( (string) \wp_json_encode( $result['data'] ) ) : $this->tool_error( $result['error'] );
 			};

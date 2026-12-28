@@ -152,6 +152,8 @@ g2rd-theme/
 │   ├── class-mcp-operations.php               # Opérations en file : sceau, idempotence, suivi, simulation
 │   ├── class-mcp-rate-limiter.php             # Rate limiter par token/IP
 │   ├── class-mcp-site-editor.php              # Outils MCP éditeur de site, révisions, corbeille, commentaires
+│   ├── class-mcp-rest-bridge.php              # Appels REST internes sous le compte du jeton (outils MCP)
+│   ├── class-mcp-woo-store.php                # Outils MCP boutique WooCommerce (wc/v3)
 │   ├── class-mcp-security-gate.php            # Validation des tokens Bearer — authentification MCP
 │   ├── class-mcp-token-manager.php            # CRUD tokens MCP (création, révocation, purge BD)
 │   │
@@ -470,9 +472,12 @@ Désactivées par défaut, toujours confirmées par e-mail, réservées aux jeto
 | `mcp_fluent_forms_write` | `McpFluentFormsWrite` | titre et statut d'un formulaire, statut et note d'une entrée |
 | `mcp_fluentcart_write` | `McpFluentCartWrite` | note sur une commande |
 | `mcp_woo_order_notes` | `McpWooOrderWrite` | note privée sur une commande |
+| `mcp_woo_store_write` | `McpWooStore` | catégorie/étiquette, coupon, stock, statut de commande, remboursement enregistré |
 
-Montants, remboursements et statuts de commande sont volontairement exclus (il faut d'abord
-l'idempotence). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.php`.
+WooCommerce (`McpWooStore`) : tout passe par `wc/v3` en interne ; lectures (classements, coupons,
+taxes et livraison, ventes) sans donnée client ni passerelle. Un remboursement n'envoie **jamais**
+d'argent (`api_refund: false`) ; statut et remboursement exigent l'état attendu (rejoués, ils
+échouent), risque 3. FluentCart et Fluent Forms : ni montants ni remboursements. Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.php`.
 
 ### Registre : lectures, écritures, métadonnées
 
@@ -620,6 +625,7 @@ La page d'options React (`blocks/g2rd-options-page/`) gère les features via `Th
 | `mcp_fluent_forms_write` | `class-mcp-fluent-forms-write.php` | non (idem) |
 | `mcp_fluentcart_write` | `class-mcp-fluent-cart-write.php` | non (idem) |
 | `mcp_woo_order_notes` | `class-mcp-woo-order-write.php` | non (idem) |
+| `mcp_woo_store_write` | `class-mcp-woo-store.php` | non (idem) |
 
 ### Suivi des clics de contact (v1.42.0+)
 

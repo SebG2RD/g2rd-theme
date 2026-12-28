@@ -172,13 +172,13 @@ class McpWooOrderWrite {
 		}
 	}
 
-	// ── Aides privées ─────────────────────────────────────────────────────────
+	// ── Aides ─────────────────────────────────────────────────────────
 
 	/**
 	 * @param int $id Identifiant.
 	 * @return \WC_Order|null Commande modifiable : ni remboursement, ni corbeille, ni brouillon de paiement.
 	 */
-	private static function order( int $id ): ?\WC_Order {
+	public static function order( int $id ): ?\WC_Order {
 		$order = \wc_get_order( $id );
 		if ( ! $order instanceof \WC_Order || 'shop_order' !== $order->get_type() || 'checkout-draft' === $order->get_status() ) {
 			return null;

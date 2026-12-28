@@ -171,6 +171,10 @@ class ThemeOptions {
             'label'       => 'Notes de commande WooCommerce via MCP',
             'description' => 'Permet à un agent IA muni d’un jeton autorisé d’ajouter une note privée à une commande, après confirmation par e-mail. Le client n’est pas prévenu. Désactivé par défaut.',
         ],
+        'mcp_woo_store_write' => [
+            'label'       => 'Gestion de la boutique WooCommerce via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé de gérer catégories, coupons et stocks, de changer le statut d’une commande et d’enregistrer un remboursement (sans envoi d’argent), après confirmation par e-mail. Désactivé par défaut.',
+        ],
         'contact_tracking' => [
             'label'       => 'Suivi des clics de contact',
             'description' => 'Compte les clics sur les liens téléphone et e-mail, envoie un événement à Google Analytics et affiche les compteurs dans le tableau de bord. Nécessite une licence active.',
@@ -187,6 +191,7 @@ class ThemeOptions {
         'mcp_fluent_forms_write'   => false,
         'mcp_fluentcart_write'     => false,
         'mcp_woo_order_notes'      => false,
+        'mcp_woo_store_write'      => false,
     ];
 
     private const BLOCKS = [

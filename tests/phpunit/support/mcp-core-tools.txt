@@ -40,6 +40,8 @@ g2rd_get-theme-info read_only read wordpress.site.read legacy
 g2rd_get-users read_only list_users wordpress.users.read legacy
 g2rd_get-woo-order read_only manage_options woocommerce.orders.read legacy
 g2rd_get-woo-product read_only edit_posts woocommerce.products.read legacy
+g2rd_get-woo-sales-report read_only manage_woocommerce woocommerce.reports.read explicit
+g2rd_get-woo-store-config read_only manage_woocommerce woocommerce.settings.read explicit
 g2rd_get-woo-variation read_only edit_posts woocommerce.products.read legacy
 g2rd_list-block-types read_only edit_posts wordpress.design.read explicit
 g2rd_list-categories read_only read wordpress.terms.read legacy
@@ -61,8 +63,10 @@ g2rd_list-revisions read_only edit_posts wordpress.history.read explicit
 g2rd_list-tags read_only read wordpress.terms.read legacy
 g2rd_list-templates read_only edit_theme_options wordpress.design.read explicit
 g2rd_list-themes read_only read wordpress.site.read legacy
+g2rd_list-woo-coupons read_only manage_woocommerce woocommerce.coupons.read explicit
 g2rd_list-woo-orders read_only manage_options woocommerce.orders.read legacy
 g2rd_list-woo-products read_only edit_posts woocommerce.products.read legacy
+g2rd_list-woo-terms read_only manage_woocommerce woocommerce.products.read explicit
 g2rd_list-woo-variations read_only edit_posts woocommerce.products.read legacy
 g2rd_moderate-comment editor moderate_comments wordpress.comments.write explicit
 g2rd_reset-template editor edit_theme_options wordpress.design.write explicit

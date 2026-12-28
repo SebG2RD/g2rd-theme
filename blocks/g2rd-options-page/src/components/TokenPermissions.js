@@ -24,6 +24,10 @@ const RESOURCES = {
 	batch:    __( 'Lots d’opérations', 'g2rd' ),
 	products: __( 'Produits', 'g2rd' ),
 	orders:   __( 'Commandes', 'g2rd' ),
+	refunds:  __( 'Remboursements', 'g2rd' ),
+	coupons:  __( 'Coupons', 'g2rd' ),
+	settings: __( 'Taxes et livraison', 'g2rd' ),
+	reports:  __( 'Ventes', 'g2rd' ),
 	forms:    __( 'Formulaires', 'g2rd' ),
 	entries:  __( 'Entrées', 'g2rd' ),
 };
@@ -34,6 +38,7 @@ const ACTIONS = {
 	write:   __( 'écrire', 'g2rd' ),
 	manage:  __( 'gérer', 'g2rd' ),
 	delete:  __( 'supprimer', 'g2rd' ),
+	status:  __( 'changer le statut', 'g2rd' ),
 	execute: __( 'exécuter', 'g2rd' ),
 };
 

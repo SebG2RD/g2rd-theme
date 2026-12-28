@@ -689,7 +689,7 @@ class McpConfirmationQueue {
 		$plain = $this->crypto->decrypt( (string) ( $entry['arguments_enc'] ?? '' ) );
 		$args  = false === $plain ? [] : (array) \json_decode( $plain, true );
 
-		foreach ( [ 'post_id', 'media_id', 'attachment_id', 'product_id', 'variation_id', 'order_id', 'form_id', 'entry_id', 'item_id' ] as $key ) {
+		foreach ( [ 'post_id', 'media_id', 'attachment_id', 'product_id', 'variation_id', 'order_id', 'form_id', 'entry_id', 'item_id', 'id' ] as $key ) {
 			if ( isset( $args[ $key ] ) && \is_scalar( $args[ $key ] ) ) {
 				// Articles, médias et produits partagent la même table d'identifiants.
 				$kind = \in_array( $key, [ 'post_id', 'media_id', 'attachment_id', 'product_id', 'variation_id' ], true ) ? 'post' : $key;

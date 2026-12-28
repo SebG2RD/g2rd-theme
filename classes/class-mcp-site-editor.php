@@ -39,47 +39,35 @@ class McpSiteEditor {
 		return self::read_tools() + self::write_tools();
 	}
 
-	/**
-	 * @param array<string, array<string, mixed>> $tools Définitions par nom.
-	 * @return array<string, array<string, mixed>>
-	 */
-	private static function named( array $tools ): array {
-		foreach ( $tools as $name => $tool ) {
-			$tools[ $name ] = [ 'name' => $name ] + $tool;
-		}
-
-		return $tools;
-	}
-
 	/** @return array<string, array<string, mixed>> */
 	public static function read_tools(): array {
-		return self::named( [
-			'g2rd_list-block-types'    => self::define( 'Lists registered blocks (core, G2RD, child theme, plugins) with their attributes.', 'read_only', 'edit_posts', [ 'namespace' => [ 'type' => 'string', 'description' => 'Filter, e.g. "g2rd".' ] ] ),
-			'g2rd_validate-blocks'     => self::define( 'Parses block markup and reports unknown blocks and forbidden HTML. Writes nothing.', 'read_only', 'edit_posts', [ 'content' => [ 'type' => 'string' ] ], [ 'content' ] ),
-			'g2rd_list-patterns'       => self::define( 'Lists block patterns. Pass "name" to get one pattern with its content.', 'read_only', 'edit_posts', [ 'name' => [ 'type' => 'string' ] ] ),
-			'g2rd_list-templates'      => self::define( 'Lists site editor templates or template parts.', 'read_only', 'edit_theme_options', [ 'type' => self::enum( \array_keys( self::TEMPLATE_ROUTES ) ) ], [ 'type' ] ),
-			'g2rd_get-template'        => self::define( 'Returns the block markup of one template or template part.', 'read_only', 'edit_theme_options', [ 'type' => self::enum( \array_keys( self::TEMPLATE_ROUTES ) ), 'id' => [ 'type' => 'string', 'description' => 'theme//slug' ] ], [ 'type', 'id' ] ),
-			'g2rd_get-global-styles'   => self::define( 'Returns the user global styles and settings, and the style variations of the theme.', 'read_only', 'edit_theme_options', [] ),
-			'g2rd_list-content-blocks' => self::define( 'Lists reusable blocks or navigation menus. Pass "id" to get one with its content.', 'read_only', 'edit_posts', [ 'type' => self::enum( \array_keys( self::CONTENT_BLOCKS ) ), 'id' => [ 'type' => 'integer', 'minimum' => 1 ] ], [ 'type' ] ),
-			'g2rd_list-revisions'      => self::define( 'Lists the revisions of a post or page.', 'read_only', 'edit_posts', [ 'post_id' => [ 'type' => 'integer', 'minimum' => 1 ] ], [ 'post_id' ] ),
-			'g2rd_list-comments'       => self::define( 'Lists comments without e-mail or IP addresses.', 'read_only', 'moderate_comments', [ 'post_id' => [ 'type' => 'integer', 'minimum' => 1 ], 'status' => self::enum( [ 'hold', 'approve', 'spam', 'trash', 'all' ] ) ] ),
+		return McpRestBridge::named( [
+			'g2rd_list-block-types'    => McpRestBridge::define( 'Lists registered blocks (core, G2RD, child theme, plugins) with their attributes.', 'read_only', 'edit_posts', [ 'namespace' => [ 'type' => 'string', 'description' => 'Filter, e.g. "g2rd".' ] ] ),
+			'g2rd_validate-blocks'     => McpRestBridge::define( 'Parses block markup and reports unknown blocks and forbidden HTML. Writes nothing.', 'read_only', 'edit_posts', [ 'content' => [ 'type' => 'string' ] ], [ 'content' ] ),
+			'g2rd_list-patterns'       => McpRestBridge::define( 'Lists block patterns. Pass "name" to get one pattern with its content.', 'read_only', 'edit_posts', [ 'name' => [ 'type' => 'string' ] ] ),
+			'g2rd_list-templates'      => McpRestBridge::define( 'Lists site editor templates or template parts.', 'read_only', 'edit_theme_options', [ 'type' => McpRestBridge::enum( \array_keys( self::TEMPLATE_ROUTES ) ) ], [ 'type' ] ),
+			'g2rd_get-template'        => McpRestBridge::define( 'Returns the block markup of one template or template part.', 'read_only', 'edit_theme_options', [ 'type' => McpRestBridge::enum( \array_keys( self::TEMPLATE_ROUTES ) ), 'id' => [ 'type' => 'string', 'description' => 'theme//slug' ] ], [ 'type', 'id' ] ),
+			'g2rd_get-global-styles'   => McpRestBridge::define( 'Returns the user global styles and settings, and the style variations of the theme.', 'read_only', 'edit_theme_options', [] ),
+			'g2rd_list-content-blocks' => McpRestBridge::define( 'Lists reusable blocks or navigation menus. Pass "id" to get one with its content.', 'read_only', 'edit_posts', [ 'type' => McpRestBridge::enum( \array_keys( self::CONTENT_BLOCKS ) ), 'id' => [ 'type' => 'integer', 'minimum' => 1 ] ], [ 'type' ] ),
+			'g2rd_list-revisions'      => McpRestBridge::define( 'Lists the revisions of a post or page.', 'read_only', 'edit_posts', [ 'post_id' => [ 'type' => 'integer', 'minimum' => 1 ] ], [ 'post_id' ] ),
+			'g2rd_list-comments'       => McpRestBridge::define( 'Lists comments without e-mail or IP addresses.', 'read_only', 'moderate_comments', [ 'post_id' => [ 'type' => 'integer', 'minimum' => 1 ], 'status' => McpRestBridge::enum( [ 'hold', 'approve', 'spam', 'trash', 'all' ] ) ] ),
 		] );
 	}
 
 	/** @return array<string, array<string, mixed>> */
 	public static function write_tools(): array {
-		$type    = self::enum( \array_keys( self::TEMPLATE_ROUTES ) );
+		$type    = McpRestBridge::enum( \array_keys( self::TEMPLATE_ROUTES ) );
 		$string  = [ 'type' => 'string' ];
 		$id      = [ 'type' => 'integer', 'minimum' => 1 ];
 
-		return self::named( [
-			'g2rd_update-template'      => self::define( 'Customises a template or template part (requires confirmation).', 'editor', 'edit_theme_options', [ 'type' => $type, 'id' => $string, 'content' => $string, 'title' => $string ], [ 'type', 'id', 'content' ] ),
-			'g2rd_reset-template'       => self::define( 'Removes the customisation of a template: the theme file applies again (requires confirmation).', 'editor', 'edit_theme_options', [ 'type' => $type, 'id' => $string ], [ 'type', 'id' ] ),
-			'g2rd_save-content-block'   => self::define( 'Creates or updates a reusable block or a navigation menu (requires confirmation).', 'editor', 'edit_posts', [ 'type' => self::enum( \array_keys( self::CONTENT_BLOCKS ) ), 'id' => $id, 'title' => $string, 'content' => $string ], [ 'type', 'title', 'content' ] ),
-			'g2rd_update-global-styles' => self::define( 'Merges styles and settings into the user global styles. Custom CSS is refused (requires confirmation).', 'editor', 'edit_theme_options', [ 'styles' => [ 'type' => 'object' ], 'settings' => [ 'type' => 'object' ] ] ),
-			'g2rd_restore-revision'     => self::define( 'Restores a revision of a post or page (requires confirmation).', 'editor', 'edit_posts', [ 'revision_id' => $id ], [ 'revision_id' ] ),
-			'g2rd_restore-post'         => self::define( 'Restores a post or page from the trash, as a draft (requires confirmation).', 'editor', 'delete_posts', [ 'post_id' => $id ], [ 'post_id' ] ),
-			'g2rd_moderate-comment'     => self::define( 'Approves, holds, marks as spam or trashes a comment (requires confirmation).', 'editor', 'moderate_comments', [ 'comment_id' => $id, 'status' => self::enum( [ 'approve', 'hold', 'spam', 'trash' ] ) ], [ 'comment_id', 'status' ] ),
+		return McpRestBridge::named( [
+			'g2rd_update-template'      => McpRestBridge::define( 'Customises a template or template part (requires confirmation).', 'editor', 'edit_theme_options', [ 'type' => $type, 'id' => $string, 'content' => $string, 'title' => $string ], [ 'type', 'id', 'content' ] ),
+			'g2rd_reset-template'       => McpRestBridge::define( 'Removes the customisation of a template: the theme file applies again (requires confirmation).', 'editor', 'edit_theme_options', [ 'type' => $type, 'id' => $string ], [ 'type', 'id' ] ),
+			'g2rd_save-content-block'   => McpRestBridge::define( 'Creates or updates a reusable block or a navigation menu (requires confirmation).', 'editor', 'edit_posts', [ 'type' => McpRestBridge::enum( \array_keys( self::CONTENT_BLOCKS ) ), 'id' => $id, 'title' => $string, 'content' => $string ], [ 'type', 'title', 'content' ] ),
+			'g2rd_update-global-styles' => McpRestBridge::define( 'Merges styles and settings into the user global styles. Custom CSS is refused (requires confirmation).', 'editor', 'edit_theme_options', [ 'styles' => [ 'type' => 'object' ], 'settings' => [ 'type' => 'object' ] ] ),
+			'g2rd_restore-revision'     => McpRestBridge::define( 'Restores a revision of a post or page (requires confirmation).', 'editor', 'edit_posts', [ 'revision_id' => $id ], [ 'revision_id' ] ),
+			'g2rd_restore-post'         => McpRestBridge::define( 'Restores a post or page from the trash, as a draft (requires confirmation).', 'editor', 'delete_posts', [ 'post_id' => $id ], [ 'post_id' ] ),
+			'g2rd_moderate-comment'     => McpRestBridge::define( 'Approves, holds, marks as spam or trashes a comment (requires confirmation).', 'editor', 'moderate_comments', [ 'comment_id' => $id, 'status' => McpRestBridge::enum( [ 'approve', 'hold', 'spam', 'trash' ] ) ], [ 'comment_id', 'status' ] ),
 		] );
 	}
 
@@ -97,18 +85,11 @@ class McpSiteEditor {
 	 * @return array{ok: bool, data: mixed, error: string}
 	 */
 	public static function read( string $name, array $args, int $user_id ): array {
-		$previous = \get_current_user_id();
-		\wp_set_current_user( $user_id );
-
-		try {
-			if ( ! \current_user_can( (string) ( self::read_tools()[ $name ]['wp_capability'] ?? 'do_not_allow' ) ) ) {
-				return self::failure( 'Insufficient capability.' );
-			}
-
-			return self::read_as_current_user( $name, $args );
-		} finally {
-			\wp_set_current_user( $previous );
-		}
+		return McpRestBridge::as_user(
+			$user_id,
+			(string) ( self::read_tools()[ $name ]['wp_capability'] ?? 'do_not_allow' ),
+			static fn(): array => self::read_as_current_user( $name, $args )
+		);
 	}
 
 	/**
@@ -154,13 +135,13 @@ class McpSiteEditor {
 		switch ( $name ) {
 			case 'g2rd_update-template':
 				$body = [ 'content' => (string) $args['content'] ] + ( isset( $args['title'] ) ? [ 'title' => \sanitize_text_field( (string) $args['title'] ) ] : [] );
-				return self::outcome( self::rest( 'POST', self::template_route( $args ), $body ) );
+				return self::outcome( McpRestBridge::call( 'POST', self::template_route( $args ), $body ) );
 			case 'g2rd_reset-template':
-				return self::outcome( self::rest( 'DELETE', self::template_route( $args ), [ 'force' => true ] ) );
+				return self::outcome( McpRestBridge::call( 'DELETE', self::template_route( $args ), [ 'force' => true ] ) );
 			case 'g2rd_save-content-block':
 				$route = self::CONTENT_BLOCKS[ (string) $args['type'] ] . ( empty( $args['id'] ) ? '' : '/' . \absint( $args['id'] ) );
 				return self::outcome(
-					self::rest(
+					McpRestBridge::call(
 						'POST',
 						$route,
 						[
@@ -261,6 +242,7 @@ class McpSiteEditor {
 		$found = false !== \strpos( $html, '<?' ) ? [ 'PHP or processing instruction' ] : [];
 		// Dans <svg> ou <math>, le navigateur lit comme du HTML le contenu de <style> ou <title>,
 		// que l'analyseur prend pour du texte : seconde passe avec ces balises neutralisées.
+		// phpcs:ignore PHPCS_SecurityAudit.BadFunctions.PregReplace.PregReplaceWeird -- motif constant, sans /e.
 		$unwrapped = (string) \preg_replace( '#<(/?)(style|title|textarea|xmp|noembed|noframes|noscript|plaintext)\b#i', '<$1x-$2', $html );
 
 		return \array_merge( $found, self::forbidden_tags( $html ), $unwrapped === $html ? [] : self::forbidden_tags( $unwrapped ) );
@@ -341,12 +323,12 @@ class McpSiteEditor {
 						];
 					}
 				}
-				return self::success( $blocks );
+				return McpRestBridge::success( $blocks );
 			case 'g2rd_validate-blocks':
-				return self::success( self::inspect( (string) ( $args['content'] ?? '' ) ) );
+				return McpRestBridge::success( self::inspect( (string) ( $args['content'] ?? '' ) ) );
 			case 'g2rd_list-patterns':
 				$wanted = (string) ( $args['name'] ?? '' );
-				$result = self::rest( 'GET', '/wp/v2/block-patterns/patterns' );
+				$result = McpRestBridge::call( 'GET', '/wp/v2/block-patterns/patterns' );
 				if ( '' !== $result['error'] ) {
 					return $result;
 				}
@@ -355,26 +337,26 @@ class McpSiteEditor {
 					if ( '' === $wanted ) {
 						$patterns[] = \array_intersect_key( $pattern, \array_flip( [ 'name', 'title', 'categories' ] ) );
 					} elseif ( $wanted === $pattern['name'] ) {
-						return self::success( $pattern );
+						return McpRestBridge::success( $pattern );
 					}
 				}
-				return '' === $wanted ? self::success( $patterns ) : self::failure( 'Pattern not found.' );
+				return '' === $wanted ? McpRestBridge::success( $patterns ) : McpRestBridge::failure( 'Pattern not found.' );
 			case 'g2rd_list-templates':
-				$result = self::rest( 'GET', self::TEMPLATE_ROUTES[ $args['type'] ?? '' ] ?? '' );
+				$result = McpRestBridge::call( 'GET', self::TEMPLATE_ROUTES[ $args['type'] ?? '' ] ?? '' );
 				return '' === $result['error']
-					? self::success( \array_map( static fn( array $t ): array => self::template_summary( $t ), (array) $result['data'] ) )
+					? McpRestBridge::success( \array_map( static fn( array $t ): array => self::template_summary( $t ), (array) $result['data'] ) )
 					: $result;
 			case 'g2rd_get-template':
-				$result = self::rest( 'GET', self::template_route( $args ), [ 'context' => 'edit' ] );
+				$result = McpRestBridge::call( 'GET', self::template_route( $args ), [ 'context' => 'edit' ] );
 				return '' === $result['error']
-					? self::success( self::template_summary( (array) $result['data'] ) + [ 'content' => (string) ( $result['data']['content']['raw'] ?? '' ) ] )
+					? McpRestBridge::success( self::template_summary( (array) $result['data'] ) + [ 'content' => (string) ( $result['data']['content']['raw'] ?? '' ) ] )
 					: $result;
 			case 'g2rd_get-global-styles':
-				$current = self::rest( 'GET', '/wp/v2/global-styles/' . \WP_Theme_JSON_Resolver::get_user_global_styles_post_id(), [ 'context' => 'edit' ] );
+				$current = McpRestBridge::call( 'GET', '/wp/v2/global-styles/' . \WP_Theme_JSON_Resolver::get_user_global_styles_post_id(), [ 'context' => 'edit' ] );
 				if ( '' !== $current['error'] ) {
 					return $current;
 				}
-				return self::success(
+				return McpRestBridge::success(
 					[
 						'styles'     => $current['data']['styles'] ?? [],
 						'settings'   => $current['data']['settings'] ?? [],
@@ -384,7 +366,7 @@ class McpSiteEditor {
 			case 'g2rd_list-content-blocks':
 				$route  = self::CONTENT_BLOCKS[ $args['type'] ?? '' ] ?? '';
 				$id     = \absint( $args['id'] ?? 0 );
-				$result = self::rest( 'GET', $route . ( $id ? '/' . $id : '' ), [ 'context' => 'edit' ] + ( $id ? [] : [ 'per_page' => 100 ] ) );
+				$result = McpRestBridge::call( 'GET', $route . ( $id ? '/' . $id : '' ), [ 'context' => 'edit' ] + ( $id ? [] : [ 'per_page' => 100 ] ) );
 				if ( '' !== $result['error'] ) {
 					return $result;
 				}
@@ -393,7 +375,7 @@ class McpSiteEditor {
 					'title'  => (string) ( $b['title']['raw'] ?? '' ),
 					'status' => (string) ( $b['status'] ?? '' ),
 				];
-				return self::success(
+				return McpRestBridge::success(
 					$id
 						? $summary( $result['data'] ) + [ 'content' => (string) ( $result['data']['content']['raw'] ?? '' ) ]
 						: \array_map( $summary, (array) $result['data'] )
@@ -401,9 +383,9 @@ class McpSiteEditor {
 			case 'g2rd_list-revisions':
 				$post = self::editable_content( \absint( $args['post_id'] ?? 0 ) );
 				if ( null === $post ) {
-					return self::failure( 'Post not found or not allowed.' );
+					return McpRestBridge::failure( 'Post not found or not allowed.' );
 				}
-				return self::success(
+				return McpRestBridge::success(
 					\array_values(
 						\array_map(
 							static fn( $r ): array => [
@@ -424,7 +406,7 @@ class McpSiteEditor {
 						'number'  => 50,
 					]
 				);
-				return self::success(
+				return McpRestBridge::success(
 					\array_map(
 						static fn( $c ): array => [
 							'comment_id' => (int) $c->comment_ID,
@@ -439,7 +421,7 @@ class McpSiteEditor {
 				);
 		}
 
-		return self::failure( 'Unknown tool.' );
+		return McpRestBridge::failure( 'Unknown tool.' );
 	}
 
 	/**
@@ -476,7 +458,7 @@ class McpSiteEditor {
 	/** @param array<string, mixed> $args « styles » et « settings ». */
 	private static function update_global_styles( array $args ): array {
 		$route   = '/wp/v2/global-styles/' . \WP_Theme_JSON_Resolver::get_user_global_styles_post_id();
-		$current = self::rest( 'GET', $route, [ 'context' => 'edit' ] );
+		$current = McpRestBridge::call( 'GET', $route, [ 'context' => 'edit' ] );
 		if ( '' !== $current['error'] ) {
 			return self::outcome( $current );
 		}
@@ -488,29 +470,7 @@ class McpSiteEditor {
 			}
 		}
 
-		return self::outcome( self::rest( 'POST', $route, $body ) );
-	}
-
-	/**
-	 * @param string               $method Verbe HTTP.
-	 * @param string               $route  Route interne, vide si la demande est mal formée.
-	 * @param array<string, mixed> $params Paramètres.
-	 * @return array{ok: bool, data: mixed, error: string}
-	 */
-	private static function rest( string $method, string $route, array $params = [] ): array {
-		if ( '' === $route ) {
-			return self::failure( 'Invalid type or identifier.' );
-		}
-
-		$request = new \WP_REST_Request( $method, $route );
-		foreach ( $params as $key => $value ) {
-			$request->set_param( $key, $value );
-		}
-		$response = \rest_do_request( $request );
-
-		return $response->is_error()
-			? self::failure( $response->as_error()->get_error_message() )
-			: self::success( \rest_get_server()->response_to_data( $response, false ) );
+		return self::outcome( McpRestBridge::call( 'POST', $route, $body ) );
 	}
 
 	/** @param array{ok: bool, data: mixed, error: string} $result */
@@ -526,53 +486,6 @@ class McpSiteEditor {
 		return [
 			'ok'    => $ok,
 			'error' => $ok ? '' : $error,
-		];
-	}
-
-	/** @return array{ok: bool, data: mixed, error: string} */
-	private static function success( mixed $data ): array {
-		return [
-			'ok'    => true,
-			'data'  => $data,
-			'error' => '',
-		];
-	}
-
-	/** @return array{ok: bool, data: mixed, error: string} */
-	private static function failure( string $error ): array {
-		return [
-			'ok'    => false,
-			'data'  => null,
-			'error' => $error,
-		];
-	}
-
-	/** @param array<int, string> $values */
-	private static function enum( array $values ): array {
-		return [
-			'type' => 'string',
-			'enum' => $values,
-		];
-	}
-
-	/**
-	 * @param string               $description Description.
-	 * @param string               $scope      Portée.
-	 * @param string               $capability Capacité WordPress.
-	 * @param array<string, mixed> $properties Propriétés du schéma.
-	 * @param array<int, string>   $required   Propriétés obligatoires.
-	 * @return array<string, mixed>
-	 */
-	private static function define( string $description, string $scope, string $capability, array $properties, array $required = [] ): array {
-		return [
-			'description'    => $description,
-			'required_scope' => $scope,
-			'wp_capability'  => $capability,
-			'inputSchema'    => [
-				'type'       => 'object',
-				'properties' => [] === $properties ? new \stdClass() : $properties,
-				'required'   => $required,
-			],
 		];
 	}
 }

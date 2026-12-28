@@ -112,6 +112,16 @@ class McpAuthorization {
 		'g2rd_restore-revision'            => 'wordpress.history.write',
 		'g2rd_restore-post'                => 'wordpress.history.write',
 		'g2rd_moderate-comment'            => 'wordpress.comments.write',
+		'g2rd_list-woo-terms'              => 'woocommerce.products.read',
+		'g2rd_list-woo-coupons'            => 'woocommerce.coupons.read',
+		'g2rd_get-woo-store-config'        => 'woocommerce.settings.read',
+		'g2rd_get-woo-sales-report'        => 'woocommerce.reports.read',
+		'g2rd_save-woo-term'               => 'woocommerce.products.write',
+		'g2rd_save-woo-coupon'             => 'woocommerce.coupons.write',
+		'g2rd_delete-woo-coupon'           => 'woocommerce.coupons.delete',
+		'g2rd_set-woo-stock'               => 'woocommerce.products.write',
+		'g2rd_update-woo-order-status'     => 'woocommerce.orders.status',
+		'g2rd_create-woo-refund'           => 'woocommerce.refunds.write',
 	];
 
 	/**
@@ -155,11 +165,11 @@ class McpAuthorization {
 		if ( \str_ends_with( $permission, '.read' ) ) {
 			return 0;
 		}
-		if ( \str_ends_with( $permission, '.delete' ) || \str_ends_with( $permission, '.manage' ) || 'wordpress.batch' === $permission ) { // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
+		if ( \str_ends_with( $permission, '.delete' ) || \str_ends_with( $permission, '.manage' ) || \in_array( $permission, [ 'wordpress.batch', 'woocommerce.orders.status', 'woocommerce.refunds.write' ], true ) ) { // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
 			return 3;
 		}
 
-		return \in_array( $permission, [ 'wordpress.options.write', 'wordpress.design.write' ], true ) ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
+		return \in_array( $permission, [ 'wordpress.options.write', 'wordpress.design.write', 'woocommerce.coupons.write' ], true ) ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
 	}
 
 	/** @return bool True pour un outil qui modifie (tout ce qui n'est pas une permission « .read »). */
