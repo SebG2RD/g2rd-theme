@@ -83,6 +83,7 @@ return array(
     'G2RD\\McpEncryption' => $baseDir . '/classes/class-mcp-encryption.php',
     'G2RD\\McpEnvironmentPolicy' => $baseDir . '/classes/class-mcp-environment-policy.php',
     'G2RD\\McpFluentCartOrders' => $baseDir . '/classes/class-mcp-fluent-cart-orders.php',
+    'G2RD\\McpFluentCartStore' => $baseDir . '/classes/class-mcp-fluent-cart-store.php',
     'G2RD\\McpFluentCartWrite' => $baseDir . '/classes/class-mcp-fluent-cart-write.php',
     'G2RD\\McpFluentForms' => $baseDir . '/classes/class-mcp-fluent-forms.php',
     'G2RD\\McpFluentFormsWrite' => $baseDir . '/classes/class-mcp-fluent-forms-write.php',

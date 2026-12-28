@@ -28,6 +28,7 @@ const RESOURCES = {
 	coupons:  __( 'Coupons', 'g2rd' ),
 	settings: __( 'Taxes et livraison', 'g2rd' ),
 	reports:  __( 'Ventes', 'g2rd' ),
+	subscriptions: __( 'Abonnements', 'g2rd' ),
 	forms:    __( 'Formulaires', 'g2rd' ),
 	entries:  __( 'Entrées', 'g2rd' ),
 };

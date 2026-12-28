@@ -154,6 +154,7 @@ g2rd-theme/
 │   ├── class-mcp-site-editor.php              # Outils MCP éditeur de site, révisions, corbeille, commentaires
 │   ├── class-mcp-rest-bridge.php              # Appels REST internes sous le compte du jeton (outils MCP)
 │   ├── class-mcp-woo-store.php                # Outils MCP boutique WooCommerce (wc/v3)
+│   ├── class-mcp-fluent-cart-store.php        # Outils MCP boutique FluentCart (classes de ressources)
 │   ├── class-mcp-security-gate.php            # Validation des tokens Bearer — authentification MCP
 │   ├── class-mcp-token-manager.php            # CRUD tokens MCP (création, révocation, purge BD)
 │   │
@@ -473,11 +474,14 @@ Désactivées par défaut, toujours confirmées par e-mail, réservées aux jeto
 | `mcp_fluentcart_write` | `McpFluentCartWrite` | note sur une commande |
 | `mcp_woo_order_notes` | `McpWooOrderWrite` | note privée sur une commande |
 | `mcp_woo_store_write` | `McpWooStore` | catégorie/étiquette, coupon, statut de commande, remboursement enregistré |
+| `mcp_fluentcart_store_write` | `McpFluentCartStore` | catégorie/marque, coupon (création, suppression), statut de commande |
 
 WooCommerce (`McpWooStore`) : tout passe par `wc/v3` en interne ; lectures (classements, coupons,
 taxes et livraison, ventes) sans donnée client ni passerelle. Un remboursement n'envoie **jamais**
 d'argent (`api_refund: false`) ; statut et remboursement exigent l'état attendu (rejoués, ils
-échouent), risque 3, hors lots ; commande payée obligatoire. Le stock s'écrit par les outils produit. FluentCart et Fluent Forms : ni montants ni remboursements. Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.php`.
+échouent), risque 3, hors lots ; commande payée obligatoire. Le stock s'écrit par les outils produit. FluentCart (`McpFluentCartStore`) : classes de ressources seulement, **jamais son API REST** (elle lit
+la requête HTTP en cours, pas la requête interne) ; pas de remboursement (le sien appelle la
+passerelle). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.php`.
 
 ### Registre : lectures, écritures, métadonnées
 
@@ -626,6 +630,7 @@ La page d'options React (`blocks/g2rd-options-page/`) gère les features via `Th
 | `mcp_fluentcart_write` | `class-mcp-fluent-cart-write.php` | non (idem) |
 | `mcp_woo_order_notes` | `class-mcp-woo-order-write.php` | non (idem) |
 | `mcp_woo_store_write` | `class-mcp-woo-store.php` | non (idem) |
+| `mcp_fluentcart_store_write` | `class-mcp-fluent-cart-store.php` | non (idem) |
 
 ### Suivi des clics de contact (v1.42.0+)
 

@@ -121,6 +121,15 @@ class McpAuthorization {
 		'g2rd_delete-woo-coupon'           => 'woocommerce.coupons.delete',
 		'g2rd_update-woo-order-status'     => 'woocommerce.orders.status',
 		'g2rd_create-woo-refund'           => 'woocommerce.refunds.write',
+		'g2rd_list-fluentcart-terms'         => 'fluentcart.products.read',
+		'g2rd_list-fluentcart-coupons'       => 'fluentcart.coupons.read',
+		'g2rd_get-fluentcart-tax-config'     => 'fluentcart.settings.read',
+		'g2rd_list-fluentcart-subscriptions' => 'fluentcart.subscriptions.read',
+		'g2rd_get-fluentcart-report'         => 'fluentcart.reports.read',
+		'g2rd_save-fluentcart-term'          => 'fluentcart.products.write',
+		'g2rd_create-fluentcart-coupon'      => 'fluentcart.coupons.write',
+		'g2rd_delete-fluentcart-coupon'      => 'fluentcart.coupons.delete',
+		'g2rd_update-fluentcart-order-status' => 'fluentcart.orders.status',
 	];
 
 	/**
@@ -164,11 +173,11 @@ class McpAuthorization {
 		if ( \str_ends_with( $permission, '.read' ) ) {
 			return 0;
 		}
-		if ( \str_ends_with( $permission, '.delete' ) || \str_ends_with( $permission, '.manage' ) || \in_array( $permission, [ 'wordpress.batch', 'woocommerce.orders.status', 'woocommerce.refunds.write' ], true ) ) { // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
+		if ( \str_ends_with( $permission, '.delete' ) || \str_ends_with( $permission, '.manage' ) || \in_array( $permission, [ 'wordpress.batch', 'woocommerce.orders.status', 'woocommerce.refunds.write', 'fluentcart.orders.status' ], true ) ) { // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
 			return 3;
 		}
 
-		return \in_array( $permission, [ 'wordpress.options.write', 'wordpress.design.write', 'woocommerce.coupons.write' ], true ) ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
+		return \in_array( $permission, [ 'wordpress.options.write', 'wordpress.design.write', 'woocommerce.coupons.write', 'fluentcart.coupons.write' ], true ) ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
 	}
 
 	/** @return bool True pour un outil qui modifie (tout ce qui n'est pas une permission « .read »). */

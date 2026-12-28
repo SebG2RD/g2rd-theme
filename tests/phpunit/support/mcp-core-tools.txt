@@ -20,6 +20,8 @@ g2rd_delete-woo-product editor delete_products woocommerce.products.delete legac
 g2rd_delete-woo-variation editor delete_products woocommerce.products.delete legacy
 g2rd_flush-cache editor manage_options wordpress.options.write legacy
 g2rd_get-cron-jobs read_only manage_options wordpress.site.read legacy
+g2rd_get-fluentcart-report read_only manage_options fluentcart.reports.read explicit
+g2rd_get-fluentcart-tax-config read_only manage_options fluentcart.settings.read explicit
 g2rd_get-form read_only manage_options fluentforms.forms.read legacy
 g2rd_get-global-styles read_only edit_theme_options wordpress.design.read explicit
 g2rd_get-media read_only read wordpress.media.read legacy
@@ -47,6 +49,9 @@ g2rd_list-block-types read_only edit_posts wordpress.design.read explicit
 g2rd_list-categories read_only read wordpress.terms.read legacy
 g2rd_list-comments read_only moderate_comments wordpress.comments.read explicit
 g2rd_list-content-blocks read_only edit_posts wordpress.design.read explicit
+g2rd_list-fluentcart-coupons read_only manage_options fluentcart.coupons.read explicit
+g2rd_list-fluentcart-subscriptions read_only manage_options fluentcart.subscriptions.read explicit
+g2rd_list-fluentcart-terms read_only manage_options fluentcart.products.read explicit
 g2rd_list-form-entries read_only manage_options fluentforms.entries.read legacy
 g2rd_list-forms read_only manage_options fluentforms.forms.read legacy
 g2rd_list-media read_only read wordpress.media.read legacy
