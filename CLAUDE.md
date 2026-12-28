@@ -441,11 +441,12 @@ Serveur JSON-RPC 2.0 natif exposant les CPTs et la configuration du thème à de
 
 ### Permissions des jetons (`McpAuthorization`)
 
-- Un jeton créé avec `permissions` n'appelle que les outils de ces permissions ; `permissions` nul =
-  jeton ancien, limité à la liste d'outils figée `McpAuthorization::LEGACY` (un nouvel outil ne
-  s'ouvre jamais à lui). Colonne ajoutée par `migrations/004-mcp-token-permissions.php`.
+- Un jeton créé avec `permissions` n'appelle que les outils de ces permissions (`ext.<outil>` pour un
+  outil tiers). `permissions` nul = jeton ancien : tout sauf les outils de `McpAuthorization::EXPLICIT`,
+  donc aussi les outils tiers de `g2rd_mcp_abilities`. Colonne : `migrations/004-mcp-token-permissions.php`.
+- Un nouvel outil du cœur se déclare dans `EXPLICIT`, jamais dans `LEGACY` (liste figée).
 - Contrôle à trois endroits : `tools/list`, appel (chaque opération d'un lot comprise) et
-  confirmation dans la file. Tout nouvel outil se déclare dans `McpAuthorization::EXPLICIT`.
+  confirmation dans la file.
 - Interface de choix des permissions : pas encore développée (maquette à valider).
 
 ### Écritures dans les plugins tiers
