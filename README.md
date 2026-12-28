@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.46.0** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.46.1** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,10 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.46.1**
+
+- **MCP — Tokens** : après « Créer le token », la page défile jusqu'au token (affiché une seule fois) et jusqu'aux messages d'erreur, qui apparaissaient hors de l'écran.
 
 ### **1.46.0**
 
