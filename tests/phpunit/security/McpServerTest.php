@@ -59,11 +59,12 @@ final class McpServerTest extends TestCase {
 	private function make_server( ?array $gate_return = null ): McpServer {
 		$gate = $this->getMockBuilder( McpSecurityGate::class )
 			->disableOriginalConstructor()
-			->onlyMethods( [ 'authorize' ] )
+			->onlyMethods( [ 'authorize', 'acquire_slot', 'release_slot' ] )
 			->getMock();
 
 		$gate->method( 'authorize' )
 			->willReturn( $gate_return ?? $this->allowed_result() );
+		$gate->method( 'acquire_slot' )->willReturn( '' );
 
 		return new McpServer( $gate, new McpAbilities() );
 	}

@@ -4,16 +4,15 @@
  *
  * Orchestrates the seven security layers for every inbound MCP request:
  *
- *   Layer 1 — IP lockout check          (McpRateLimiter::is_locked_out)
- *   Layer 2 — Token format + validation  (McpTokenManager::validate_token)
- *   Layer 3 — Token scope check          (McpTokenManager::scope_satisfies)
- *   Layer 4 — WordPress capability check (current_user_can)
- *   Layer 5 — IP allowlist enforcement   (token.allowed_ips)
- *   Layer 6 — Rate limiting              (McpRateLimiter::check_requests)
+ *   Layer 1 — Token validation           (McpTokenManager::validate_token), lockout of failing addresses
+ *   Layer 2 — IP allowlist enforcement   (token.allowed_ips)
+ *   Layer 3 — Quotas                     (McpRateLimiter), refused calls included
+ *   Layer 4 — Token scope check          (McpTokenManager::scope_satisfies)
+ *   Layer 5 — Granular permissions and emergency lock
+ *   Layer 6 — WordPress capability check (current_user_can)
  *   Layer 7 — Audit log                  (McpAuditLog::log)
  *
  * Fail-closed: any failed layer returns a denial result and logs the event.
- * Layers 6–7 stub points are intentionally left for SP-2 (REST endpoint).
  *
  * @package    G2RD
  * @since      1.12.0
@@ -75,23 +74,27 @@ class McpSecurityGate {
 		string $client_ip,
 		array $req_ctx = []
 	): array {
-		// Layer 1: IP lockout — fastest check, no DB hit.
-		if ( $this->limiter->is_locked_out( $client_ip ) ) {
-			return $this->deny( 0, 0, $ability_name, $input, $client_ip, 'ip_locked_out', 'IP locked out due to repeated authentication failures', $req_ctx );
-		}
-
-		// Layer 2: Token format + DB validation.
+		// Le jeton d'abord : sa vérification coûte une requête indexée, et un détenteur
+		// légitime ne doit pas être bloqué par les essais d'un autre depuis la même adresse.
 		$token_data = $this->tokens->validate_token( $raw_token );
 		if ( false === $token_data ) {
-			$this->limiter->record_auth_failure( $client_ip );
-			return $this->deny( 0, 0, $ability_name, $input, $client_ip, 'invalid_token', 'Token is invalid, expired or revoked', $req_ctx );
+			return $this->reject_unauthenticated( $ability_name, $input, $client_ip, $req_ctx );
 		}
 
 		$user_id  = $token_data['user_id'];
 		$token_id = $token_data['id'];
 
-		// Auth succeeded — reset failure counter.
-		$this->limiter->reset_auth_failures( $client_ip );
+		if ( ! $this->check_ip_allowlist( $client_ip, $token_data['allowed_ips'] ) ) {
+			return $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'ip_not_allowed', 'Client IP is not in the token allowlist', $req_ctx );
+		}
+
+		// Quotas avant les droits : un appel refusé compte aussi.
+		if ( ! $this->within_quotas( $token_id, $user_id, $ability_name, $required_scope, $input, $client_ip ) ) {
+			// Une seule ligne de journal par jeton et par minute : un flot ne doit pas le remplir.
+			return 1 === $this->limiter->hit( 'logged', 'rate:' . $token_id )
+				? $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'rate_limited', 'Too many requests — please slow down', $req_ctx )
+				: $this->refusal( $user_id, $token_id, 'rate_limited', 'Too many requests' );
+		}
 
 		// Layer 3: Scope hierarchy check.
 		if ( ! $this->tokens->scope_satisfies( $token_data['scope'], $required_scope ) ) {
@@ -112,16 +115,6 @@ class McpSecurityGate {
 		// Layer 4: WordPress capability check.
 		if ( ! $this->check_wp_capability( $user_id, $wp_capability ) ) {
 			return $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'insufficient_capability', "User lacks required WordPress capability: {$wp_capability}", $req_ctx );
-		}
-
-		// Layer 5: IP allowlist (empty list = all IPs allowed).
-		if ( ! $this->check_ip_allowlist( $client_ip, $token_data['allowed_ips'] ) ) {
-			return $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'ip_not_allowed', 'Client IP is not in the token allowlist', $req_ctx );
-		}
-
-		// Layer 6: Request rate limiting.
-		if ( ! $this->limiter->check_requests( $client_ip ) ) {
-			return $this->deny( $user_id, $token_id, $ability_name, $input, $client_ip, 'rate_limited', 'Too many requests — please slow down', $req_ctx );
 		}
 
 		// Layer 7: Audit log — allowed decision.
@@ -172,8 +165,10 @@ class McpSecurityGate {
 			return false;
 		}
 
-		if ( ! $this->limiter->check_requests( "user:{$user_id}" ) ) {
-			$this->deny( $user_id, 0, $ability_name, $input, $client_ip, 'rate_limited', 'Too many requests' );
+		if ( ! $this->limiter->allow( 'user', (string) $user_id ) || ( ! $readonly && ! $this->limiter->allow( 'write', "user:{$user_id}" ) ) ) {
+			if ( 1 === $this->limiter->hit( 'logged', 'rate:user:' . $user_id ) ) {
+				$this->deny( $user_id, 0, $ability_name, $input, $client_ip, 'rate_limited', 'Too many requests' );
+			}
 			return false;
 		}
 
@@ -190,7 +185,73 @@ class McpSecurityGate {
 		return true;
 	}
 
+	/**
+	 * Réserve une place d'exécution simultanée pour un jeton.
+	 *
+	 * @param int $token_id Jeton authentifié.
+	 * @return string|null null si le jeton exécute déjà le maximum d'appels.
+	 */
+	public function acquire_slot( int $token_id ): ?string {
+		return $this->limiter->acquire_slot( (string) $token_id );
+	}
+
+	/**
+	 * @param string $name Valeur rendue par acquire_slot().
+	 * @return void
+	 */
+	public function release_slot( string $name ): void {
+		$this->limiter->release_slot( $name );
+	}
+
 	// ── Private helpers ───────────────────────────────────────────────────────
+
+	/**
+	 * Appel sans jeton valide : compte l'échec, bloque l'adresse, borne le journal.
+	 *
+	 * @param string               $ability_name Ability visée.
+	 * @param mixed                $input        Arguments reçus.
+	 * @param string               $client_ip    Adresse du client.
+	 * @param array<string, mixed> $req_ctx      Contexte de la requête.
+	 * @return array<string, mixed> Refus.
+	 */
+	private function reject_unauthenticated( string $ability_name, mixed $input, string $client_ip, array $req_ctx ): array {
+		$failures = $this->limiter->auth_failure( $client_ip );
+
+		if ( $failures <= McpRateLimiter::AUTH_FAILURE_THRESHOLD ) {
+			return $this->deny( 0, 0, $ability_name, $input, $client_ip, 'invalid_token', 'Token is invalid, expired or revoked', $req_ctx );
+		}
+
+		// Seul le déclenchement du blocage est journalisé, pas les appels qui suivent.
+		return McpRateLimiter::AUTH_FAILURE_THRESHOLD + 1 === $failures
+			? $this->deny( 0, 0, $ability_name, $input, $client_ip, 'ip_locked_out', 'IP locked out due to repeated authentication failures', $req_ctx )
+			: $this->refusal( 0, 0, 'ip_locked_out', 'IP locked out' );
+	}
+
+	/**
+	 * @return bool False si l'un des quotas (adresse, jeton, utilisateur, outil, écritures) est dépassé.
+	 */
+	private function within_quotas( int $token_id, int $user_id, string $ability_name, string $required_scope, mixed $input, string $client_ip ): bool {
+		$operations = 'g2rd_batch' === $ability_name && \is_array( $input ) && \is_array( $input['operations'] ?? null ) ? \count( $input['operations'] ) : 1;
+		$writes     = 'read_only' !== $required_scope && McpAuthorization::is_write( $ability_name );
+
+		return $this->limiter->allow( 'ip', $client_ip )
+			&& $this->limiter->allow( 'token', (string) $token_id )
+			&& $this->limiter->allow( 'user', (string) $user_id )
+			&& $this->limiter->allow( 'tool', $token_id . '|' . $ability_name )
+			&& ( ! $writes || $this->limiter->allow( 'write', (string) $token_id, \max( 1, $operations ) ) );
+	}
+
+	/** @return array<string, mixed> Refus sans écriture au journal. */
+	private function refusal( int $user_id, int $token_id, string $code, string $reason ): array {
+		return [
+			'allowed'       => false,
+			'user_id'       => $user_id,
+			'token_id'      => $token_id,
+			'scope'         => '',
+			'denial_reason' => $reason,
+			'denial_code'   => $code,
+		];
+	}
 
 	/**
 	 * Builds a denial result and writes it to the audit log.
@@ -232,14 +293,7 @@ class McpSecurityGate {
 			'screen_context' => $req_ctx['screen_context'] ?? '',
 		] );
 
-		return [
-			'allowed'       => false,
-			'user_id'       => $user_id,
-			'token_id'      => $token_id,
-			'scope'         => '',
-			'denial_reason' => $reason,
-			'denial_code'   => $code,
-		];
+		return $this->refusal( $user_id, $token_id, $code, $reason );
 	}
 
 	/**

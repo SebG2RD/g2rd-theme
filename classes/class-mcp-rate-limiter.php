@@ -2,15 +2,10 @@
 /**
  * MCP Rate Limiter
  *
- * Token-bucket rate limiting stored in WordPress transients.
- * Three independent buckets per client:
- *
- *   1. requests  — global throughput cap (default 60 req/min).
- *   2. auth_failures — lockout after N consecutive bad tokens.
- *   3. destructive — stricter cap for write/delete operations.
- *
- * All bucket state is identified by an anonymised key derived from
- * the client IP so that an attacker cannot pre-seed or enumerate keys.
+ * Fixed-window counters in their own table, incremented by a single SQL statement
+ * so that parallel requests cannot share a slot. Quotas per address, token, user,
+ * tool and write operation; authentication failures; concurrent call slots.
+ * Subjects are HMAC-hashed: no address is stored in clear.
  *
  * @package    G2RD
  * @since      1.12.0
@@ -21,27 +16,27 @@
 namespace G2RD;
 
 /**
- * Token-bucket rate limiter backed by WordPress transients.
+ * Atomic fixed-window rate limiter.
  */
 class McpRateLimiter {
 
-	/** @var int Maximum requests per minute (global bucket). */
-	public const REQUESTS_PER_MINUTE = 60;
+	/** Plafonds par minute. Filtre « g2rd_mcp_rate_limits » pour les ajuster. */
+	public const LIMITS = [
+		'ip'    => 60,
+		'token' => 60,
+		'user'  => 120,
+		'tool'  => 30,
+		'write' => 10,
+	];
 
-	/** @var int Maximum destructive operations per minute (write/delete bucket). */
-	public const DESTRUCTIVE_PER_MINUTE = 10;
-
-	/** @var int Consecutive auth failures before lockout. */
+	/** @var int Failed authentications per address and window before the temporary block. */
 	public const AUTH_FAILURE_THRESHOLD = 5;
 
-	/** @var int Lockout duration in seconds after auth failure threshold. */
-	public const AUTH_LOCKOUT_SECONDS = 900; // 15 minutes.
+	/** @var int Window of the authentication block, in seconds. */
+	public const AUTH_LOCKOUT_SECONDS = 900;
 
-	/** @var int Bucket refill window in seconds (= 1 minute). */
-	private const BUCKET_TTL = 60;
-
-	/** @var string Transient key prefix for rate-limit buckets. */
-	private const KEY_PREFIX = 'g2rd_mcp_rl_';
+	/** @var int Tool calls one token may run at the same time. */
+	public const CONCURRENT_CALLS = 4;
 
 	/** @var McpEncryption Used to derive anonymised bucket keys. */
 	private McpEncryption $crypto;
@@ -53,135 +48,106 @@ class McpRateLimiter {
 		$this->crypto = $crypto;
 	}
 
-	// ── Public API ────────────────────────────────────────────────────────────
-
 	/**
-	 * Checks and consumes one token from the global requests bucket.
+	 * Consomme un quota d'une minute.
 	 *
-	 * @param string $client_ip Client IP address.
-	 * @return bool True if the request is allowed, false if rate-limited.
+	 * @param string $kind    Clé de LIMITS.
+	 * @param string $subject Adresse, identifiant de jeton, d'utilisateur ou d'outil.
+	 * @param int    $cost    Nombre d'opérations demandées.
+	 * @return bool False une fois le plafond dépassé, ou si le compteur est indisponible.
 	 */
-	public function check_requests( string $client_ip ): bool {
-		return $this->consume( 'req', $client_ip, self::REQUESTS_PER_MINUTE, self::BUCKET_TTL );
+	public function allow( string $kind, string $subject, int $cost = 1 ): bool {
+		$limits = (array) \apply_filters( 'g2rd_mcp_rate_limits', self::LIMITS );
+
+		return $this->hit( $kind, $subject, 60, $cost ) <= (int) ( $limits[ $kind ] ?? self::LIMITS[ $kind ] );
 	}
 
 	/**
-	 * Checks and consumes one token from the destructive-operations bucket.
+	 * Compte un échec d'authentification pour une adresse.
 	 *
 	 * @param string $client_ip Client IP address.
-	 * @return bool True if the request is allowed, false if rate-limited.
+	 * @return int Échecs dans la fenêtre courante.
 	 */
-	public function check_destructive( string $client_ip ): bool {
-		return $this->consume( 'dst', $client_ip, self::DESTRUCTIVE_PER_MINUTE, self::BUCKET_TTL );
+	public function auth_failure( string $client_ip ): int {
+		return $this->hit( 'auth', $client_ip, self::AUTH_LOCKOUT_SECONDS );
 	}
 
 	/**
-	 * Records an authentication failure and checks whether the IP is locked out.
+	 * Incrémente un compteur et rend sa valeur.
 	 *
-	 * Returns false (locked out) after AUTH_FAILURE_THRESHOLD consecutive failures.
-	 * The lockout window resets on each new failure to prevent brute-force with pauses.
-	 *
-	 * @param string $client_ip Client IP address.
-	 * @return bool False if the IP is now locked out, true otherwise.
+	 * @param string $kind    Famille du compteur.
+	 * @param string $subject Sujet compté.
+	 * @param int    $window  Durée de la fenêtre en secondes.
+	 * @param int    $cost    Incrément.
+	 * @return int Valeur atteinte, PHP_INT_MAX si le compteur est indisponible.
 	 */
-	public function record_auth_failure( string $client_ip ): bool {
-		$key   = $this->bucket_key( 'auth', $client_ip );
-		$count = (int) \get_transient( $key );
-		++$count;
+	public function hit( string $kind, string $subject, int $window = 60, int $cost = 1 ): int {
+		global $wpdb;
 
-		// Refresh the lockout window on every new failure.
-		\set_transient( $key, $count, self::AUTH_LOCKOUT_SECONDS );
+		$table = $wpdb->prefix . 'g2rd_mcp_counters';
+		$now   = \time();
+		$key   = $kind . '_' . \substr( \hash_hmac( 'sha256', $subject, $this->crypto->derive_key( 'rate_limit' ) ), 0, 32 ) . '_' . \intdiv( $now, $window );
 
-		return $count <= self::AUTH_FAILURE_THRESHOLD;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Atomic counter; table name from $wpdb->prefix.
+		$written = $wpdb->query( $wpdb->prepare( "INSERT INTO {$table} (bucket, hits, expires_at) VALUES (%s, %d, %d) ON DUPLICATE KEY UPDATE hits = hits + %d", $key, $cost, $now + 2 * $window, $cost ) );
+		if ( false === $written ) {
+			return \PHP_INT_MAX;
+		}
+
+		// Sous concurrence la lecture peut voir des appels plus récents : jamais moins que le sien.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT hits FROM {$table} WHERE bucket = %s", $key ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**
-	 * Resets the auth-failure counter for an IP after a successful authentication.
+	 * Réserve une place d'exécution simultanée. Le verrou tombe avec la connexion :
+	 * un processus interrompu ne la garde pas.
 	 *
-	 * @param string $client_ip Client IP address.
+	 * @param string $subject Identifiant du jeton.
+	 * @return string|null Nom à rendre à release_slot() ('' si la base ne gère pas les verrous), null si tout est pris.
+	 */
+	public function acquire_slot( string $subject ): ?string {
+		global $wpdb;
+
+		$base = 'g2rd_slot_' . \substr( \hash( 'sha256', ( \defined( 'DB_NAME' ) ? \DB_NAME : '' ) . $wpdb->prefix . $subject ), 0, 32 );
+
+		for ( $slot = 0; $slot < self::CONCURRENT_CALLS; $slot++ ) {
+			// IS_FREE_LOCK d'abord : GET_LOCK réussit toujours pour la connexion qui détient déjà le nom.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Named lock.
+			$got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', "{$base}_{$slot}" ) );
+			if ( null === $got ) {
+				return '';
+			}
+			if ( '1' === (string) $got ) {
+				return "{$base}_{$slot}";
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param string $name Valeur rendue par acquire_slot().
 	 * @return void
 	 */
-	public function reset_auth_failures( string $client_ip ): void {
-		\delete_transient( $this->bucket_key( 'auth', $client_ip ) );
-	}
+	public function release_slot( string $name ): void {
+		global $wpdb;
 
-	/**
-	 * Checks whether a client IP is currently locked out due to auth failures.
-	 *
-	 * @param string $client_ip Client IP address.
-	 * @return bool True if the IP is locked out.
-	 */
-	public function is_locked_out( string $client_ip ): bool {
-		$key   = $this->bucket_key( 'auth', $client_ip );
-		$count = (int) \get_transient( $key );
-
-		return $count > self::AUTH_FAILURE_THRESHOLD;
-	}
-
-	/**
-	 * Returns remaining tokens in the global requests bucket without consuming.
-	 *
-	 * Useful for returning rate-limit headers in API responses.
-	 *
-	 * @param string $client_ip Client IP address.
-	 * @return int Remaining requests allowed in the current window.
-	 */
-	public function remaining_requests( string $client_ip ): int {
-		$key  = $this->bucket_key( 'req', $client_ip );
-		$used = (int) \get_transient( $key );
-
-		return \max( 0, self::REQUESTS_PER_MINUTE - $used );
-	}
-
-	// ── Private helpers ───────────────────────────────────────────────────────
-
-	/**
-	 * Consumes one unit from a named bucket for a given client IP.
-	 *
-	 * Uses an HMAC-derived key so the IP is never stored in plain text.
-	 * If the bucket is empty (count >= limit), returns false.
-	 *
-	 * @param string $bucket    Bucket name ('req', 'dst', 'auth').
-	 * @param string $client_ip Client IP address.
-	 * @param int    $limit     Maximum allowed count per window.
-	 * @param int    $ttl       Window duration in seconds.
-	 * @return bool True if request is within limit, false if exceeded.
-	 */
-	private function consume( string $bucket, string $client_ip, int $limit, int $ttl ): bool {
-		$key   = $this->bucket_key( $bucket, $client_ip );
-		$count = (int) \get_transient( $key );
-
-		if ( $count >= $limit ) {
-			return false;
+		if ( '' !== $name ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Named lock.
+			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) );
 		}
-
-		// First request in window: set with TTL. Subsequent: increment with add().
-		if ( 0 === $count ) {
-			\set_transient( $key, 1, $ttl );
-		} else {
-			// Increment without resetting TTL by storing count + 1.
-			// get_transient / set_transient is used because WordPress transients
-			// do not expose an atomic increment API. Race conditions here cause at
-			// most a few extra allowed requests, which is acceptable for rate limiting.
-			\set_transient( $key, $count + 1, $ttl );
-		}
-
-		return true;
 	}
 
 	/**
-	 * Derives an anonymised transient key for a bucket + IP combination.
+	 * Supprime les fenêtres écoulées.
 	 *
-	 * The IP is hashed so it is never stored in plain text in the options table.
-	 *
-	 * @param string $bucket    Bucket name.
-	 * @param string $client_ip Client IP address.
-	 * @return string Transient key (max 172 chars, well within WordPress 191-char limit).
+	 * @return void
 	 */
-	private function bucket_key( string $bucket, string $client_ip ): string {
-		$rate_key = $this->crypto->derive_key( 'rate_limit' );
-		$ip_hash  = \substr( \hash_hmac( 'sha256', $client_ip, $rate_key ), 0, 16 );
+	public function prune(): void {
+		global $wpdb;
 
-		return self::KEY_PREFIX . $bucket . '_' . $ip_hash;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix.
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}g2rd_mcp_counters WHERE expires_at < %d", \time() ) );
 	}
 }

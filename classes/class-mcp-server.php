@@ -140,7 +140,12 @@ class McpServer {
 		$body = $request->get_json_params();
 
 		if ( ! $this->is_valid_jsonrpc( $body ) ) {
-			return $this->rpc_error( null, -32600, 'Invalid Request' );
+			// Compté comme un échec d'authentification : un flot de requêtes difformes est bloqué.
+			$denied = $this->reject_anonymous( 'mcp/invalid-request', $this->build_request_context( $request ) );
+
+			return 'ip_locked_out' === ( $denied['denial_code'] ?? '' )
+				? $this->auth_error( null, $denied )
+				: $this->rpc_error( null, -32600, 'Invalid Request' );
 		}
 
 		$method = (string) $body['method'];
@@ -164,7 +169,9 @@ class McpServer {
 		$req_ctx   = $this->build_request_context( $request );
 
 		if ( '' === $raw_token ) {
-			return $this->auth_error( $id, [ 'denial_code' => 'invalid_token' ] );
+			$denied = $this->reject_anonymous( 'mcp/no-token', $req_ctx );
+
+			return $this->auth_error( $id, $denied['allowed'] ? [ 'denial_code' => 'invalid_token' ] : $denied );
 		}
 
 		switch ( $method ) {
@@ -311,7 +318,16 @@ class McpServer {
 		// Expose client IP to write abilities for queue enqueue().
 		$gate_result['client_ip'] = $client_ip;
 
-		$tool_result = $this->abilities->call( $tool_name, $arguments, $gate_result );
+		$slot = $this->gate->acquire_slot( (int) $gate_result['token_id'] );
+		if ( null === $slot ) {
+			return $this->auth_error( $id, [ 'denial_code' => 'rate_limited' ] );
+		}
+
+		try {
+			$tool_result = $this->abilities->call( $tool_name, $arguments, $gate_result );
+		} finally {
+			$this->gate->release_slot( $slot );
+		}
 
 		if ( isset( $tool_result['isError'] ) && true === $tool_result['isError'] ) {
 			return $this->rpc_error( $id, -32603, (string) ( $tool_result['content'][0]['text'] ?? 'Internal error' ) );
@@ -502,6 +518,17 @@ class McpServer {
 		}
 
 		return $generic;
+	}
+
+	/**
+	 * Fait passer un appel sans jeton par le contrôle d'accès, qui le compte et le refuse.
+	 *
+	 * @param string               $name    Nom journalisé.
+	 * @param array<string, mixed> $req_ctx Contexte de la requête.
+	 * @return array<string, mixed> Résultat du contrôle.
+	 */
+	private function reject_anonymous( string $name, array $req_ctx ): array {
+		return $this->gate->authorize( '', 'read_only', 'read', $name, [], $this->policy->client_ip(), $req_ctx );
 	}
 
 	/**
