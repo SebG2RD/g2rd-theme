@@ -70,6 +70,13 @@ class McpAbilities {
 		'mcp_woo_order_notes'    => McpWooOrderWrite::class,
 	];
 
+	/** Extension requise par les outils d'une intégration. */
+	private const INTEGRATIONS = [
+		'woocommerce' => McpWooProducts::class,
+		'fluentcart'  => McpProducts::class,
+		'fluentforms' => McpFluentForms::class,
+	];
+
 	/**
 	 * @param string $tool Nom d'outil.
 	 * @return class-string|null Adaptateur, null s'il n'y en a pas ou si son réglage est coupé.
@@ -1945,6 +1952,10 @@ class McpAbilities {
 				}
 				$tool['required_scope']    = $tool['required_scope'] ?? 'read_only';
 				$tool['wp_capability']     = $tool['wp_capability'] ?? 'manage_options';
+				if ( ! empty( $tool['confirm'] ) || \absint( $tool['risk'] ?? 0 ) >= 2 ) {
+					$tool['confirm']        = true;
+					$tool['required_scope'] = 'editor';
+				}
 				$this->registry[ $key ]    = $tool;
 			}
 		}
@@ -1983,14 +1994,107 @@ class McpAbilities {
 
 		return \array_values(
 			\array_map(
-				static fn( array $tool ): array => [
-					'name'        => $tool['name'],
-					'description' => $tool['description'],
-					'inputSchema' => $tool['inputSchema'],
-				],
+				function ( array $tool ): array {
+					$listed = [
+						'name'        => $tool['name'],
+						'description' => $tool['description'],
+						'inputSchema' => $tool['inputSchema'],
+					];
+					$meta   = $this->describe( (string) $tool['name'] );
+					// Outil tiers sans risque déclaré : pas d'indication plutôt qu'une indication fausse.
+					if ( null !== ( $meta['risk'] ?? null ) ) {
+						$listed['annotations'] = [
+							'readOnlyHint'    => 0 === $meta['risk'],
+							'destructiveHint' => $meta['destructive'],
+							'idempotentHint'  => $meta['idempotent'],
+						];
+					}
+
+					return $listed;
+				},
 				$tools
 			)
 		);
+	}
+
+	/**
+	 * Fiche d'un outil, déduite de sa permission pour ne pas tenir une seconde table.
+	 *
+	 * @param string $name Nom de l'outil.
+	 * @return array<string, mixed> Vide si l'outil n'est pas enregistré.
+	 */
+	public function describe( string $name ): array {
+		$tool = $this->registry[ $name ] ?? null;
+		if ( null === $tool ) {
+			return [];
+		}
+
+		$external   = isset( $tool['callback'] );
+		$permission = McpAuthorization::permission_of( $name );
+		$risk       = $external
+			? ( isset( $tool['risk'] ) ? \min( 4, \absint( $tool['risk'] ) ) : null )
+			: McpAuthorization::risk_of( $name );
+		$writes     = 'editor' === $tool['required_scope'];
+
+		return [
+			'integration'  => (string) \strtok( $permission, '.' ),
+			'permission'   => $permission,
+			'risk'         => $risk,
+			'destructive'  => 3 === $risk,
+			'idempotent'   => 0 === $risk || 1 === \preg_match( '/_(update|delete|activate|deactivate|flush)-/', $name ),
+			'confirmation' => $writes && ( ! $external || ! empty( $tool['confirm'] ) ),
+		];
+	}
+
+	/**
+	 * Vérifie les arguments d'une écriture contre le schéma de l'outil, avant mise en file.
+	 *
+	 * @param string               $name Nom de l'outil.
+	 * @param array<string, mixed> $args Arguments du client, non modifiés.
+	 * @return string Message d'erreur, vide si les arguments conviennent.
+	 */
+	private function schema_error( string $name, array $args ): string {
+		// Aller-retour JSON : les « properties » vides sont des objets dans le registre.
+		$schema = (array) \json_decode( (string) \wp_json_encode( $this->registry[ $name ]['inputSchema'] ?? [] ), true );
+		$values = \array_filter( $args, static fn( $value ): bool => null !== $value );
+
+		foreach ( $values as $key => $value ) {
+			// Un nombre envoyé pour un texte est accepté, les exécuteurs le convertissent.
+			if ( 'string' === ( $schema['properties'][ $key ]['type'] ?? '' ) && ( \is_int( $value ) || \is_float( $value ) ) ) {
+				$values[ $key ] = (string) $value;
+			}
+		}
+
+		$valid = \rest_validate_value_from_schema( $values, $schema, 'arguments' );
+
+		return \is_wp_error( $valid ) ? $valid->get_error_message() : '';
+	}
+
+	/**
+	 * Valide une écriture du cœur, chaque opération d'un lot comprise, puis la met en file.
+	 *
+	 * @param string               $name        Nom de l'outil.
+	 * @param array<string, mixed> $args        Arguments.
+	 * @param array<string, mixed> $gate_result Résultat du contrôle d'accès.
+	 * @return array<string, mixed>
+	 */
+	private function exec_checked_write( string $name, array $args, array $gate_result ): array {
+		$error      = $this->schema_error( $name, $args );
+		$operations = 'g2rd_batch' === $name && '' === $error ? $args['operations'] : [];
+
+		foreach ( $operations as $index => $operation ) {
+			$tool = \is_array( $operation ) ? (string) ( $operation['tool'] ?? '' ) : '';
+			// Outil inconnu ou interdit dans un lot : la file le refuse opération par opération.
+			if ( isset( $this->registry[ $tool ] ) ) {
+				$error = $this->schema_error( $tool, (array) ( $operation['arguments'] ?? [] ) );
+				if ( '' !== $error ) {
+					$error = "operations[{$index}] ({$tool}): {$error}";
+					break;
+				}
+			}
+		}
+
+		return '' === $error ? $this->exec_enqueue_write( $name, $args, $gate_result ) : $this->tool_error( $error );
 	}
 
 	/**
@@ -2025,6 +2129,11 @@ class McpAbilities {
 			// d'appel dynamique de PHP : équivalente pour tout callable (closure,
 			// chaîne, [ $objet, 'methode' ]) et sans le faux positif
 			// « dynamic parameter » signalé par l'audit de sécurité PHPCS.
+			if ( ! empty( $registered['confirm'] ) ) {
+				$error = $this->schema_error( $name, $args );
+
+				return '' === $error ? $this->exec_enqueue_write( $name, $args, $gate_result ) : $this->tool_error( $error );
+			}
 			$callback = $registered['callback'];
 			$result   = $callback( $args, $gate_result );
 
@@ -2045,12 +2154,12 @@ class McpAbilities {
 			// Rien n'est mis en file si la demande est déjà invalide.
 			$error = $adapter::is_available() ? $adapter::validate( $name, $args ) : 'The required plugin is not active.';
 
-			return '' === $error ? $this->exec_enqueue_write( $name, $args, $gate_result ) : $this->tool_error( $error );
+			return '' === $error ? $this->exec_checked_write( $name, $args, $gate_result ) : $this->tool_error( $error );
 		}
 
 		// Tout outil d'écriture du cœur passe par la file, qui refuse ce qu'elle ne sait pas exécuter.
 		if ( 'editor' === $registered['required_scope'] ) {
-			return $this->exec_enqueue_write( $name, $args, $gate_result );
+			return $this->exec_checked_write( $name, $args, $gate_result );
 		}
 
 		return $this->tool_error( "Unknown tool: {$name}" );
@@ -2121,6 +2230,7 @@ class McpAbilities {
 			'php_version' => \phpversion(),
 			'timezone'    => \wp_timezone_string(),
 			'is_multisite' => \is_multisite(),
+			'integrations' => \array_map( static fn( string $plugin ): bool => $plugin::is_available(), self::INTEGRATIONS ),
 		];
 
 		return $this->tool_success( (string) \wp_json_encode( $data ) );

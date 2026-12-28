@@ -830,7 +830,10 @@ class McpConfirmationQueue {
 			default:
 				// Réglage revérifié : coupé depuis la demande, rien ne s'exécute.
 				$adapter = McpAbilities::write_adapter( $ability_name );
-				if ( null === $adapter || ! $adapter::is_available() ) {
+				if ( null === $adapter ) {
+					return $this->dispatch_external( $ability_name, $arguments );
+				}
+				if ( ! $adapter::is_available() ) {
 					return false;
 				}
 				$result            = $adapter::execute( $ability_name, $arguments );
@@ -838,6 +841,31 @@ class McpConfirmationQueue {
 
 				return $result['ok'];
 		}
+	}
+
+	/**
+	 * Exécute un outil tiers confirmé. Le registre est relu : extension désactivée
+	 * ou outil retiré depuis la demande, rien ne s'exécute.
+	 *
+	 * @param string               $ability_name Nom de l'outil.
+	 * @param array<string, mixed> $arguments    Arguments déchiffrés.
+	 * @return bool
+	 */
+	private function dispatch_external( string $ability_name, array $arguments ): bool {
+		$tool = ( new McpAbilities() )->get( $ability_name );
+		if ( empty( $tool['confirm'] ) || ! isset( $tool['callback'] ) || ! \current_user_can( (string) $tool['wp_capability'] ) ) {
+			return false;
+		}
+
+		$callback = $tool['callback'];
+		$result   = $callback( $arguments, [ 'user_id' => \get_current_user_id(), 'confirmed' => true ] );
+
+		if ( \is_array( $result ) && empty( $result['isError'] ) ) {
+			return true;
+		}
+		$this->last_error = (string) ( $result['content'][0]['text'] ?? 'Invalid result returned by tool.' );
+
+		return false;
 	}
 
 	/**

@@ -1243,3 +1243,37 @@ if (!function_exists('get_current_blog_id')) {
         return 1;
     }
 }
+
+// Sous-ensemble de la validation de schéma de WordPress : champs requis, types et énumérations.
+if (!function_exists('rest_validate_value_from_schema')) {
+    function rest_validate_value_from_schema($value, $args, $param = '') {
+        foreach ((array) ($args['required'] ?? []) as $key) {
+            if (!isset($value[$key])) {
+                return new \WP_Error('rest_property_required', "{$key} is a required property of {$param}.");
+            }
+        }
+        foreach ((array) ($args['properties'] ?? []) as $key => $schema) {
+            if (!isset($value[$key])) {
+                continue;
+            }
+            $v  = $value[$key];
+            $ok = false;
+            foreach ((array) ($schema['type'] ?? []) as $type) {
+                $ok = $ok || match ($type) {
+                    'string'          => is_string($v),
+                    'integer'         => is_numeric($v),
+                    'boolean'         => is_bool($v),
+                    'array', 'object' => is_array($v),
+                    default           => true,
+                };
+            }
+            if (!$ok) {
+                return new \WP_Error('rest_invalid_type', "{$param}[{$key}] is not of the expected type.");
+            }
+            if (isset($schema['enum']) && !in_array($v, $schema['enum'], false)) {
+                return new \WP_Error('rest_not_in_enum', "{$param}[{$key}] is not one of the allowed values.");
+            }
+        }
+        return true;
+    }
+}

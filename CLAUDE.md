@@ -472,6 +472,16 @@ Désactivées par défaut, toujours confirmées par e-mail, réservées aux jeto
 Montants, remboursements et statuts de commande sont volontairement exclus (il faut d'abord
 l'idempotence). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.php`.
 
+### Registre : lectures, écritures, métadonnées
+
+- Une lecture du cœur s'ajoute à `McpAbilities::readers()` (une fermeture par outil, qui choisit ses
+  paramètres) ; une écriture s'ajoute à `McpConfirmationQueue::dispatch_operation()`.
+- Les arguments d'une écriture sont validés contre `inputSchema` avant la file, opérations d'un lot
+  comprises. Les lectures gardent leurs valeurs de repli.
+- `McpAbilities::describe()` : intégration, permission, risque, destructif, idempotent, confirmation,
+  déduits de la permission. `tests/phpunit/support/mcp-core-tools.txt` fige portée, capacité et
+  permission de chaque outil : toute différence doit être voulue.
+
 ### Bridge stdio (Claude Desktop)
 
 `tools/g2rd-mcp-bridge.js` est déclaré comme binaire npm (`bin: g2rd-mcp-bridge`).
@@ -506,7 +516,8 @@ Le registre de `McpAbilities` est passé au filtre **`g2rd_mcp_abilities`** en f
 - **Garde-fous** : un nom d'outil du cœur ne peut pas être écrasé ; une entrée sans `callback` appelable ou sans `name`/`description`/`inputSchema` est ignorée ; les portées omises retombent sur `read_only` / `manage_options` (fail-closed).
 - L'autorisation n'est pas déléguée : `McpSecurityGate` s'applique avant `call()`. `list_tools()` n'expose ni le `callback` ni les champs de portée.
 - **Aucun outil du cœur ne déclare de `callback`** — leur chemin d'exécution est inchangé (vérifié par `McpAbilitiesFilterTest`).
-- **Limite connue** : `McpConfirmationQueue::dispatch_operation()` a son propre `switch` sans point d'extension. Un outil tiers en `editor` passant par la file échouerait à la confirmation → garder les outils tiers en `read_only`.
+- **Confirmation d'un outil tiers** : `confirm => true` (imposé si `risk >= 2`) met l'appel en file ;
+  le registre est relu à l'exécution (`dispatch_external`). Sans `confirm`, exécution immédiate.
 - Conception, exemple complet et limites : `docs/internal/mcp-extending-tools.md`.
 
 ## Module IA (v1.14.0+)

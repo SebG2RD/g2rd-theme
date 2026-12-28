@@ -111,6 +111,26 @@ class McpAuthorization {
 		return self::LEGACY[ $tool ] ?? self::EXPLICIT[ $tool ] ?? 'ext.' . $tool;
 	}
 
+	/**
+	 * Niveau de risque d'un outil du cœur : 0 lecture, 1 écriture réversible,
+	 * 2 réglages du site, 3 suppression, extensions ou lot pouvant en contenir.
+	 *
+	 * @param string $tool Nom de l'outil.
+	 * @return int
+	 */
+	public static function risk_of( string $tool ): int {
+		$permission = self::permission_of( $tool );
+
+		if ( \str_ends_with( $permission, '.read' ) ) {
+			return 0;
+		}
+		if ( \str_ends_with( $permission, '.delete' ) || \str_ends_with( $permission, '.manage' ) || 'wordpress.batch' === $permission ) { // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
+			return 3;
+		}
+
+		return 'wordpress.options.write' === $permission ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
+	}
+
 	/** @return bool True pour un outil qui modifie (tout ce qui n'est pas une permission « .read »). */
 	public static function is_write( string $tool ): bool {
 		// Les noms du protocole arrivent nettoyés depuis le journal (« mcptools-list »).

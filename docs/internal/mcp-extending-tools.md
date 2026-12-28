@@ -103,17 +103,26 @@ L'autorisation elle-même n'est pas déléguée : `McpServer` applique la `McpSe
 
 `call()` teste la présence d'un `callback` avant son `switch`. Aucun outil du cœur n'en déclare — un test le vérifie explicitement (`McpAbilitiesFilterTest::test_no_core_tool_declares_a_callback`) — donc leur chemin d'exécution est strictement identique à celui d'avant la 1.38.0.
 
-## Limite connue : outils en écriture et file de confirmation
+## Écriture confirmée par l'administrateur
 
-Les outils d'écriture du cœur ne s'exécutent pas directement. Ils sont mis en file par `McpConfirmationQueue`, exécutés seulement après validation de l'administrateur par lien e-mail, puis dispatchés par `dispatch_operation()` — **qui possède son propre `switch` sur le nom de l'outil**.
+Deux clés facultatives s'ajoutent à l'entrée :
 
-Ce `switch` n'a pas de point d'extension. En conséquence :
+| Clé | Effet |
+| --- | --- |
+| `risk` | 0 lecture, 1 écriture réversible, 2 sensible, 3 suppression/paiement/droits, 4 exécution de code. Alimente les indications `readOnlyHint` / `destructiveHint` de `tools/list`. |
+| `confirm` | `true` : l'appel est mis en file, l'administrateur confirme par e-mail, puis le `callback` s'exécute. |
 
-> Un outil tiers déclaré avec `required_scope => 'editor'` et passant par la file de confirmation **échouera au moment de la confirmation**, faute de branche correspondante dans `dispatch_operation()`.
+`risk >= 2` impose `confirm`, et `confirm` impose la portée `editor`.
 
-Ce n'est pas une régression : le cas n'existait pas avant la 1.38.0. Tant que ce besoin ne se présente pas, **les outils tiers doivent rester en `read_only`**, ou assumer eux-mêmes leur écriture dans leur `callback` sans passer par la file — en sachant qu'ils perdent alors la confirmation par e-mail.
+À la confirmation, le registre est relu : extension désactivée, outil retiré, jeton révoqué,
+permission `ext.<nom>` retirée ou `wp_capability` perdue annulent l'exécution. Le `callback` reçoit
+alors `[ 'user_id' => …, 'confirmed' => true ]` à la place du résultat du contrôle d'accès, et ses
+arguments ont été validés contre `inputSchema` avant la mise en file. Un outil tiers n'entre pas
+dans `g2rd_batch`.
 
-Étendre la file de confirmation aux outils tiers demanderait un second point d'extension dans `dispatch_operation()`, et une façon de rejouer le callback après confirmation. Ce travail n'est pas engagé.
+**Sans `confirm`**, rien ne change : le `callback` s'exécute immédiatement, même en `editor`. Un
+jeton sans permissions enregistrées peut appeler un tel outil ; déclarer `confirm => true` pour
+toute écriture que l'administrateur doit voir passer.
 
 ## Tests
 
