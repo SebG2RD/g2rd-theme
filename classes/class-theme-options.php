@@ -179,6 +179,14 @@ class ThemeOptions {
             'label'       => 'Gestion de la boutique FluentCart via MCP',
             'description' => 'Permet à un agent IA muni d’un jeton autorisé de gérer catégories, marques et coupons et de changer le statut d’une commande, après confirmation par e-mail. Aucun remboursement. Désactivé par défaut.',
         ],
+        'mcp_fluent_forms_store_write' => [
+            'label'       => 'Création de formulaires via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé de créer un formulaire (non publié), de modifier son message de confirmation et d’ajouter une notification vers une adresse du site, après confirmation par e-mail. Désactivé par défaut.',
+        ],
+        'mcp_fluent_forms_export' => [
+            'label'       => 'Export des entrées via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé de lire les réponses des visiteurs en clair (données personnelles). Désactivé par défaut.',
+        ],
         'contact_tracking' => [
             'label'       => 'Suivi des clics de contact',
             'description' => 'Compte les clics sur les liens téléphone et e-mail, envoie un événement à Google Analytics et affiche les compteurs dans le tableau de bord. Nécessite une licence active.',
@@ -197,6 +205,8 @@ class ThemeOptions {
         'mcp_woo_order_notes'      => false,
         'mcp_woo_store_write'      => false,
         'mcp_fluentcart_store_write' => false,
+        'mcp_fluent_forms_store_write' => false,
+        'mcp_fluent_forms_export'  => false,
     ];
 
     private const BLOCKS = [

@@ -23,6 +23,9 @@ g2rd_get-cron-jobs read_only manage_options wordpress.site.read legacy
 g2rd_get-fluentcart-report read_only manage_options fluentcart.reports.read explicit
 g2rd_get-fluentcart-tax-config read_only manage_options fluentcart.settings.read explicit
 g2rd_get-form read_only manage_options fluentforms.forms.read legacy
+g2rd_get-form-settings read_only manage_options fluentforms.settings.read explicit
+g2rd_get-form-stats read_only manage_options fluentforms.reports.read explicit
+g2rd_get-form-structure read_only manage_options fluentforms.forms.read explicit
 g2rd_get-global-styles read_only edit_theme_options wordpress.design.read explicit
 g2rd_get-media read_only read wordpress.media.read legacy
 g2rd_get-operation read_only edit_posts wordpress.operations.read explicit

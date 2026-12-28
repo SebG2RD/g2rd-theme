@@ -40,6 +40,7 @@ const ACTIONS = {
 	manage:  __( 'gérer', 'g2rd' ),
 	delete:  __( 'supprimer', 'g2rd' ),
 	status:  __( 'changer le statut', 'g2rd' ),
+	export:  __( 'exporter en clair', 'g2rd' ),
 	execute: __( 'exécuter', 'g2rd' ),
 };
 

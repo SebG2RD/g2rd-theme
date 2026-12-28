@@ -155,6 +155,7 @@ g2rd-theme/
 │   ├── class-mcp-rest-bridge.php              # Appels REST internes sous le compte du jeton (outils MCP)
 │   ├── class-mcp-woo-store.php                # Outils MCP boutique WooCommerce (wc/v3)
 │   ├── class-mcp-fluent-cart-store.php        # Outils MCP boutique FluentCart (classes de ressources)
+│   ├── class-mcp-fluent-forms-store.php       # Outils MCP conception de formulaires Fluent Forms et export
 │   ├── class-mcp-security-gate.php            # Validation des tokens Bearer — authentification MCP
 │   ├── class-mcp-token-manager.php            # CRUD tokens MCP (création, révocation, purge BD)
 │   │
@@ -475,6 +476,10 @@ Désactivées par défaut, toujours confirmées par e-mail, réservées aux jeto
 | `mcp_woo_order_notes` | `McpWooOrderWrite` | note privée sur une commande |
 | `mcp_woo_store_write` | `McpWooStore` | catégorie/étiquette, coupon, statut de commande, remboursement enregistré |
 | `mcp_fluentcart_store_write` | `McpFluentCartStore` | catégorie/marque, coupon (création, suppression), statut de commande |
+| `mcp_fluent_forms_store_write` | `McpFluentFormsStore` | création d'un formulaire non publié, confirmation, notification vers le site |
+
+Export des entrées en clair : réglage `mcp_fluent_forms_export` et permission `fluentforms.entries.export`.
+Une notification ne part que vers l'administrateur ou le domaine du site ; aucune intégration externe.
 
 WooCommerce (`McpWooStore`) : tout passe par `wc/v3` en interne ; lectures (classements, coupons,
 taxes et livraison, ventes) sans donnée client ni passerelle. Un remboursement n'envoie **jamais**
@@ -631,6 +636,7 @@ La page d'options React (`blocks/g2rd-options-page/`) gère les features via `Th
 | `mcp_woo_order_notes` | `class-mcp-woo-order-write.php` | non (idem) |
 | `mcp_woo_store_write` | `class-mcp-woo-store.php` | non (idem) |
 | `mcp_fluentcart_store_write` | `class-mcp-fluent-cart-store.php` | non (idem) |
+| `mcp_fluent_forms_store_write`, `mcp_fluent_forms_export` | `class-mcp-fluent-forms-store.php` | non (idem) |
 
 ### Suivi des clics de contact (v1.42.0+)
 

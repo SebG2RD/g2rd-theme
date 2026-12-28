@@ -121,6 +121,13 @@ class McpAuthorization {
 		'g2rd_delete-woo-coupon'           => 'woocommerce.coupons.delete',
 		'g2rd_update-woo-order-status'     => 'woocommerce.orders.status',
 		'g2rd_create-woo-refund'           => 'woocommerce.refunds.write',
+		'g2rd_get-form-structure'            => 'fluentforms.forms.read',
+		'g2rd_get-form-settings'             => 'fluentforms.settings.read',
+		'g2rd_get-form-stats'                => 'fluentforms.reports.read',
+		'g2rd_export-form-entries'           => 'fluentforms.entries.export',
+		'g2rd_create-form'                   => 'fluentforms.forms.write',
+		'g2rd_update-form-confirmation'      => 'fluentforms.forms.write',
+		'g2rd_add-form-notification'         => 'fluentforms.settings.write',
 		'g2rd_list-fluentcart-terms'         => 'fluentcart.products.read',
 		'g2rd_list-fluentcart-coupons'       => 'fluentcart.coupons.read',
 		'g2rd_get-fluentcart-tax-config'     => 'fluentcart.settings.read',
@@ -177,7 +184,7 @@ class McpAuthorization {
 			return 3;
 		}
 
-		return \in_array( $permission, [ 'wordpress.options.write', 'wordpress.design.write', 'woocommerce.coupons.write', 'fluentcart.coupons.write' ], true ) ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
+		return \in_array( $permission, [ 'wordpress.options.write', 'wordpress.design.write', 'woocommerce.coupons.write', 'fluentcart.coupons.write', 'fluentforms.settings.write' ], true ) ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
 	}
 
 	/** @return bool True pour un outil qui modifie (tout ce qui n'est pas une permission « .read »). */
