@@ -247,7 +247,7 @@ class McpConfirmationQueue {
 		}
 
 		try {
-			$known = $operations->find_duplicate( $token_id, $args_hash, $key_hash );
+			$known = $operations->find_duplicate( $user_id, $token_id, $args_hash, $key_hash );
 			if ( null !== $known ) {
 				if ( ! \hash_equals( (string) $known['args_hash'], $args_hash ) ) {
 					$this->last_error = 'This idempotency_key was already used with a different operation.';
@@ -262,14 +262,21 @@ class McpConfirmationQueue {
 				];
 			}
 
-			return $this->insert_operation( $operations, $user_id, $token_id, $ip_address, $ability_name, $arguments, $arguments_json, $args_hash, $key_hash, $risk, $confirm_token, $reject_token, $now, $expires_at );
+			$queued = $this->insert_operation( $operations, $user_id, $token_id, $ip_address, $ability_name, $arguments, $arguments_json, $args_hash, $key_hash, $risk, $confirm_token, $reject_token, $now, $expires_at );
 		} finally {
 			$this->unlock( $lock );
 		}
+
+		// Hors du verrou : un serveur de courrier lent ne doit pas faire échouer les demandes parallèles.
+		if ( false !== $queued ) {
+			$this->send_email( $user_id, $ability_name, $arguments, $confirm_token, $reject_token, $expires_at );
+		}
+
+		return $queued;
 	}
 
 	/**
-	 * Chiffre, scelle et insère une demande, puis prévient l'administrateur.
+	 * Chiffre, scelle et insère une demande.
 	 *
 	 * @return array<string, mixed>|false
 	 */
@@ -329,8 +336,6 @@ class McpConfirmationQueue {
 
 			return false;
 		}
-
-		$this->send_email( $user_id, $ability_name, $arguments, $confirm_token, $reject_token, $expires_at );
 
 		return [
 			'confirm_token' => $confirm_token,

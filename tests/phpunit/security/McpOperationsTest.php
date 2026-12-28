@@ -10,10 +10,15 @@ declare(strict_types=1);
 namespace G2RD\Tests;
 
 use G2RD\McpAbilities;
+use G2RD\McpAuditLog;
 use G2RD\McpAuthorization;
 use G2RD\McpConfirmationQueue;
+use G2RD\McpEncryption;
 use G2RD\McpOperations;
+use G2RD\McpTokenManager;
 use PHPUnit\Framework\TestCase;
+
+require_once __DIR__ . '/../support/SqliteWpdb.php';
 
 final class McpOperationsTest extends TestCase {
 
@@ -63,6 +68,61 @@ final class McpOperationsTest extends TestCase {
 		$this->assertSame( 'dry_run', $data['status'] );
 		$this->assertContains( [ 'field' => 'option_value', 'current' => 'Avant', 'proposed' => 'Après' ], $data['changes'] );
 		$this->assertEmpty( $result['isError'] ?? false );
+	}
+
+	/** Un outil sans rapport ne doit rien lire, ni un jeton sans le droit de lecture. */
+	public function test_dry_run_never_reads_what_the_token_may_not(): void {
+		$GLOBALS['g2rd_option_store']['blogname'] = 'Secret';
+		$GLOBALS['g2rd_post_store'][5]            = (object) [ 'ID' => 5, 'post_type' => 'post', 'post_title' => 'Brouillon secret', 'post_content' => 'x', 'post_excerpt' => '', 'post_status' => 'draft', 'post_name' => 'b' ];
+		$abilities = new McpAbilities( $this->createMock( McpConfirmationQueue::class ) );
+
+		foreach ( [
+			[ 'g2rd_create-category', [ 'name' => 'a', 'option_key' => 'blogname', 'option_value' => 'x' ], null ],
+			[ 'g2rd_create-category', [ 'name' => 'a', 'post_id' => 5, 'title' => 'x' ], null ],
+			[ 'g2rd_update-option', [ 'option_key' => 'blogname', 'option_value' => 'x' ], [ 'wordpress.options.write' ] ],
+			[ 'g2rd_update-post', [ 'post_id' => 5, 'title' => 'x' ], [ 'wordpress.posts.write' ] ],
+		] as [ $tool, $args, $permissions ] ) {
+			$result = $abilities->call( $tool, $args + [ 'dry_run' => true ], [ 'permissions' => $permissions ] + self::GATE );
+
+			$this->assertStringNotContainsString( 'ecret', $result['content'][0]['text'], $tool );
+		}
+	}
+
+	/** Doublons, clé d'idempotence, et opérations visibles du seul jeton et de son propriétaire. */
+	public function test_repeated_requests_are_queued_once_and_stay_private(): void {
+		$previous        = $GLOBALS['wpdb'];
+		$GLOBALS['wpdb'] = new SqliteWpdb();
+		try {
+			$crypto = new McpEncryption();
+			$queue  = new McpConfirmationQueue( $crypto, $this->createMock( McpAuditLog::class ), $this->createMock( McpTokenManager::class ) );
+			$send   = static fn( array $args, string $key = '' ) => $queue->enqueue( 1, 7, '127.0.0.1', 'g2rd_create-post', $args, [ 'idempotency_key' => $key ] );
+
+			$first = $send( [ 'title' => 'a' ], 'k' );
+			$this->assertFalse( $first['duplicate'] );
+			$this->assertSame( $first['operation_id'], $send( [ 'title' => 'a' ], 'k' )['operation_id'] );
+			$this->assertFalse( $send( [ 'title' => 'autre' ], 'k' ) );
+
+			$second = $send( [ 'title' => 'b' ] );
+			$this->assertTrue( $send( [ 'title' => 'b' ] )['duplicate'] );
+
+			$operations = new McpOperations( $crypto );
+			$this->assertCount( 2, $operations->recent( 1, 7 ) );
+			$this->assertSame( [], $operations->recent( 2, 7 ) );
+			$this->assertNull( $operations->get( $second['operation_id'], 2, 7 ) );
+			$this->assertFalse( $operations->cancel( $second['operation_id'], 1, 8 ) );
+			$this->assertTrue( $operations->cancel( $second['operation_id'], 1, 7 ) );
+			$this->assertFalse( $send( [ 'title' => 'b' ] )['duplicate'] );
+		} finally {
+			$GLOBALS['wpdb'] = $previous;
+		}
+	}
+
+	public function test_nested_numbers_and_nulls_are_tolerated(): void {
+		$lenient = new \ReflectionMethod( McpAbilities::class, 'lenient' );
+		$lenient->setAccessible( true ); // Requis avant PHP 8.1.
+		$schema = [ 'properties' => [ 'variations' => [ 'type' => 'array', 'items' => [ 'type' => 'object', 'properties' => [ 'price' => [ 'type' => 'string' ], 'sku' => [ 'type' => 'string' ] ] ] ] ] ];
+
+		$this->assertSame( [ 'variations' => [ [ 'price' => '19.9' ] ] ], $lenient->invoke( null, [ 'variations' => [ [ 'price' => 19.9, 'sku' => null ] ] ], $schema ) );
 	}
 
 	public function test_dry_run_inside_a_batch_is_refused(): void {

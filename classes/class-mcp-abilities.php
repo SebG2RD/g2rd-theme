@@ -2089,7 +2089,7 @@ class McpAbilities {
 			'integration'  => (string) \strtok( $permission, '.' ),
 			'permission'   => $permission,
 			'risk'         => $risk,
-			'destructive'  => 3 === $risk,
+			'destructive'  => $risk > 0 && 1 !== \preg_match( '/_(create|add|upload)-/', $name ),
 			'idempotent'   => 0 === $risk || 1 === \preg_match( '/_(update|delete|activate|deactivate|flush)-/', $name ),
 			'confirmation' => $writes && ( ! $external || ! empty( $tool['confirm'] ) ),
 		];
@@ -2105,18 +2105,35 @@ class McpAbilities {
 	private function schema_error( string $name, array $args ): string {
 		// Aller-retour JSON : les « properties » vides sont des objets dans le registre.
 		$schema = (array) \json_decode( (string) \wp_json_encode( $this->registry[ $name ]['inputSchema'] ?? [] ), true );
-		$values = \array_filter( $args, static fn( $value ): bool => null !== $value );
-
-		foreach ( $values as $key => $value ) {
-			// Un nombre envoyé pour un texte est accepté, les exécuteurs le convertissent.
-			if ( 'string' === ( $schema['properties'][ $key ]['type'] ?? '' ) && ( \is_int( $value ) || \is_float( $value ) ) ) {
-				$values[ $key ] = (string) $value;
-			}
-		}
+		$values = self::lenient( $args, $schema );
 
 		$valid = \rest_validate_value_from_schema( $values, $schema, 'arguments' );
 
 		return \is_wp_error( $valid ) ? $valid->get_error_message() : '';
+	}
+
+	/**
+	 * Copie tolérante pour la seule validation, à tous les niveaux : les valeurs nulles sont
+	 * ignorées et un nombre envoyé pour un texte est accepté, les exécuteurs le convertissent.
+	 *
+	 * @param mixed                $value  Valeur du client.
+	 * @param array<string, mixed> $schema Schéma de cette valeur.
+	 * @return mixed
+	 */
+	private static function lenient( mixed $value, array $schema ): mixed {
+		if ( ! \is_array( $value ) ) {
+			return 'string' === ( $schema['type'] ?? '' ) && ( \is_int( $value ) || \is_float( $value ) ) ? (string) $value : $value;
+		}
+
+		$copy = [];
+		foreach ( $value as $key => $item ) {
+			if ( null !== $item ) {
+				$child        = 'array' === ( $schema['type'] ?? '' ) ? ( $schema['items'] ?? [] ) : ( $schema['properties'][ $key ] ?? [] );
+				$copy[ $key ] = self::lenient( $item, (array) $child );
+			}
+		}
+
+		return $copy;
 	}
 
 	/**
@@ -2182,6 +2199,15 @@ class McpAbilities {
 			}
 		}
 
+		// Retirés avant toute validation : schémas et validateurs ne les connaissent pas.
+		if ( ! empty( $this->describe( $name )['confirmation'] ) ) {
+			$gate_result['control'] = [
+				'dry_run' => $simulated,
+				'key'     => \is_scalar( $args['idempotency_key'] ?? null ) ? (string) $args['idempotency_key'] : '',
+			];
+			$args                   = \array_diff_key( $args, \array_flip( [ 'dry_run', 'idempotency_key' ] ) );
+		}
+
 		// Third-party tools registered via the g2rd_mcp_abilities filter carry
 		// their own callback; core tools never do, so the switch below is untouched.
 		$registered = $this->registry[ $name ] ?? null;
@@ -2237,16 +2263,18 @@ class McpAbilities {
 
 		return [
 			'g2rd_get-operation'        => function ( array $a, array $g ) use ( $operations ): array {
-				$found = $operations()->get( \sanitize_text_field( (string) ( $a['operation_id'] ?? '' ) ), (int) ( $g['token_id'] ?? 0 ) );
+				$found = $operations()->get( \sanitize_text_field( (string) ( $a['operation_id'] ?? '' ) ), (int) ( $g['user_id'] ?? 0 ), (int) ( $g['token_id'] ?? 0 ) );
 
 				return null === $found ? $this->tool_error( 'Operation not found.' ) : $this->tool_success( (string) \wp_json_encode( $found ) );
 			},
-			'g2rd_list-operations'      => fn( array $a, array $g ): array => $this->tool_success( (string) \wp_json_encode( $operations()->recent( (int) ( $g['token_id'] ?? 0 ) ) ) ),
+			'g2rd_list-operations'      => fn( array $a, array $g ): array => $this->tool_success( (string) \wp_json_encode( $operations()->recent( (int) ( $g['user_id'] ?? 0 ), (int) ( $g['token_id'] ?? 0 ) ) ) ),
 			'g2rd_cancel-operation'     => function ( array $a, array $g ) use ( $operations ): array {
-				$id = \sanitize_text_field( (string) ( $a['operation_id'] ?? '' ) );
+				$id    = \sanitize_text_field( (string) ( $a['operation_id'] ?? '' ) );
+				$user  = (int) ( $g['user_id'] ?? 0 );
+				$token = (int) ( $g['token_id'] ?? 0 );
 
-				return $operations()->cancel( $id, (int) ( $g['token_id'] ?? 0 ) )
-					? $this->tool_success( (string) \wp_json_encode( $operations()->get( $id, (int) $g['token_id'] ) ) )
+				return $operations()->cancel( $id, $user, $token )
+					? $this->tool_success( (string) \wp_json_encode( $operations()->get( $id, $user, $token ) ) )
 					: $this->tool_error( 'No pending operation with this identifier.' );
 			},
 			'g2rd_get-site-info'        => fn(): array => $this->exec_get_site_info(),
@@ -3527,12 +3555,9 @@ class McpAbilities {
 			return $this->tool_error( 'Write tools require editor scope.' );
 		}
 
-		$key  = \is_scalar( $args['idempotency_key'] ?? null ) ? (string) $args['idempotency_key'] : '';
-		$dry  = ! empty( $args['dry_run'] );
-		$args = \array_diff_key( $args, \array_flip( [ 'dry_run', 'idempotency_key' ] ) );
 		$meta = $this->describe( $ability_name );
 
-		if ( $dry ) {
+		if ( ! empty( $gate_result['control']['dry_run'] ) ) {
 			return $this->tool_success(
 				(string) \wp_json_encode(
 					[
@@ -3544,7 +3569,7 @@ class McpAbilities {
 						'side_effects'          => [ 'Queuing this operation emails the administrator for confirmation.' ],
 						'confirmation_required' => true,
 						'rollback_available'    => false,
-					] + McpOperations::preview( $args, (int) ( $gate_result['user_id'] ?? 0 ) )
+					] + McpOperations::preview( $ability_name, $args, (int) ( $gate_result['user_id'] ?? 0 ), $gate_result['permissions'] ?? null )
 				)
 			);
 		}
@@ -3559,7 +3584,7 @@ class McpAbilities {
 			(string) ( $gate_result['client_ip'] ?? '0.0.0.0' ),
 			$ability_name,
 			$args,
-			[ 'idempotency_key' => $key ] + ( isset( $meta['risk'] ) ? [ 'risk' => $meta['risk'] ] : [] )
+			[ 'idempotency_key' => (string) ( $gate_result['control']['key'] ?? '' ) ] + ( isset( $meta['risk'] ) ? [ 'risk' => $meta['risk'] ] : [] )
 		);
 
 		if ( false === $result ) {

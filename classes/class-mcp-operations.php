@@ -73,43 +73,46 @@ class McpOperations {
 	 * Demande déjà connue : même clé d'idempotence (quel que soit son état), ou même
 	 * opération encore en attente.
 	 *
+	 * @param int    $user_id      Propriétaire du jeton.
 	 * @param int    $token_id Jeton.
 	 * @param string $args     Empreinte des arguments.
 	 * @param string $key      Empreinte de la clé d'idempotence, vide sans clé.
 	 * @return array<string, mixed>|null
 	 */
-	public function find_duplicate( int $token_id, string $args, string $key ): ?array {
+	public function find_duplicate( int $user_id, int $token_id, string $args, string $key ): ?array {
 		if ( '' !== $key ) {
-			return $this->row( 'token_id = %d AND idempotency_hash = %s', [ $token_id, $key ] );
+			return $this->row( 'user_id = %d AND token_id = %d AND idempotency_hash = %s', [ $user_id, $token_id, $key ] );
 		}
 
 		return $this->row(
-			'token_id = %d AND args_hash = %s AND status = %s AND expires_at >= %s',
-			[ $token_id, $args, 'pending', \gmdate( 'Y-m-d H:i:s' ) ]
+			'user_id = %d AND token_id = %d AND args_hash = %s AND status = %s AND expires_at >= %s',
+			[ $user_id, $token_id, $args, 'pending', \gmdate( 'Y-m-d H:i:s' ) ]
 		);
 	}
 
 	/**
 	 * @param string $operation_id Identifiant public.
+	 * @param int    $user_id      Propriétaire du jeton.
 	 * @param int    $token_id     Jeton demandeur : un jeton ne voit que ses opérations.
 	 * @return array<string, mixed>|null
 	 */
-	public function get( string $operation_id, int $token_id ): ?array {
-		$row = '' === $operation_id ? null : $this->row( 'operation_id = %s AND token_id = %d', [ $operation_id, $token_id ] );
+	public function get( string $operation_id, int $user_id, int $token_id ): ?array {
+		$row = '' === $operation_id ? null : $this->row( 'operation_id = %s AND user_id = %d AND token_id = %d', [ $operation_id, $user_id, $token_id ] );
 
 		return null === $row ? null : self::present( $row );
 	}
 
 	/**
+	 * @param int    $user_id      Propriétaire du jeton.
 	 * @param int $token_id Jeton demandeur.
 	 * @return array<int, array<string, mixed>> Les 20 dernières opérations.
 	 */
-	public function recent( int $token_id ): array {
+	public function recent( int $user_id, int $token_id ): array {
 		global $wpdb;
 		$table = $wpdb->prefix . self::TABLE_SUFFIX;
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from server constant.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE token_id = %d ORDER BY id DESC LIMIT 20", $token_id ), \ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE user_id = %d AND token_id = %d ORDER BY id DESC LIMIT 20", $user_id, $token_id ), \ARRAY_A );
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		return \array_map( [ self::class, 'present' ], (array) $rows );
@@ -117,10 +120,11 @@ class McpOperations {
 
 	/**
 	 * @param string $operation_id Identifiant public.
+	 * @param int    $user_id      Propriétaire du jeton.
 	 * @param int    $token_id     Jeton demandeur.
 	 * @return bool True si une opération en attente a été annulée.
 	 */
-	public function cancel( string $operation_id, int $token_id ): bool {
+	public function cancel( string $operation_id, int $user_id, int $token_id ): bool {
 		global $wpdb;
 
 		if ( '' === $operation_id ) {
@@ -136,11 +140,12 @@ class McpOperations {
 			],
 			[
 				'operation_id' => $operation_id,
+				'user_id'      => $user_id,
 				'token_id'     => $token_id,
 				'status'       => 'pending',
 			],
 			[ '%s', '%s' ],
-			[ '%s', '%d', '%s' ]
+			[ '%s', '%d', '%d', '%s' ]
 		);
 	}
 
@@ -175,35 +180,51 @@ class McpOperations {
 		];
 	}
 
+	/** Champ proposé => champ du contenu, pour les seuls outils ci-dessous. */
+	private const POST_FIELDS = [
+		'title'   => 'post_title',
+		'content' => 'post_content',
+		'excerpt' => 'post_excerpt',
+		'status'  => 'post_status',
+		'slug'    => 'post_name',
+	];
+
+	/** Écriture => argument identifiant le contenu, et lecture dont le jeton doit avoir le droit. */
+	private const PREVIEWABLE = [
+		'g2rd_update-post'     => [ 'post_id', 'g2rd_get-post' ],
+		'g2rd_delete-post'     => [ 'post_id', 'g2rd_get-post' ],
+		'g2rd_update-post-meta' => [ 'post_id', 'g2rd_get-post' ],
+		'g2rd_update-seo-data' => [ 'post_id', 'g2rd_get-post' ],
+		'g2rd_update-media'    => [ 'media_id', 'g2rd_get-media' ],
+		'g2rd_delete-media'    => [ 'attachment_id', 'g2rd_get-media' ],
+		'g2rd_update-option'   => [ 'option_key', 'g2rd_get-options' ],
+	];
+
 	/**
 	 * Ce qu'une écriture changerait, sans rien écrire ni envoyer. Les valeurs actuelles
-	 * ne sont données que pour les contenus que le propriétaire du jeton peut modifier,
-	 * et pour les réglages autorisés par le schéma ; jamais pour les métadonnées.
+	 * dépendent de l'outil, jamais des seuls noms d'arguments, et ne sont données que si
+	 * le jeton pourrait les lire et son propriétaire modifier la cible ; jamais pour les
+	 * métadonnées.
 	 *
-	 * @param array<string, mixed> $args    Arguments validés.
-	 * @param int                  $user_id Propriétaire du jeton.
+	 * @param string                  $tool    Nom de l'outil.
+	 * @param array<string, mixed>    $args    Arguments validés.
+	 * @param int                     $user_id Propriétaire du jeton.
+	 * @param array<int, string>|null $granted Permissions du jeton.
 	 * @return array<string, mixed>
 	 */
-	public static function preview( array $args, int $user_id ): array {
-		$id     = \absint( $args['post_id'] ?? $args['media_id'] ?? $args['attachment_id'] ?? 0 );
-		$post   = $id > 0 ? \get_post( $id ) : null;
-		$fields = [
-			'title'   => 'post_title',
-			'content' => 'post_content',
-			'excerpt' => 'post_excerpt',
-			'status'  => 'post_status',
-			'slug'    => 'post_name',
-		];
-		if ( $post && ! \user_can( $user_id, 'edit_post', $id ) ) {
-			$post = null;
-		}
+	public static function preview( string $tool, array $args, int $user_id, ?array $granted ): array {
+		[ $id_key, $read ] = self::PREVIEWABLE[ $tool ] ?? [ '', '' ];
+		$readable          = '' !== $read && McpAuthorization::allows_call( $granted, $read, $args );
+		$id                = '' === $id_key || 'option_key' === $id_key ? 0 : \absint( $args[ $id_key ] ?? 0 );
+		$post              = $readable && $id > 0 && \user_can( $user_id, 'edit_post', $id ) ? \get_post( $id ) : null;
 
 		$changes = [];
 		foreach ( $args as $field => $proposed ) {
 			$current = null;
-			if ( $post && isset( $fields[ $field ] ) ) {
-				$current = (string) $post->{$fields[ $field ]};
-			} elseif ( 'option_value' === $field && \is_string( $args['option_key'] ?? null ) ) {
+			if ( $post && isset( self::POST_FIELDS[ $field ] ) ) {
+				$current = (string) $post->{self::POST_FIELDS[ $field ]};
+			} elseif ( $readable && 'option_key' === $id_key && 'option_value' === $field && \is_string( $args['option_key'] ?? null ) ) {
+				// La clé a passé l'énumération du schéma avant d'arriver ici.
 				$current = \get_option( $args['option_key'], '' );
 			}
 			$changes[] = [
@@ -214,7 +235,7 @@ class McpOperations {
 		}
 
 		return [
-			'target_found' => $id > 0 ? null !== $post : null,
+			'target_found' => $id > 0 && $readable ? null !== $post : null,
 			'changes'      => $changes,
 			'change_count' => \count( $changes ),
 		];

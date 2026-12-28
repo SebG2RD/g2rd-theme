@@ -19,6 +19,7 @@ final class SqliteWpdb extends \G2rdWpdbStub {
 		$this->pdo->sqliteCreateFunction( 'GET_LOCK', static fn() => 1, 2 );
 		$this->pdo->sqliteCreateFunction( 'RELEASE_LOCK', static fn() => 1, 1 );
 		$this->pdo->exec( 'CREATE TABLE wp_g2rd_mcp_audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT, user_id INTEGER, token_id INTEGER, ip_address TEXT, user_agent TEXT, ability_name TEXT, input_hash TEXT, decision TEXT, denial_reason TEXT, execution_ms INTEGER, screen_context TEXT, chain_hash TEXT, purged_mac TEXT)' );
+		$this->pdo->exec( "CREATE TABLE wp_g2rd_mcp_confirmation_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, confirm_token TEXT, reject_token TEXT, user_id INTEGER, token_id INTEGER, ip_address TEXT, ability_name TEXT, arguments_enc TEXT, status TEXT, created_at TEXT, expires_at TEXT, resolved_at TEXT, operation_id TEXT, seal TEXT, args_hash TEXT, idempotency_hash TEXT, risk INTEGER, success INTEGER, message TEXT, duration_ms INTEGER)" );
 		$this->pdo->exec( 'CREATE TABLE wp_g2rd_mcp_counters (bucket TEXT PRIMARY KEY, hits INTEGER, expires_at INTEGER)' );
 	}
 
@@ -36,6 +37,16 @@ final class SqliteWpdb extends \G2rdWpdbStub {
 		$stmt = $this->pdo->prepare( "UPDATE {$table} SET {$set} WHERE {$cond}" );
 		$stmt->execute( array_merge( array_values( $data ), array_values( $where ) ) );
 		return $stmt->rowCount();
+	}
+
+	public function get_row( $query, $output = OBJECT, $y = 0 ) {
+		// Seule la file est lue ici : les autres lectures gardent le résultat simulé par le test.
+		if ( ! str_contains( (string) $query, 'confirmation_queue' ) ) {
+			return parent::get_row( $query, $output, $y );
+		}
+		$row = $this->pdo->query( $query )->fetch( \PDO::FETCH_ASSOC );
+
+		return false === $row ? null : $row;
 	}
 
 	public function get_results( $query, $output = OBJECT ) {
