@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, Fragment } from '@wordpress/element';
 import { Button, Spinner, TextControl, SelectControl } from '@wordpress/components';
+import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { BulkRevoke, ConfirmModal, EmergencyLock } from '../components/McpSecurity';
 
@@ -168,12 +169,12 @@ function IntegrationCode( { token } ) {
 function TokenStatusBadge( { status } ) {
 	const tones  = { active: 'success', expired: 'warning', revoked: 'danger', other_site: 'warning', other_env: 'warning', outdated: 'warning' };
 	const labels = {
-		active:     'Actif',
-		expired:    'Expiré',
-		revoked:    'Révoqué',
-		other_site: 'Refusé : autre site',
-		other_env:  'Refusé : autre environnement',
-		outdated:   'Refusé : périmé',
+		active:     __( 'Actif', 'g2rd' ),
+		expired:    __( 'Expiré', 'g2rd' ),
+		revoked:    __( 'Révoqué', 'g2rd' ),
+		other_site: __( 'Refusé : autre site', 'g2rd' ),
+		other_env:  __( 'Refusé : autre environnement', 'g2rd' ),
+		outdated:   __( 'Refusé : périmé', 'g2rd' ),
 	};
 	return (
 		<span className={ `g2rd-tag g2rd-tag--xs g2rd-tag--${ tones[ status ] || 'danger' }` }>
@@ -262,18 +263,18 @@ export function TabMcpTokens() {
 				method: 'DELETE',
 				headers: { 'X-WP-Nonce': nonce },
 			} );
-			showNotice( 'success', 'Token révoqué.' );
+			showNotice( 'success', __( 'Token révoqué.', 'g2rd' ) );
 			loadTokens( showInactive );
 		} catch ( err ) {
-			showNotice( 'error', err?.message || 'Erreur lors de la révocation.' );
+			showNotice( 'error', err?.message || __( 'Erreur lors de la révocation.', 'g2rd' ) );
 			loadTokens( showInactive );
 		}
 	}, [ showNotice, expandedId, showInactive, loadTokens ] );
 
 	const handleRevoke = useCallback( ( id, tokenName ) => setConfirm( {
-		title: 'Révoquer ce token ?',
-		lines: [ `« ${ tokenName } » perd l'accès immédiatement.` ],
-		yes:   'Révoquer',
+		title: __( 'Révoquer ce token ?', 'g2rd' ),
+		lines: [ sprintf( __( '« %s » perd l\'accès immédiatement.', 'g2rd' ), tokenName ) ],
+		yes:   __( 'Révoquer', 'g2rd' ),
 		run:   () => revokeOne( id ),
 	} ), [ revokeOne ] );
 
@@ -464,7 +465,7 @@ export function TabMcpTokens() {
 													</Button>
 												) : (
 													<Button variant="secondary" isDestructive isSmall onClick={ () => handleRevoke( t.id, tokenName ) }>
-														Révoquer
+														{ __( 'Révoquer', 'g2rd' ) }
 													</Button>
 												) }
 											</td>

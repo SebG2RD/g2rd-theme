@@ -32,6 +32,7 @@ const LEVELS = {
 		lines: [
 			__( 'Les agents peuvent encore lire.', 'g2rd' ),
 			__( 'Une écriture en attente que vous validez pendant le gel est rejetée définitivement.', 'g2rd' ),
+			__( 'L\'API Abilities de WordPress est aussi concernée, même pour un utilisateur connecté.', 'g2rd' ),
 		],
 	},
 	all: {
@@ -43,6 +44,7 @@ const LEVELS = {
 		lines: [
 			__( 'Toutes les requêtes des agents sont refusées.', 'g2rd' ),
 			__( 'Une écriture en attente que vous validez pendant le blocage est rejetée définitivement.', 'g2rd' ),
+			__( 'L\'API Abilities de WordPress est aussi concernée, même pour un utilisateur connecté.', 'g2rd' ),
 		],
 	},
 };
