@@ -447,7 +447,8 @@ Serveur JSON-RPC 2.0 natif exposant les CPTs et la configuration du thème à de
 - Un nouvel outil du cœur se déclare dans `EXPLICIT`, jamais dans `LEGACY` (liste figée).
 - Contrôle à trois endroits : `tools/list`, appel (chaque opération d'un lot comprise) et
   confirmation dans la file.
-- Interface de choix des permissions : pas encore développée (maquette à valider).
+- Interface : onglet « Tokens », choix « Standard » ou « Personnalisé » (`TokenPermissions.js`). Les
+  permissions d'outils tiers (`ext.*`) ne s'attribuent que par l'API REST.
 
 ### Écritures dans les plugins tiers
 

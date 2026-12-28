@@ -58,9 +58,9 @@ function getIcon( key ) {
 		mcp_fluent_forms:         'mail',
 		mcp_fluentcart_orders:    'cart',
 		mcp_woo_orders:           'cart',
-		mcp_fluent_forms_write:   'edit',
-		mcp_fluentcart_write:     'edit',
-		mcp_woo_order_notes:      'edit',
+		mcp_fluent_forms_write:   'mail',
+		mcp_fluentcart_write:     'cart',
+		mcp_woo_order_notes:      'cart',
 	};
 	return icons[ key ] || 'dot';
 }

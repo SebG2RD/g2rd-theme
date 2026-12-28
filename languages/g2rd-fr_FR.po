@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: French\n"
 "Last-Translator: Sebastien GERARD <contact@g2rd.fr>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-28T10:40:34+00:00\n"
+"PO-Revision-Date: 2026-12-28T11:34:58+00:00\n"
 "POT-Creation-Date: 2024-03-20T12:00:00+00:00\n"
 "Project-Id-Version: g2rd-theme 1.0.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/g2rd-theme\n"
@@ -5362,6 +5362,7 @@ msgstr ""
 
 #: blocks/g2rd-filterable-grid/build/index.js:1
 #: blocks/g2rd-info/build/index.js:1
+#: blocks/g2rd-options-page/build/index.js:10
 msgid "Produits"
 msgstr ""
 
@@ -5649,6 +5650,7 @@ msgid "Taille (px)"
 msgstr ""
 
 #: blocks/g2rd-icon-box/index.js:1
+#: blocks/g2rd-options-page/build/index.js:10
 msgid "Standard"
 msgstr ""
 
@@ -5870,6 +5872,7 @@ msgid "Groupes"
 msgstr ""
 
 #: blocks/g2rd-info/build/index.js:1
+#: blocks/g2rd-options-page/build/index.js:10
 msgid "Utilisateurs"
 msgstr ""
 
@@ -6535,48 +6538,151 @@ msgid "Tout révoquer…"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
+msgid "Articles et pages"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Médias"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Catégories et étiquettes"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "SEO et redirections"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Menus"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Extensions"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Réglages"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Site"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Lots d’opérations"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Commandes"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Formulaires"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Entrées"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "lire"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "écrire"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "gérer"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "supprimer"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "exécuter"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Droits du token"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Comme les tokens actuels. N’inclut pas les écritures dans les extensions ajoutées depuis."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Personnalisé"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Uniquement les droits cochés ci-dessous."
+msgstr ""
+
+#. translators: %d : nombre de droits cochés dans le groupe.
+#: blocks/g2rd-options-page/build/index.js:13
+#, js-format
+msgid "%d droit(s)"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "La portée « Lecture seule » grise les droits d’écriture. Les réglages du thème, les droits WordPress du compte, la confirmation par e-mail et le verrou s’appliquent toujours en plus."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Actif"
 msgstr ""
 
-#: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Expiré"
 msgstr ""
 
-#: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Révoqué"
 msgstr ""
 
-#: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Refusé : autre site"
 msgstr ""
 
-#: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Refusé : autre environnement"
 msgstr ""
 
-#: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Refusé : périmé"
 msgstr ""
 
-#: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Token révoqué."
 msgstr ""
 
-#: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Erreur lors de la révocation."
 msgstr ""
 
-#: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Révoquer ce token ?"
 msgstr ""
 
-#: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 #, js-format
 msgid "« %s » perd l'accès immédiatement."
 msgstr ""
 
-#: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Révoquer"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Cochez au moins un droit"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+#, js-format
+msgid "%d droit(s) choisi(s)"
 msgstr ""
 
 #: blocks/g2rd-pin-scroll/build/index.js:1

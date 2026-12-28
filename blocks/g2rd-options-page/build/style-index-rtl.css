@@ -1277,3 +1277,14 @@
 .g2rd-app .g2rd-table--compact.widefat thead th, .g2rd-app .g2rd-table--compact.widefat td { padding-right: 7px; padding-left: 7px; }
 .g2rd-app .g2rd-table--compact td:nth-child(2) .g2rd-tag { white-space: normal; }
 
+/* Droits d'un token MCP */
+.g2rd-perms { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.g2rd-perms__group { padding: 0 14px; border-radius: var(--g2rd-r); background: var(--g2rd-well); box-shadow: inset 0 0 0 1px var(--g2rd-line-2); }
+.g2rd-perms__group summary { padding: 12px 0; cursor: pointer; }
+.g2rd-perms__group summary span { margin-right: 8px; }
+.g2rd-perms__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 9px 0; border-top: 1px solid var(--g2rd-line-2); }
+.g2rd-perms__row div { display: flex; flex-wrap: wrap; gap: 14px; }
+.g2rd-perms__row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.g2rd-perms__row label:has( input:disabled ) { opacity: 0.45; cursor: not-allowed; }
+.g2rd-perms__row input[type="checkbox"] { margin: 0; }
+

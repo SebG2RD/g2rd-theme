@@ -3,6 +3,7 @@ import { Button, Spinner, TextControl, SelectControl } from '@wordpress/componen
 import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { BulkRevoke, ConfirmModal, EmergencyLock } from '../components/McpSecurity';
+import { TokenPermissions, isReadPermission } from '../components/TokenPermissions';
 
 const { restBase, nonce } = window.G2RDOptionsData || {};
 const API          = `${ restBase }g2rd/v1`;
@@ -196,6 +197,16 @@ export function TabMcpTokens() {
 	const [ showInactive, setShowInactive ] = useState( false );
 	const [ owners,  setOwners  ] = useState( [] );
 	const [ confirm, setConfirm ] = useState( null );
+	const [ available,   setAvailable   ] = useState( [] );
+	const [ custom,      setCustom      ] = useState( false );
+	const [ permissions, setPermissions ] = useState( [] );
+	const missingRight = custom && permissions.length === 0;
+
+	// En lecture seule, les droits d'écriture sont décochés, pas seulement grisés.
+	const handleScope = useCallback( ( next ) => {
+		setScope( next );
+		if ( next === 'read_only' ) setPermissions( ( prev ) => prev.filter( isReadPermission ) );
+	}, [] );
 
 	const showNotice = useCallback( ( type, message ) => {
 		setNotice( { type, message } );
@@ -212,6 +223,7 @@ export function TabMcpTokens() {
 			} );
 			setTokens( res?.tokens || [] );
 			setOwners( res?.owners || [] );
+			setAvailable( res?.available_permissions || [] );
 		} catch ( err ) {
 			showNotice( 'error', err?.message || 'Erreur lors du chargement des tokens.' );
 		} finally {
@@ -239,19 +251,22 @@ export function TabMcpTokens() {
 				url: `${ API }/mcp-tokens`,
 				method: 'POST',
 				headers: { 'X-WP-Nonce': nonce },
-				data: { name: name.trim(), scope, expires_in_days: expiresIn },
+				// Sans « permissions », le token reçoit la liste d'outils standard.
+				data: { name: name.trim(), scope, expires_in_days: expiresIn, ...( custom && { permissions } ) },
 			} );
 			setNewToken( res );
 			setName( '' );
 			setScope( 'read_only' );
 			setExpiresIn( 30 );
+			setCustom( false );
+			setPermissions( [] );
 			await loadTokens( showInactive );
 		} catch ( err ) {
 			showNotice( 'error', err?.message || 'Erreur lors de la création.' );
 		} finally {
 			setIsCreating( false );
 		}
-	}, [ name, scope, expiresIn, loadTokens, showNotice ] );
+	}, [ name, scope, expiresIn, custom, permissions, showInactive, loadTokens, showNotice ] );
 
 	const revokeOne = useCallback( async ( id ) => {
 		// Suppression optimiste immédiate.
@@ -377,7 +392,7 @@ export function TabMcpTokens() {
 									{ label: 'Lecture seule', value: 'read_only' },
 									{ label: 'Éditeur', value: 'editor' },
 								] }
-								onChange={ setScope }
+								onChange={ handleScope }
 							/>
 						</div>
 						<div>
@@ -391,7 +406,7 @@ export function TabMcpTokens() {
 							/>
 						</div>
 						<div className="g2rd-field__action">
-							<Button variant="primary" onClick={ handleCreate } disabled={ isCreating }>
+							<Button variant="primary" onClick={ handleCreate } disabled={ isCreating || missingRight }>
 								{ isCreating ? <Spinner /> : (
 									<>
 										<span className="dashicons dashicons-plus-alt g2rd-ico g2rd-ico--btn"></span>
@@ -401,6 +416,22 @@ export function TabMcpTokens() {
 							</Button>
 						</div>
 					</div>
+					<TokenPermissions
+						available={ available }
+						custom={ custom }
+						onCustom={ setCustom }
+						selected={ permissions }
+						onSelected={ setPermissions }
+						readOnly={ scope === 'read_only' }
+					/>
+					{ custom && (
+						<p className="g2rd-muted g2rd-muted--sm" role="status">
+							{ missingRight
+								? __( 'Cochez au moins un droit', 'g2rd' )
+								// translators: %d : nombre total de droits cochés.
+								: sprintf( __( '%d droit(s) choisi(s)', 'g2rd' ), permissions.length ) }
+						</p>
+					) }
 				</div>
 
 				{ /* ── Tableau des tokens ── */ }
