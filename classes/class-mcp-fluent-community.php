@@ -134,7 +134,7 @@ class McpFluentCommunity {
 		if ( 'g2rd_create-community-post' === $name ) {
 			return \sprintf(
 				/* translators: 1: space slug, 2: post title, 3: post text. */
-				\__( "Publier dans l'espace « %1\$s » de la communauté, visible de ses membres.\nTitre : %2\$s\n\n%3\$s", 'g2rd' ),
+				\__( "Publier dans l'espace « %1\$s » de la communauté, visible de ses membres. Ils peuvent en être avertis, y compris par e-mail.\nTitre : %2\$s\n\n%3\$s", 'g2rd' ),
 				\sanitize_title( (string) ( $args['space'] ?? '' ) ),
 				\sanitize_text_field( (string) ( $args['title'] ?? '' ) ),
 				$message
@@ -143,7 +143,7 @@ class McpFluentCommunity {
 
 		return \sprintf(
 			/* translators: 1: post ID, 2: comment text. */
-			\__( "Commenter la publication %1\$d de la communauté.\n\n%2\$s", 'g2rd' ),
+			\__( "Commenter la publication %1\$d de la communauté. Des membres peuvent en être avertis, y compris par e-mail.\n\n%2\$s", 'g2rd' ),
 			\absint( $args['post_id'] ?? 0 ),
 			$message
 		);

@@ -196,7 +196,7 @@ class McpAuthorization {
 			return 3;
 		}
 
-		return \in_array( $permission, [ 'wordpress.options.write', 'wordpress.design.write', 'woocommerce.coupons.write', 'fluentforms.notifications.write' ], true ) ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
+		return \in_array( $permission, [ 'wordpress.options.write', 'wordpress.design.write', 'woocommerce.coupons.write', 'fluentforms.notifications.write', 'fluentcommunity.publications.write', 'fluentcommunity.comments.write' ], true ) ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
 	}
 
 	/** @return bool True pour un outil qui modifie (tout ce qui n'est pas une permission « .read »). */
