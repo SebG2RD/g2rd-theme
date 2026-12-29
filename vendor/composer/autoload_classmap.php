@@ -89,6 +89,7 @@ return array(
     'G2RD\\McpFluentForms' => $baseDir . '/classes/class-mcp-fluent-forms.php',
     'G2RD\\McpFluentFormsStore' => $baseDir . '/classes/class-mcp-fluent-forms-store.php',
     'G2RD\\McpFluentFormsWrite' => $baseDir . '/classes/class-mcp-fluent-forms-write.php',
+    'G2RD\\McpFluentSuite' => $baseDir . '/classes/class-mcp-fluent-suite.php',
     'G2RD\\McpJsBridge' => $baseDir . '/classes/class-mcp-js-bridge.php',
     'G2RD\\McpMaintenance' => $baseDir . '/classes/class-mcp-maintenance.php',
     'G2RD\\McpOperations' => $baseDir . '/classes/class-mcp-operations.php',

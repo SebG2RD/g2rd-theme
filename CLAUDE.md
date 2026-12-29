@@ -157,6 +157,7 @@ g2rd-theme/
 │   ├── class-mcp-fluent-cart-store.php        # Outils MCP boutique FluentCart (classes de ressources)
 │   ├── class-mcp-fluent-forms-store.php       # Outils MCP conception de formulaires Fluent Forms et export
 │   ├── class-mcp-fluent-community.php         # Outils MCP communauté FluentCommunity
+│   ├── class-mcp-fluent-suite.php             # Outils MCP FluentCRM, Support, Booking et SMTP
 │   ├── class-mcp-security-gate.php            # Validation des tokens Bearer — authentification MCP
 │   ├── class-mcp-token-manager.php            # CRUD tokens MCP (création, révocation, purge BD)
 │   │
@@ -479,11 +480,18 @@ Désactivées par défaut, toujours confirmées par e-mail, réservées aux jeto
 | `mcp_fluentcart_store_write` | `McpFluentCartStore` | catégorie/marque, suppression de coupon, statut de commande |
 | `mcp_fluent_forms_store_write` | `McpFluentFormsStore` | création d'un formulaire non publié, confirmation, notification vers le site |
 | `mcp_fluentcommunity_write` | `McpFluentCommunity` | publication et commentaire |
+| `mcp_fluent_notes_write` | `McpFluentSuite` | note interne (contact CRM, ticket) |
 
 FluentCommunity (`McpFluentCommunity`, lectures sous `mcp_fluentcommunity`) : tout passe par les
 contrôleurs REST de l'extension, qui appliquent leurs règles d'espace ; requête interne du cadre
 remise à vide (`php://input` contient l'enveloppe JSON-RPC). Ni suppression, ni modération, ni
 gestion des membres ou des cours.
+
+FluentCRM, FluentSupport, FluentBooking (`McpFluentSuite`) : par les capacités (Abilities API) que
+ces extensions déclarent, liste d'outils fixe, champs repris un à un, lecture refusée si la capacité
+n'est plus annoncée en lecture seule. Support et Booking n'en déclarent qu'avec leur option MCP, que
+le thème n'active jamais. Activer le serveur MCP d'une extension ouvre un accès qui échappe au
+verrou, à la révocation et au journal G2RD. FluentSMTP : état des envois seulement.
 
 Export des entrées en clair : réglage `mcp_fluent_forms_export` et permission `fluentforms.entries.export` (traitée comme une lecture : rien n'est modifié).
 Les lectures de commandes, ventes, abonnements et formulaires suivent les réglages de lecture.
@@ -646,6 +654,7 @@ La page d'options React (`blocks/g2rd-options-page/`) gère les features via `Th
 | `mcp_fluentcart_store_write` | `class-mcp-fluent-cart-store.php` | non (idem) |
 | `mcp_fluent_forms_store_write`, `mcp_fluent_forms_export` | `class-mcp-fluent-forms-store.php` | non (idem) |
 | `mcp_fluentcommunity`, `mcp_fluentcommunity_write` | `class-mcp-fluent-community.php` | non (idem) |
+| `mcp_fluentcrm`, `mcp_fluentsupport`, `mcp_fluentbooking`, `mcp_fluentsmtp`, `mcp_fluent_notes_write` | `class-mcp-fluent-suite.php` | non (idem) |
 
 ### Suivi des clics de contact (v1.42.0+)
 

@@ -7,6 +7,10 @@ const GROUPS = {
 	fluentcart:  'FluentCart',
 	fluentforms: 'Fluent Forms',
 	fluentcommunity: 'FluentCommunity',
+	fluentcrm: 'FluentCRM',
+	fluentsupport: 'FluentSupport',
+	fluentbooking: 'FluentBooking',
+	fluentsmtp: 'FluentSMTP',
 };
 
 const RESOURCES = {
@@ -37,6 +41,12 @@ const RESOURCES = {
 	publications: __( 'Publications', 'g2rd' ),
 	members:  __( 'Membres', 'g2rd' ),
 	courses:  __( 'Cours', 'g2rd' ),
+	contacts: __( 'Contacts', 'g2rd' ),
+	marketing: __( 'Listes et campagnes', 'g2rd' ),
+	notes:    __( 'Notes internes', 'g2rd' ),
+	tickets:  __( 'Tickets', 'g2rd' ),
+	bookings: __( 'Réservations', 'g2rd' ),
+	delivery: __( 'État des envois', 'g2rd' ),
 	entries:  __( 'Entrées', 'g2rd' ),
 };
 

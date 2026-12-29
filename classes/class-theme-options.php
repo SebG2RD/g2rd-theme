@@ -195,6 +195,26 @@ class ThemeOptions {
             'label'       => 'Publication dans la communauté via MCP',
             'description' => 'Permet à un agent IA muni d’un jeton autorisé de publier et de commenter dans FluentCommunity, après confirmation par e-mail. Désactivé par défaut.',
         ],
+        'mcp_fluentcrm' => [
+            'label'       => 'Lecture FluentCRM via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé de lire : contacts (sans e-mail ni téléphone), listes, étiquettes, campagnes et automatisations. Désactivé par défaut.',
+        ],
+        'mcp_fluentsupport' => [
+            'label'       => 'Lecture FluentSupport via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé de lire : tickets et réponses, adresses et numéros masqués ; nécessite l’option MCP de FluentSupport. Désactivé par défaut.',
+        ],
+        'mcp_fluentbooking' => [
+            'label'       => 'Lecture FluentBooking via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé de lire : réservations (sans e-mail ni téléphone) et types de rendez-vous ; nécessite l’option MCP de FluentBooking. Désactivé par défaut.',
+        ],
+        'mcp_fluentsmtp' => [
+            'label'       => 'Diagnostic FluentSMTP via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé de lire : expéditeurs et état des envois, sans destinataire ni secret. Désactivé par défaut.',
+        ],
+        'mcp_fluent_notes_write' => [
+            'label'       => 'Notes internes CRM et support via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé d’ajouter une note interne à un contact FluentCRM ou à un ticket FluentSupport, après confirmation par e-mail. Désactivé par défaut.',
+        ],
         'contact_tracking' => [
             'label'       => 'Suivi des clics de contact',
             'description' => 'Compte les clics sur les liens téléphone et e-mail, envoie un événement à Google Analytics et affiche les compteurs dans le tableau de bord. Nécessite une licence active.',
@@ -217,6 +237,11 @@ class ThemeOptions {
         'mcp_fluent_forms_export'  => false,
         'mcp_fluentcommunity'       => false,
         'mcp_fluentcommunity_write' => false,
+        'mcp_fluentcrm' => false,
+        'mcp_fluentsupport' => false,
+        'mcp_fluentbooking' => false,
+        'mcp_fluentsmtp' => false,
+        'mcp_fluent_notes_write' => false,
     ];
 
     private const BLOCKS = [

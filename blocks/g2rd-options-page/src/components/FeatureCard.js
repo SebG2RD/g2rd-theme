@@ -66,6 +66,11 @@ function getIcon( key ) {
 		mcp_fluent_forms_store_write: 'mail',
 		mcp_fluentcommunity: 'users',
 		mcp_fluentcommunity_write: 'users',
+		mcp_fluentcrm: 'users',
+		mcp_fluentsupport: 'mail',
+		mcp_fluentbooking: 'calendar-alt',
+		mcp_fluentsmtp: 'mail',
+		mcp_fluent_notes_write: 'edit',
 		mcp_fluent_forms_export:  'mail',
 	};
 	return icons[ key ] || 'dot';
