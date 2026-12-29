@@ -243,6 +243,14 @@ class McpConfirmationQueue {
 			return false;
 		}
 
+		// Le récapitulatif envoyé par e-mail ne décrit que les changements du demandeur.
+		if ( 'g2rd_restore-change' === $ability_name ) {
+			if ( null === ( new McpHistory( $this->crypto ) )->find( (string) ( $arguments['change_id'] ?? '' ), $user_id, $token_id ) ) {
+				$this->last_error = 'Change not found.';
+				return false;
+			}
+		}
+
 		$operations = new McpOperations( $this->crypto );
 		$args_hash  = $operations->fingerprint( $ability_name, $arguments_json );
 		$key        = (string) ( $options['idempotency_key'] ?? '' );
@@ -278,7 +286,13 @@ class McpConfirmationQueue {
 
 		// Hors du verrou : un serveur de courrier lent ne doit pas faire échouer les demandes parallèles.
 		if ( false !== $queued ) {
+			$this->actor = [
+				'user_id'      => $user_id,
+				'token_id'     => $token_id,
+				'operation_id' => '',
+			];
 			$this->send_email( $user_id, $ability_name, $arguments, $confirm_token, $reject_token, $expires_at );
+			$this->actor = null;
 		}
 
 		return $queued;
@@ -1431,7 +1445,7 @@ class McpConfirmationQueue {
 		}
 
 		if ( 'g2rd_restore-change' === $ability_name ) {
-			$change = ( new McpHistory( $this->crypto ) )->find( (string) ( $arguments['change_id'] ?? '' ) );
+			$change = ( new McpHistory( $this->crypto ) )->find( (string) ( $arguments['change_id'] ?? '' ), (int) ( $this->actor['user_id'] ?? 0 ), (int) ( $this->actor['token_id'] ?? 0 ) );
 
 			return null === $change ? 'Changement introuvable : rien ne sera restauré.' : \sprintf( 'Annuler « %s » du %s sur %s. Champs remis à leur valeur précédente : %s.', $change['tool'], $change['created_at'], $change['object_id'] ? 'le contenu #' . $change['object_id'] : 'un réglage du site', \implode( ', ', \array_column( $change['fields'] ?? [], 'field' ) ) );
 		}

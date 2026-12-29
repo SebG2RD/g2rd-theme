@@ -137,15 +137,22 @@ class McpHistory {
 		return [] === $rows ? null : $this->present( $rows[0], $granted ?? [] );
 	}
 
-	/** @return array<string, mixed>|null Champs d'un changement, sans valeur : récapitulatif de confirmation. */
-	public function find( string $change_id ): ?array {
-		global $wpdb;
-		$table = $wpdb->prefix . self::TABLE_SUFFIX;
+	/**
+	 * Un changement du jeton, sur une cible que son propriétaire peut encore modifier.
+	 *
+	 * @param string $change_id Identifiant.
+	 * @param int    $user_id   Propriétaire du jeton.
+	 * @param int    $token_id  Jeton.
+	 * @return array<string, mixed>|null Champs sans valeur, pour le récapitulatif de confirmation.
+	 */
+	public function find( string $change_id, int $user_id, int $token_id ): ?array {
+		$change = $this->get( $change_id, $user_id, $token_id, [] );
+		if ( null === $change ) {
+			return null;
+		}
+		$id = (int) $change['object_id'];
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from server constant.
-		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE change_id = %s", $change_id ), \ARRAY_A );
-
-		return [] === $rows ? null : $this->present( $rows[0], [] );
+		return \user_can( $user_id, $id > 0 ? 'edit_post' : 'manage_options', $id ) ? $change : null;
 	}
 
 	/**
@@ -189,8 +196,19 @@ class McpHistory {
 			}
 		}
 
-		if ( ! $this->apply( $id, $data['before'] ) ) {
-			return 'The previous values could not be written.';
+		$written = $this->apply( $id, $data['before'] );
+
+		// Relu : un filtre d'enregistrement peut avoir transformé ou refusé une valeur.
+		$current = $id > 0 ? $this->post_state( $id ) : [];
+		$differs = [];
+		foreach ( $data['before'] as $field => $wanted ) {
+			$now = $id > 0 ? ( $current[ $field ] ?? null ) : \get_option( \substr( $field, 7 ), null );
+			if ( \json_decode( (string) \wp_json_encode( $now ), true ) !== $wanted ) {
+				$differs[] = $field;
+			}
+		}
+		if ( ! $written || [] !== $differs ) {
+			return 'Restore incomplete, check: ' . \implode( ', ', [] === $differs ? \array_keys( $data['before'] ) : $differs );
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->update( $wpdb->prefix . self::TABLE_SUFFIX, [ 'restored_at' => \gmdate( 'Y-m-d H:i:s' ) ], [ 'id' => (int) $row['id'] ] );

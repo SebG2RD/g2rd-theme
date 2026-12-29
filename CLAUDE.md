@@ -537,7 +537,8 @@ passerelle). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.p
 - Avant **chaque** opération : verrou d'urgence, jeton actif, permission, sceau, quota d'écritures
   (10/min, la tâche attend). La table ne contient aucun argument (ils restent dans la file).
 - Une écriture n'est jamais rejouée : interrompue, elle est marquée « unknown » et la tâche s'arrête ;
-  la reprise (3 au plus, 24 h) continue à l'opération suivante. Une tâche à la fois par site.
+  la reprise (3 au plus, 24 h) continue à l'opération suivante. Un arrêt pour verrou, révocation,
+  permission ou sceau est définitif. Une tâche à la fois par site.
 - `McpAuthorization::is_composite()` désigne les outils porteurs d'opérations (lot, tâche).
 
 ### Historique et restauration (`McpHistory`, migration 008)

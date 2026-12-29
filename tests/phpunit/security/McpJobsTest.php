@@ -86,6 +86,7 @@ final class McpJobsTest extends TestCase {
 
 		$this->assertSame( [ 'a' ], $this->ran );
 		$this->assertSame( [ 'stopped', 'token_inactive' ], [ $jobs->get( 'job-1', 1, 7 )['status'], $jobs->get( 'job-1', 1, 7 )['reason'] ] );
+		$this->assertFalse( $jobs->resume( 'job-1', 1, 7 ) );
 	}
 
 	public function test_a_cancellation_during_an_operation_is_kept(): void {

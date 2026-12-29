@@ -252,7 +252,8 @@ class McpJobs {
 	public function resume( string $job_id, int $user_id, int $token_id ): bool {
 		$row = $this->owned( $job_id, $user_id, $token_id );
 
-		if ( null === $row || 'stopped' !== $row['status'] || (int) $row['attempts'] >= self::MAX_ATTEMPTS || self::is_expired( $row ) ) {
+		// Un arrêt de sécurité (verrou, révocation, permission, sceau) est définitif : redemander.
+		if ( null === $row || 'stopped' !== $row['status'] || 'interrupted' !== $row['error'] || (int) $row['attempts'] >= self::MAX_ATTEMPTS || self::is_expired( $row ) ) {
 			return false;
 		}
 		if ( ! $this->transition(

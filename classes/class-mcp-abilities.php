@@ -2089,6 +2089,7 @@ class McpAbilities {
 				[
 					'operations' => [
 						'type'     => 'array',
+						'minItems' => 1,
 						'maxItems' => McpJobs::MAX_OPERATIONS,
 						'items'    => [
 							'type'       => 'object',
@@ -2105,7 +2106,7 @@ class McpAbilities {
 			'g2rd_get-job'    => [ 'Returns the progress and per-operation results of one of your jobs.', 'read_only', $id, [ 'job_id' ] ],
 			'g2rd_list-jobs'  => [ 'Lists your 20 most recent jobs.', 'read_only', new \stdClass(), [] ],
 			'g2rd_cancel-job' => [ 'Cancels one of your jobs. The operation already running finishes.', 'read_only', $id, [ 'job_id' ] ],
-			'g2rd_resume-job' => [ 'Resumes one of your stopped jobs where it left off (3 attempts, within 24 hours).', 'read_only', $id, [ 'job_id' ] ],
+			'g2rd_resume-job' => [ 'Resumes a job interrupted by a server crash, where it left off (3 attempts, within 24 hours). A job stopped for a security reason cannot be resumed.', 'read_only', $id, [ 'job_id' ] ],
 		];
 
 		return \array_combine(
