@@ -229,4 +229,17 @@ final class McpTokenHardeningTest extends TestCase {
 		$g2rd_wpdb_get_row_return['permissions'] = 'illisible';
 		$this->assertSame( [], $this->manager->permissions_of( 1 ) );
 	}
+
+	/** Propriétaire rétrogradé ou supprimé : le droit est relu à chaque appel. */
+	public function test_a_demoted_or_deleted_owner_is_refused(): void {
+		global $g2rd_wpdb_get_row_return, $g2rd_transient_store, $g2rd_user_can;
+
+		$g2rd_transient_store     = [];
+		$g2rd_wpdb_get_row_return = $this->row( [ 'scope' => 'editor' ] );
+		$crypto                   = new McpEncryption();
+		$gate                     = new McpSecurityGate( $this->manager, new McpRateLimiter( $crypto ), new McpAuditLog( $crypto ) );
+		$g2rd_user_can            = false;
+
+		$this->assertFalse( $gate->authorize( $this->raw, 'read_only', 'edit_posts', 'g2rd_get-post', [], '203.0.113.5' )['allowed'] );
+	}
 }
