@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.46.1** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.47.0** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,17 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.47.0**
+
+- **MCP — Confirmation renforcée** : les opérations les plus sensibles (suppression d'article ou de média, remboursement, comptes, WP-Cron) demandent le mot de passe WordPress. Les demandes en attente à la mise à jour sont refusées : à redemander.
+- **MCP — Centre de sécurité** : nouvel onglet « Sécurité » (état, intégrité du journal, anomalies, activité des tokens en consultation, quotas, coupure complète).
+- **MCP — Outils** : WooCommerce, FluentCart, Fluent Forms, FluentCommunity, FluentCRM, Support, Booking, SMTP, éditeur de site, termes, menus, comptes et diagnostics. Les écritures restent confirmées ; celles des extensions sont désactivées par défaut. Les permissions déjà accordées ne gagnent aucun outil.
+- **MCP — Opérations** : suivi, simulation, tâches en arrière-plan, historique et restauration.
+- **MCP — Protocole** : versions 2025-11-25, 2025-06-18 et 2024-11-05.
+- **Fix — Audit** : le journal s'affichait toujours vide.
+- **Fix — Permaliens simples** : les écrans Audit et File ne chargeaient pas.
+- **Fix — E-mails de confirmation** : une valeur ne peut plus ajouter de ligne au récapitulatif.
 
 ### **1.46.1**
 
