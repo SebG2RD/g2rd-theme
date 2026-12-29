@@ -101,6 +101,9 @@ class McpAbilities {
 		if ( isset( McpSiteStructure::write_tools()[ $tool ] ) ) {
 			return McpSiteStructure::class;
 		}
+		if ( isset( McpAccounts::tools()[ $tool ] ) ) {
+			return McpAccounts::class;
+		}
 		foreach ( self::WRITE_ADAPTERS as $feature => $adapter ) {
 			if ( isset( $adapter::tools()[ $tool ] ) ) {
 				return ThemeOptions::isFeatureEnabled( $feature ) ? $adapter : null;
@@ -1955,7 +1958,7 @@ class McpAbilities {
 		foreach ( self::WRITE_ADAPTERS as $adapter ) {
 			$this->registry += $adapter::tools();
 		}
-		$this->registry += McpSiteEditor::tools() + McpSiteStructure::tools() + McpWooStore::read_tools() + McpFluentCartStore::read_tools() + McpFluentFormsStore::read_tools() + McpFluentCommunity::read_tools() + McpFluentSuite::read_tools() + self::operation_tools() + self::job_tools() + self::history_tools() + McpIntegrations::tools();
+		$this->registry += McpSiteEditor::tools() + McpSiteStructure::tools() + McpAccounts::tools() + McpWooStore::read_tools() + McpFluentCartStore::read_tools() + McpFluentFormsStore::read_tools() + McpFluentCommunity::read_tools() + McpFluentSuite::read_tools() + self::operation_tools() + self::job_tools() + self::history_tools() + McpIntegrations::tools();
 
 		$extended = \apply_filters( 'g2rd_mcp_abilities', $this->registry );
 

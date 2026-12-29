@@ -143,6 +143,7 @@ class ComposerStaticInit28de9bce36293c473162ad03e9cc6112
         'G2RD\\LicenseServer' => __DIR__ . '/../..' . '/classes/class-license-server.php',
         'G2RD\\LoginCustomizer' => __DIR__ . '/../..' . '/classes/class-login-customizer.php',
         'G2RD\\McpAbilities' => __DIR__ . '/../..' . '/classes/class-mcp-abilities.php',
+        'G2RD\\McpAccounts' => __DIR__ . '/../..' . '/classes/class-mcp-accounts.php',
         'G2RD\\McpAdminApi' => __DIR__ . '/../..' . '/classes/class-mcp-admin-api.php',
         'G2RD\\McpAnomalyDetector' => __DIR__ . '/../..' . '/classes/class-mcp-anomaly-detector.php',
         'G2RD\\McpAssistant' => __DIR__ . '/../..' . '/classes/class-mcp-assistant.php',

@@ -73,6 +73,7 @@ return array(
     'G2RD\\LicenseServer' => $baseDir . '/classes/class-license-server.php',
     'G2RD\\LoginCustomizer' => $baseDir . '/classes/class-login-customizer.php',
     'G2RD\\McpAbilities' => $baseDir . '/classes/class-mcp-abilities.php',
+    'G2RD\\McpAccounts' => $baseDir . '/classes/class-mcp-accounts.php',
     'G2RD\\McpAdminApi' => $baseDir . '/classes/class-mcp-admin-api.php',
     'G2RD\\McpAnomalyDetector' => $baseDir . '/classes/class-mcp-anomaly-detector.php',
     'G2RD\\McpAssistant' => $baseDir . '/classes/class-mcp-assistant.php',

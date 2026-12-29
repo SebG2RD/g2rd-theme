@@ -586,7 +586,25 @@ passerelle). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.p
   taxonomies du cœur et des CPT du thème (celles des extensions gardent leurs outils et réglages). API REST du cœur, sous le compte du
   propriétaire. Écritures confirmées ; suppressions au risque 3, permissions distinctes
   (`wordpress.terms.delete`, `wordpress.menus.delete`).
-- Aucune écriture sur les comptes, les rôles, les capacités ni les événements WP-Cron.
+- `save-menu` crée ou renomme un menu et fixe ses emplacements.
+
+### Comptes, WP-Cron et diagnostics (`McpAccounts`, `McpIntegrations`)
+
+- `create-user`, `update-user` (rôle, nom affiché), `delete-user` (avec réattribution) : jamais le
+  propriétaire du jeton ni un compte dépassant les droits Éditeur, rôles limités à ces droits, ni
+  mot de passe ni e-mail modifiables, aucune définition de rôle. `run-cron-event` et
+  `delete-cron-event` : événement existant seulement ; ceux du cœur, du thème et d'Action Scheduler
+  ne se suppriment pas. `get-diagnostics` : chiffres agrégés, ni contenu, ni chemin, ni requête
+  (c'est toute la phase « outils développeur » : pas d'exécution de code, de SQL ni de fichiers).
+
+### Confirmation renforcée et permissions publiées
+
+- Risque 3 ou plus (et lot ou tâche portant une telle opération) : le lien de l'e-mail demande le
+  mot de passe WordPress ; le bouton de la file d'attente est désactivé. Contrôle dans
+  `McpConfirmationQueue::confirm()` / `confirm_by_id()`. Un compte sans mot de passe ne peut pas
+  confirmer ces opérations.
+- Une permission publiée ne gagne jamais d'outil (`McpReleasedPermissionsTest`) : un nouvel outil
+  prend une permission neuve.
 
 ### Bridge stdio (Claude Desktop)
 

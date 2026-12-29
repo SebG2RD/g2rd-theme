@@ -51,6 +51,7 @@ class McpIntegrations {
 			'g2rd_list-integrations'   => McpRestBridge::define( 'Lists the supported plugins that are active, with their version.', 'read_only', 'manage_options', $none ),
 			'g2rd_get-capabilities'    => McpRestBridge::define( 'Returns the scope, permissions and usable tools of the current token.', 'read_only', 'edit_posts', $none ),
 			'g2rd_get-environment'     => McpRestBridge::define( 'Returns WordPress, PHP and database versions and the environment type.', 'read_only', 'manage_options', $none ),
+			'g2rd_get-diagnostics'     => McpRestBridge::define( 'Fixed health figures: database size, autoloaded options, transients, revisions, cron backlog, PHP limits. No content, path or query.', 'read_only', 'manage_options', $none ),
 			'g2rd_get-security-status' => McpRestBridge::define( 'Returns the emergency lock level, transport security and audit log integrity.', 'read_only', 'manage_options', $none ),
 		];
 
@@ -112,6 +113,8 @@ class McpIntegrations {
 						'memory'      => \defined( 'WP_MEMORY_LIMIT' ) ? WP_MEMORY_LIMIT : '',
 					]
 				);
+			case 'g2rd_get-diagnostics':
+				return McpRestBridge::success( self::diagnostics() );
 			case 'g2rd_get-security-status':
 				$report = \get_option( McpMaintenance::REPORT_OPTION, null );
 				return McpRestBridge::success(
@@ -239,5 +242,42 @@ class McpIntegrations {
 				]
 			)
 		);
+	}
+
+	/** @return array<string, int|bool|string> Agrégats seuls : aucun contenu, chemin ni requête. */
+	private static function diagnostics(): array {
+		global $wpdb;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$size      = $wpdb->get_row( $wpdb->prepare( 'SELECT COUNT(*) AS tables, SUM(data_length + index_length) AS bytes FROM information_schema.TABLES WHERE table_schema = %s', DB_NAME ) );
+		$autoload  = $wpdb->get_row( "SELECT COUNT(*) AS total, SUM(LENGTH(option_value)) AS bytes FROM {$wpdb->options} WHERE autoload IN ('yes','on','auto','auto-on')" );
+		$transient = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_timeout\\_%'" );
+		$revisions = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'revision'" );
+		// phpcs:enable
+
+		$events  = 0;
+		$overdue = 0;
+		foreach ( (array) \_get_cron_array() as $timestamp => $hooks ) {
+			$count    = \count( (array) $hooks );
+			$events  += $count;
+			$overdue += (int) $timestamp < \time() - 600 ? $count : 0;
+		}
+
+		return [
+			'database_tables'     => (int) ( $size->tables ?? 0 ),
+			'database_bytes'      => (int) ( $size->bytes ?? 0 ),
+			'autoloaded_options'  => (int) ( $autoload->total ?? 0 ),
+			'autoloaded_bytes'    => (int) ( $autoload->bytes ?? 0 ),
+			'transients'          => $transient,
+			'revisions'           => $revisions,
+			'cron_events'         => $events,
+			'cron_overdue'        => $overdue,
+			'php_memory_limit'    => (string) \ini_get( 'memory_limit' ),
+			'php_max_execution'   => (int) \ini_get( 'max_execution_time' ),
+			'opcache'             => \function_exists( 'opcache_get_status' ) && (bool) \ini_get( 'opcache.enable' ),
+			'object_cache'        => (bool) \wp_using_ext_object_cache(),
+			'debug_log'           => \defined( 'WP_DEBUG_LOG' ) && (bool) WP_DEBUG_LOG,
+			'debug_display'       => \defined( 'WP_DEBUG_DISPLAY' ) && WP_DEBUG && WP_DEBUG_DISPLAY,
+		];
 	}
 }

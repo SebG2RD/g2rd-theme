@@ -45,6 +45,7 @@ class McpSiteStructure {
 		return McpRestBridge::named( [
 			'g2rd_save-term'        => McpRestBridge::define( 'Creates a term, or updates it when "id" is given (requires confirmation).', 'editor', 'manage_categories', [ 'taxonomy' => $string, 'id' => $id, 'name' => $string, 'slug' => $string, 'description' => $string, 'parent' => [ 'type' => 'integer', 'minimum' => 0 ] ], [ 'taxonomy' ] ),
 			'g2rd_delete-term'      => McpRestBridge::define( 'Permanently deletes a term (requires confirmation).', 'editor', 'manage_categories', [ 'taxonomy' => $string, 'id' => $id ], [ 'taxonomy', 'id' ] ),
+			'g2rd_save-menu'        => McpRestBridge::define( 'Creates a classic menu, or renames it and sets its theme locations when "id" is given (requires confirmation).', 'editor', 'edit_theme_options', [ 'id' => $id, 'name' => $string, 'locations' => [ 'type' => 'array', 'items' => $string ] ] ),
 			'g2rd_add-menu-item'    => McpRestBridge::define( 'Adds an item to a classic menu: either a "post_id" or a "url" with a "title" (requires confirmation).', 'editor', 'edit_theme_options', [ 'menu_id' => $id, 'title' => $string, 'url' => $string, 'post_id' => $id, 'parent' => [ 'type' => 'integer', 'minimum' => 0 ], 'position' => $id ], [ 'menu_id' ] ),
 			'g2rd_delete-menu-item' => McpRestBridge::define( 'Permanently removes an item from a classic menu (requires confirmation).', 'editor', 'edit_theme_options', [ 'item_id' => $id ], [ 'item_id' ] ),
 		] );
@@ -117,6 +118,17 @@ class McpSiteStructure {
 		if ( 'g2rd_save-term' === $name && empty( $args['id'] ) && '' === \trim( (string) ( $args['name'] ?? '' ) ) ) {
 			return 'A new term needs a "name".';
 		}
+		if ( 'g2rd_save-menu' === $name ) {
+			if ( empty( $args['id'] ) && '' === \trim( (string) ( $args['name'] ?? '' ) ) ) {
+				return 'A new menu needs a "name".';
+			}
+			if ( [] !== \array_diff( (array) ( $args['locations'] ?? [] ), \array_keys( \get_registered_nav_menus() ) ) ) {
+				return 'Unknown menu location.';
+			}
+		}
+		if ( 'g2rd_add-menu-item' === $name && ! empty( $args['post_id'] ) && 'publish' !== \get_post_status( \absint( $args['post_id'] ) ) ) {
+			return 'Only published content can be added to a menu.';
+		}
 		if ( 'g2rd_add-menu-item' === $name && empty( $args['post_id'] ) ) {
 			$url = (string) ( $args['url'] ?? '' );
 			if ( '' === $url || '' === \trim( (string) ( $args['title'] ?? '' ) ) ) {
@@ -162,6 +174,16 @@ class McpSiteStructure {
 				break;
 			case 'g2rd_delete-term':
 				$result = McpRestBridge::call( 'DELETE', self::term_route( $args ) . '/' . \absint( $args['id'] ?? 0 ), [ 'force' => true ] );
+				break;
+			case 'g2rd_save-menu':
+				$body = [];
+				if ( isset( $args['name'] ) ) {
+					$body['name'] = \sanitize_text_field( (string) $args['name'] );
+				}
+				if ( isset( $args['locations'] ) ) {
+					$body['locations'] = \array_values( (array) $args['locations'] );
+				}
+				$result = McpRestBridge::call( 'POST', '/wp/v2/menus' . ( empty( $args['id'] ) ? '' : '/' . \absint( $args['id'] ) ), $body );
 				break;
 			case 'g2rd_add-menu-item':
 				$body = [
