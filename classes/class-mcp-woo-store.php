@@ -142,7 +142,7 @@ class McpWooStore {
 		if ( 'g2rd_update-woo-order-status' === $name ) {
 			return \sprintf(
 				/* translators: 1: order ID, 2: current status, 3: new status. */
-				\__( 'Passer la commande %1$d du statut « %2$s » au statut « %3$s ». WooCommerce envoie ses e-mails, ajuste le stock et peut encaisser le paiement.', 'g2rd' ),
+				\__( 'Passer la commande %1$d du statut « %2$s » au statut « %3$s ». WooCommerce envoie ses e-mails, ajuste le stock, peut encaisser le paiement ; « processing » et « completed » marquent la commande payée et ouvrent les téléchargements.', 'g2rd' ),
 				\absint( $args['order_id'] ?? 0 ),
 				(string) ( $args['expected_status'] ?? '' ),
 				(string) ( $args['status'] ?? '' )

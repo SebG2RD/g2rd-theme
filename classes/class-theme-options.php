@@ -177,7 +177,7 @@ class ThemeOptions {
         ],
         'mcp_fluentcart_store_write' => [
             'label'       => 'Gestion de la boutique FluentCart via MCP',
-            'description' => 'Permet à un agent IA muni d’un jeton autorisé de gérer catégories, marques et coupons et de changer le statut d’une commande, après confirmation par e-mail. Aucun remboursement. Désactivé par défaut.',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé de gérer catégories et marques, de supprimer des coupons et de changer le statut d’une commande, après confirmation par e-mail. Aucun remboursement. Désactivé par défaut.',
         ],
         'mcp_fluent_forms_store_write' => [
             'label'       => 'Création de formulaires via MCP',

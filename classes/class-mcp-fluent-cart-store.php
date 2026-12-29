@@ -3,11 +3,11 @@
  * MCP FluentCart — boutique : classements, coupons, taxes, abonnements, ventes et statut
  * de commande.
  *
- * Les écritures passent par les classes de ressources de FluentCart (leurs événements sont
- * déclenchés), jamais par son API REST : elle lit la requête HTTP en cours et non la
+ * Les écritures passent par les classes de ressources de FluentCart, jamais par son API REST : elle lit la requête HTTP en cours et non la
  * requête interne, et reprendrait les valeurs d'un autre appel.
  *
- * Aucun remboursement : celui de FluentCart appelle la passerelle et rend réellement
+ * Pas de création de coupon : règles et événements de FluentCart sont dans son contrôleur,
+ * pas dans sa ressource. Aucun remboursement : celui de FluentCart appelle la passerelle et rend réellement
  * l'argent. Réponses sans donnée client.
  *
  * @package    G2RD
@@ -30,8 +30,6 @@ class McpFluentCartStore {
 
 	/** Statuts que FluentCart accepte de poser à la main. « canceled » est définitif. */
 	private const STATUSES = [ 'on-hold', 'processing', 'completed', 'canceled' ];
-
-	private const AMOUNT = '/^\d{1,9}(\.\d{1,2})?$/';
 
 	/** @return bool True si FluentCart expose ce qui est utilisé ici. */
 	public static function is_available(): bool {
@@ -64,7 +62,6 @@ class McpFluentCartStore {
 		return McpRestBridge::named(
 			[
 				'g2rd_save-fluentcart-term'           => McpRestBridge::define( 'Creates or updates a product category or brand (requires confirmation).', 'editor', 'manage_options', [ 'taxonomy' => McpRestBridge::enum( \array_keys( self::TAXONOMIES ) ), 'id' => $id, 'name' => $string, 'description' => $string ], [ 'taxonomy', 'name' ] ),
-				'g2rd_create-fluentcart-coupon'       => McpRestBridge::define( 'Creates a coupon. "amount" is a decimal amount, or a percentage (requires confirmation).', 'editor', 'manage_options', [ 'title' => $string, 'code' => $string, 'type' => McpRestBridge::enum( [ 'fixed', 'percentage' ] ), 'amount' => $string, 'status' => McpRestBridge::enum( [ 'active', 'disabled' ] ), 'end_date' => [ 'type' => 'string', 'format' => 'date' ], 'max_uses' => $id, 'max_per_customer' => $id ], [ 'title', 'code', 'type', 'amount' ] ),
 				'g2rd_delete-fluentcart-coupon'       => McpRestBridge::define( 'Permanently deletes a coupon (requires confirmation).', 'editor', 'manage_options', [ 'id' => $id ], [ 'id' ] ),
 				'g2rd_update-fluentcart-order-status' => McpRestBridge::define( 'Changes an order status; "canceled" cannot be undone. FluentCart runs its own events and e-mails (requires confirmation).', 'editor', 'manage_options', [ 'order_id' => $id, 'expected_status' => $string, 'status' => McpRestBridge::enum( self::STATUSES ) ], [ 'order_id', 'expected_status', 'status' ] ),
 			]
@@ -111,16 +108,6 @@ class McpFluentCartStore {
 			switch ( $name ) {
 				case 'g2rd_save-fluentcart-term':
 					return '' === \trim( (string) ( $args['name'] ?? '' ) ) || ! isset( self::TAXONOMIES[ $args['taxonomy'] ?? '' ] ) ? 'taxonomy and name are required.' : '';
-				case 'g2rd_create-fluentcart-coupon':
-					$code = \sanitize_text_field( (string) ( $args['code'] ?? '' ) );
-					if ( '' === $code || \mb_strlen( $code ) > 50 || '' === \trim( (string) ( $args['title'] ?? '' ) ) || ! \in_array( $args['type'] ?? '', [ 'fixed', 'percentage' ], true ) ) {
-						return 'title, code (50 characters at most) and type are required.';
-					}
-					$amount = (string) ( $args['amount'] ?? '' );
-					if ( 1 !== \preg_match( self::AMOUNT, $amount ) || (float) $amount <= 0 || ( 'percentage' === $args['type'] && (float) $amount > 100 ) ) {
-						return 'amount must be a positive decimal, at most 100 for a percentage.';
-					}
-					return \FluentCart\App\Models\Coupon::query()->where( 'code', $code )->first() ? 'This coupon code is already in use.' : '';
 				case 'g2rd_delete-fluentcart-coupon':
 					return \FluentCart\App\Models\Coupon::query()->find( \absint( $args['id'] ?? 0 ) ) ? '' : 'Coupon not found.';
 				case 'g2rd_update-fluentcart-order-status':
@@ -185,21 +172,6 @@ class McpFluentCartStore {
 					$result   = empty( $args['id'] )
 						? \wp_insert_term( $data['name'], $taxonomy, $data )
 						: \wp_update_term( \absint( $args['id'] ), $taxonomy, $data );
-					break;
-				case 'g2rd_create-fluentcart-coupon':
-					$result = \FluentCart\Api\Resource\CouponResource::create(
-						[
-							'title'            => \sanitize_text_field( (string) $args['title'] ),
-							'code'             => \sanitize_text_field( (string) $args['code'] ),
-							'type'             => (string) $args['type'],
-							'amount'           => (float) $args['amount'],
-							'status'           => (string) ( $args['status'] ?? 'active' ),
-							'stackable'        => 'no',
-							'show_on_checkout' => 'no',
-							'end_date'         => isset( $args['end_date'] ) ? $args['end_date'] . ' 23:59:59' : null,
-							'conditions'       => \array_intersect_key( $args, \array_flip( [ 'max_uses', 'max_per_customer' ] ) ),
-						]
-					);
 					break;
 				case 'g2rd_delete-fluentcart-coupon':
 					$result = \FluentCart\Api\Resource\CouponResource::delete( \absint( $args['id'] ) );

@@ -29,6 +29,8 @@ const RESOURCES = {
 	settings: __( 'Taxes et livraison', 'g2rd' ),
 	reports:  __( 'Ventes', 'g2rd' ),
 	subscriptions: __( 'Abonnements', 'g2rd' ),
+	notifications: __( 'Notifications e-mail', 'g2rd' ),
+	stats:    __( 'Statistiques', 'g2rd' ),
 	forms:    __( 'Formulaires', 'g2rd' ),
 	entries:  __( 'Entrées', 'g2rd' ),
 };
@@ -44,7 +46,7 @@ const ACTIONS = {
 	execute: __( 'exécuter', 'g2rd' ),
 };
 
-export const isReadPermission = ( permission ) => permission.endsWith( '.read' );
+export const isReadPermission = ( permission ) => permission.endsWith( '.read' ) || permission.endsWith( '.export' );
 
 /** Range les permissions par extension puis par ressource, dans l'ordre d'affichage. */
 export function groupPermissions( available ) {

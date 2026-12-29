@@ -58,9 +58,9 @@ class McpAbilities {
 
 	/** Outils absents tant que leur réglage n'est pas activé. */
 	private const OPT_IN_TOOLS = [
-		'mcp_fluent_forms'      => [ 'g2rd_list-forms', 'g2rd_get-form', 'g2rd_list-form-entries' ],
-		'mcp_fluentcart_orders' => [ 'g2rd_list-orders', 'g2rd_get-order' ],
-		'mcp_woo_orders'        => [ 'g2rd_list-woo-orders', 'g2rd_get-woo-order' ],
+		'mcp_fluent_forms'      => [ 'g2rd_list-forms', 'g2rd_get-form', 'g2rd_list-form-entries', 'g2rd_get-form-structure', 'g2rd_get-form-settings', 'g2rd_get-form-stats' ],
+		'mcp_fluentcart_orders' => [ 'g2rd_list-orders', 'g2rd_get-order', 'g2rd_list-fluentcart-subscriptions', 'g2rd_get-fluentcart-report' ],
+		'mcp_woo_orders'        => [ 'g2rd_list-woo-orders', 'g2rd_get-woo-order', 'g2rd_get-woo-sales-report' ],
 		'mcp_fluent_forms_export' => [ 'g2rd_export-form-entries' ],
 	];
 

@@ -26,6 +26,8 @@ final class McpFluentFormsStoreTest extends TestCase {
 	}
 
 	public function test_export_needs_its_own_permission(): void {
+		$this->assertSame( 0, McpAuthorization::risk_of( 'g2rd_export-form-entries' ) );
+		$this->assertFalse( McpAuthorization::is_write( 'g2rd_export-form-entries' ) );
 		$this->assertFalse( McpAuthorization::allows( null, 'g2rd_export-form-entries' ) );
 		$this->assertFalse( McpAuthorization::allows( [ 'fluentforms.entries.read', 'fluentforms.entries.write' ], 'g2rd_export-form-entries' ) );
 	}

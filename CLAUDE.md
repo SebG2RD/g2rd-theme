@@ -475,10 +475,11 @@ Désactivées par défaut, toujours confirmées par e-mail, réservées aux jeto
 | `mcp_fluentcart_write` | `McpFluentCartWrite` | note sur une commande |
 | `mcp_woo_order_notes` | `McpWooOrderWrite` | note privée sur une commande |
 | `mcp_woo_store_write` | `McpWooStore` | catégorie/étiquette, coupon, statut de commande, remboursement enregistré |
-| `mcp_fluentcart_store_write` | `McpFluentCartStore` | catégorie/marque, coupon (création, suppression), statut de commande |
+| `mcp_fluentcart_store_write` | `McpFluentCartStore` | catégorie/marque, suppression de coupon, statut de commande |
 | `mcp_fluent_forms_store_write` | `McpFluentFormsStore` | création d'un formulaire non publié, confirmation, notification vers le site |
 
-Export des entrées en clair : réglage `mcp_fluent_forms_export` et permission `fluentforms.entries.export`.
+Export des entrées en clair : réglage `mcp_fluent_forms_export` et permission `fluentforms.entries.export` (traitée comme une lecture : rien n'est modifié).
+Les lectures de commandes, ventes, abonnements et formulaires suivent les réglages de lecture.
 Une notification ne part que vers l'administrateur ou le domaine du site ; aucune intégration externe.
 
 WooCommerce (`McpWooStore`) : tout passe par `wc/v3` en interne ; lectures (classements, coupons,

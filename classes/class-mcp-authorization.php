@@ -122,19 +122,18 @@ class McpAuthorization {
 		'g2rd_update-woo-order-status'     => 'woocommerce.orders.status',
 		'g2rd_create-woo-refund'           => 'woocommerce.refunds.write',
 		'g2rd_get-form-structure'            => 'fluentforms.forms.read',
-		'g2rd_get-form-settings'             => 'fluentforms.settings.read',
-		'g2rd_get-form-stats'                => 'fluentforms.reports.read',
+		'g2rd_get-form-settings'             => 'fluentforms.notifications.read',
+		'g2rd_get-form-stats'                => 'fluentforms.stats.read',
 		'g2rd_export-form-entries'           => 'fluentforms.entries.export',
 		'g2rd_create-form'                   => 'fluentforms.forms.write',
 		'g2rd_update-form-confirmation'      => 'fluentforms.forms.write',
-		'g2rd_add-form-notification'         => 'fluentforms.settings.write',
+		'g2rd_add-form-notification'         => 'fluentforms.notifications.write',
 		'g2rd_list-fluentcart-terms'         => 'fluentcart.products.read',
 		'g2rd_list-fluentcart-coupons'       => 'fluentcart.coupons.read',
 		'g2rd_get-fluentcart-tax-config'     => 'fluentcart.settings.read',
 		'g2rd_list-fluentcart-subscriptions' => 'fluentcart.subscriptions.read',
 		'g2rd_get-fluentcart-report'         => 'fluentcart.reports.read',
 		'g2rd_save-fluentcart-term'          => 'fluentcart.products.write',
-		'g2rd_create-fluentcart-coupon'      => 'fluentcart.coupons.write',
 		'g2rd_delete-fluentcart-coupon'      => 'fluentcart.coupons.delete',
 		'g2rd_update-fluentcart-order-status' => 'fluentcart.orders.status',
 	];
@@ -167,6 +166,11 @@ class McpAuthorization {
 		return self::LEGACY[ $tool ] ?? self::EXPLICIT[ $tool ] ?? self::OPERATIONS[ $tool ] ?? 'ext.' . $tool;
 	}
 
+	/** @return bool True pour une permission qui ne modifie rien (« .export » : lecture sensible). */
+	private static function is_read_permission( string $permission ): bool {
+		return \str_ends_with( $permission, '.read' ) || \str_ends_with( $permission, '.export' );
+	}
+
 	/**
 	 * Niveau de risque d'un outil du cœur : 0 lecture, 1 écriture réversible,
 	 * 2 réglages du site, 3 suppression, extensions ou lot pouvant en contenir.
@@ -177,14 +181,14 @@ class McpAuthorization {
 	public static function risk_of( string $tool ): int {
 		$permission = self::permission_of( $tool );
 
-		if ( \str_ends_with( $permission, '.read' ) ) {
+		if ( self::is_read_permission( $permission ) ) {
 			return 0;
 		}
 		if ( \str_ends_with( $permission, '.delete' ) || \str_ends_with( $permission, '.manage' ) || \in_array( $permission, [ 'wordpress.batch', 'woocommerce.orders.status', 'woocommerce.refunds.write', 'fluentcart.orders.status' ], true ) ) { // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
 			return 3;
 		}
 
-		return \in_array( $permission, [ 'wordpress.options.write', 'wordpress.design.write', 'woocommerce.coupons.write', 'fluentcart.coupons.write', 'fluentforms.settings.write' ], true ) ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
+		return \in_array( $permission, [ 'wordpress.options.write', 'wordpress.design.write', 'woocommerce.coupons.write', 'fluentforms.notifications.write' ], true ) ? 2 : 1; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- identifiant de permission.
 	}
 
 	/** @return bool True pour un outil qui modifie (tout ce qui n'est pas une permission « .read »). */
@@ -192,7 +196,7 @@ class McpAuthorization {
 		// Les noms du protocole arrivent nettoyés depuis le journal (« mcptools-list »).
 		$protocol = \array_merge( self::PROTOCOL, \array_map( 'sanitize_key', self::PROTOCOL ) );
 
-		return ! \in_array( $tool, $protocol, true ) && ! \str_ends_with( self::permission_of( $tool ), '.read' );
+		return ! \in_array( $tool, $protocol, true ) && ! self::is_read_permission( self::permission_of( $tool ) );
 	}
 
 	/** @return array<int, string> Permissions du cœur, attribuables à un jeton. */
@@ -230,7 +234,7 @@ class McpAuthorization {
 			return ! isset( self::EXPLICIT[ $tool ] ) && ! isset( self::OPERATIONS[ $tool ] );
 		}
 		if ( isset( self::OPERATIONS[ $tool ] ) ) {
-			return [] !== \array_filter( $granted, static fn( string $permission ): bool => ! \str_ends_with( $permission, '.read' ) );
+			return [] !== \array_filter( $granted, static fn( string $permission ): bool => ! self::is_read_permission( $permission ) );
 		}
 
 		$required = \array_merge( [ self::permission_of( $tool ) ], self::ALSO_REQUIRES[ $tool ] ?? [] );
