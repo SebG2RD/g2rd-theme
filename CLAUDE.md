@@ -149,6 +149,7 @@ g2rd-theme/
 │   ├── class-mcp-encryption.php               # Chiffrement AES-256-GCM des données sensibles MCP
 │   ├── class-mcp-environment-policy.php       # Règles réseau MCP : adresse client, HTTPS, hôte, taille
 │   ├── class-mcp-history.php                  # Historique chiffré des changements et restauration
+│   ├── class-mcp-integrations.php             # Découverte du site et lectures ACF, traductions, événements
 │   ├── class-mcp-jobs.php                     # Tâches longues : écritures confirmées exécutées en arrière-plan
 │   ├── class-mcp-js-bridge.php                # Bridge JS côté PHP pour l'interface admin
 │   ├── class-mcp-operations.php               # Opérations en file : sceau, idempotence, suivi, simulation
@@ -549,6 +550,16 @@ passerelle). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.p
 - `g2rd_list-changes`, `g2rd_get-change`, `g2rd_restore-change` (confirmée) : changements du jeton
   seulement ; la restauration exige encore le droit de l'outil d'origine et est refusée si un champ
   a changé depuis. Les valeurs de métadonnées ne sont jamais renvoyées.
+
+### Découverte et intégrations complémentaires (`McpIntegrations`, lectures seules)
+
+- `g2rd_list-integrations`, `g2rd_get-capabilities`, `g2rd_get-environment`,
+  `g2rd_get-security-status` (`wordpress.site.read`).
+- Présents seulement si l'extension est active : `get-acf-fields` (mots de passe masqués),
+  `get-translations` (Polylang, WPML par ses filtres publics), `list-events` (The Events Calendar),
+  `get-scheduled-actions` (Action Scheduler). Aucune écriture.
+- Sans adaptateur : SEOPress Pro, WP Rocket (purge seulement via `g2rd_flush-cache`), SecuPress,
+  Imagify, Boxtal, Ultimate Member, WP All Import/Export (payantes ou sans API publique stable).
 
 ### Éditeur de site, révisions, commentaires (`McpSiteEditor`)
 
