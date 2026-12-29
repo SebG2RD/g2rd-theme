@@ -98,6 +98,9 @@ class McpAbilities {
 		if ( isset( McpSiteEditor::write_tools()[ $tool ] ) ) {
 			return McpSiteEditor::class;
 		}
+		if ( isset( McpSiteStructure::write_tools()[ $tool ] ) ) {
+			return McpSiteStructure::class;
+		}
 		foreach ( self::WRITE_ADAPTERS as $feature => $adapter ) {
 			if ( isset( $adapter::tools()[ $tool ] ) ) {
 				return ThemeOptions::isFeatureEnabled( $feature ) ? $adapter : null;
@@ -1952,7 +1955,7 @@ class McpAbilities {
 		foreach ( self::WRITE_ADAPTERS as $adapter ) {
 			$this->registry += $adapter::tools();
 		}
-		$this->registry += McpSiteEditor::tools() + McpWooStore::read_tools() + McpFluentCartStore::read_tools() + McpFluentFormsStore::read_tools() + McpFluentCommunity::read_tools() + McpFluentSuite::read_tools() + self::operation_tools() + self::job_tools() + self::history_tools() + McpIntegrations::tools();
+		$this->registry += McpSiteEditor::tools() + McpSiteStructure::tools() + McpWooStore::read_tools() + McpFluentCartStore::read_tools() + McpFluentFormsStore::read_tools() + McpFluentCommunity::read_tools() + McpFluentSuite::read_tools() + self::operation_tools() + self::job_tools() + self::history_tools() + McpIntegrations::tools();
 
 		$extended = \apply_filters( 'g2rd_mcp_abilities', $this->registry );
 
@@ -2365,7 +2368,7 @@ class McpAbilities {
 			};
 		}
 
-		foreach ( [ McpWooStore::class, McpFluentCartStore::class, McpFluentFormsStore::class, McpFluentCommunity::class, McpFluentSuite::class ] as $store ) {
+		foreach ( [ McpSiteStructure::class, McpWooStore::class, McpFluentCartStore::class, McpFluentFormsStore::class, McpFluentCommunity::class, McpFluentSuite::class ] as $store ) {
 			foreach ( \array_keys( $store::read_tools() ) as $tool ) {
 				$site[ $tool ] = function ( array $a, array $g ) use ( $store, $tool ): array {
 					$result = $store::read( $tool, $a, (int) ( $g['user_id'] ?? 0 ) );

@@ -4,6 +4,7 @@ g2rd_add-crm-contact-note editor manage_options fluentcrm.notes.write explicit
 g2rd_add-fluentcart-order-note editor manage_options fluentcart.orders.write explicit
 g2rd_add-form-entry-note editor manage_options fluentforms.entries.write explicit
 g2rd_add-form-notification editor manage_options fluentforms.notifications.write explicit
+g2rd_add-menu-item editor edit_theme_options wordpress.menus.write explicit
 g2rd_add-support-note editor manage_options fluentsupport.notes.write explicit
 g2rd_add-woo-order-note editor manage_options woocommerce.orders.write explicit
 g2rd_batch editor edit_posts wordpress.batch legacy
@@ -23,8 +24,10 @@ g2rd_create-woo-variation editor edit_products woocommerce.products.write legacy
 g2rd_deactivate-plugin editor activate_plugins wordpress.plugins.manage legacy
 g2rd_delete-fluentcart-coupon editor manage_options fluentcart.coupons.delete explicit
 g2rd_delete-media editor delete_posts wordpress.media.delete legacy
+g2rd_delete-menu-item editor edit_theme_options wordpress.menus.delete explicit
 g2rd_delete-post editor delete_posts wordpress.posts.delete legacy
 g2rd_delete-product editor delete_posts fluentcart.products.delete legacy
+g2rd_delete-term editor manage_categories wordpress.terms.delete explicit
 g2rd_delete-woo-coupon editor manage_woocommerce woocommerce.coupons.delete explicit
 g2rd_delete-woo-product editor delete_products woocommerce.products.delete legacy
 g2rd_delete-woo-variation editor delete_products woocommerce.products.delete legacy
@@ -103,9 +106,11 @@ g2rd_list-post-types read_only edit_posts wordpress.site.read legacy
 g2rd_list-posts read_only read wordpress.posts.read legacy
 g2rd_list-products read_only edit_posts fluentcart.products.read legacy
 g2rd_list-revisions read_only edit_posts wordpress.history.read explicit
+g2rd_list-roles read_only list_users wordpress.roles.read explicit
 g2rd_list-support-tickets read_only manage_options fluentsupport.tickets.read explicit
 g2rd_list-tags read_only read wordpress.terms.read legacy
 g2rd_list-templates read_only edit_theme_options wordpress.design.read explicit
+g2rd_list-terms read_only edit_posts wordpress.terms.read explicit
 g2rd_list-themes read_only read wordpress.site.read legacy
 g2rd_list-woo-coupons read_only manage_woocommerce woocommerce.coupons.read explicit
 g2rd_list-woo-orders read_only manage_options woocommerce.orders.read legacy
@@ -120,6 +125,7 @@ g2rd_restore-revision editor edit_posts wordpress.history.write explicit
 g2rd_resume-job read_only edit_posts wordpress.jobs.write explicit
 g2rd_save-content-block editor edit_posts wordpress.design.write explicit
 g2rd_save-fluentcart-term editor manage_options fluentcart.products.write explicit
+g2rd_save-term editor manage_categories wordpress.terms.write explicit
 g2rd_save-woo-coupon editor manage_woocommerce woocommerce.coupons.write explicit
 g2rd_save-woo-term editor manage_woocommerce woocommerce.products.write explicit
 g2rd_start-job editor edit_posts wordpress.jobs.write explicit

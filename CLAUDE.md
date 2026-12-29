@@ -154,6 +154,7 @@ g2rd-theme/
 │   ├── class-mcp-js-bridge.php                # Bridge JS côté PHP pour l'interface admin
 │   ├── class-mcp-operations.php               # Opérations en file : sceau, idempotence, suivi, simulation
 │   ├── class-mcp-rate-limiter.php             # Rate limiter par token/IP
+│   ├── class-mcp-site-structure.php           # Outils MCP termes, éléments de menu et rôles
 │   ├── class-mcp-site-editor.php              # Outils MCP éditeur de site, révisions, corbeille, commentaires
 │   ├── class-mcp-rest-bridge.php              # Appels REST internes sous le compte du jeton (outils MCP)
 │   ├── class-mcp-sdk.php                      # SDK d'outils MCP pour thèmes enfants et extensions
@@ -577,6 +578,14 @@ passerelle). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.p
 - Blocs inconnus : signalés par `g2rd_validate-blocks`, pas refusés.
 - Styles globaux : fusion avec l'existant ; CSS libre refusé.
 - Révisions et corbeille : contenus publics seulement ; la corbeille restaure en brouillon.
+
+### Termes, menus et rôles (`McpSiteStructure`)
+
+- `list-terms`, `save-term`, `delete-term` : toute taxonomie publique exposée en REST ; `add-menu-item`,
+  `delete-menu-item` : menus classiques ; `list-roles` en lecture. API REST du cœur, sous le compte du
+  propriétaire. Écritures confirmées ; suppressions au risque 3, permissions distinctes
+  (`wordpress.terms.delete`, `wordpress.menus.delete`).
+- Aucune écriture sur les comptes, les rôles, les capacités ni les événements WP-Cron.
 
 ### Bridge stdio (Claude Desktop)
 

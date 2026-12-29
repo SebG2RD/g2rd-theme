@@ -29,6 +29,7 @@ const RESOURCES = {
 	plugins:  __( 'Extensions', 'g2rd' ),
 	options:  __( 'Réglages', 'g2rd' ),
 	users:    __( 'Utilisateurs', 'g2rd' ),
+	roles:    __( 'Rôles', 'g2rd' ),
 	site:     __( 'Site', 'g2rd' ),
 	batch:    __( 'Lots d’opérations', 'g2rd' ),
 	jobs: __( 'Tâches en arrière-plan', 'g2rd' ),
