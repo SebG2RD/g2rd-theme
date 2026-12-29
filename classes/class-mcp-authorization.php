@@ -136,6 +136,14 @@ class McpAuthorization {
 		'g2rd_save-fluentcart-term'          => 'fluentcart.products.write',
 		'g2rd_delete-fluentcart-coupon'      => 'fluentcart.coupons.delete',
 		'g2rd_update-fluentcart-order-status' => 'fluentcart.orders.status',
+		'g2rd_list-community-spaces'          => 'fluentcommunity.spaces.read',
+		'g2rd_list-community-posts'           => 'fluentcommunity.publications.read',
+		'g2rd_get-community-post'             => 'fluentcommunity.publications.read',
+		'g2rd_list-community-members'         => 'fluentcommunity.members.read',
+		'g2rd_list-community-courses'         => 'fluentcommunity.courses.read',
+		'g2rd_get-community-course'           => 'fluentcommunity.courses.read',
+		'g2rd_create-community-post'          => 'fluentcommunity.publications.write',
+		'g2rd_add-community-comment'          => 'fluentcommunity.comments.write',
 	];
 
 	/**

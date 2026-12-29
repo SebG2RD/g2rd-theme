@@ -155,6 +155,7 @@ class ComposerStaticInit28de9bce36293c473162ad03e9cc6112
         'G2RD\\McpFluentCartOrders' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-cart-orders.php',
         'G2RD\\McpFluentCartStore' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-cart-store.php',
         'G2RD\\McpFluentCartWrite' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-cart-write.php',
+        'G2RD\\McpFluentCommunity' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-community.php',
         'G2RD\\McpFluentForms' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-forms.php',
         'G2RD\\McpFluentFormsStore' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-forms-store.php',
         'G2RD\\McpFluentFormsWrite' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-forms-write.php',

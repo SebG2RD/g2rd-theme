@@ -33,9 +33,14 @@ class McpRestBridge {
 		}
 		$response = \rest_do_request( $request );
 
-		return $response->is_error()
-			? self::failure( $response->as_error()->get_error_message() )
-			: self::success( \rest_get_server()->response_to_data( $response, false ) );
+		if ( $response->is_error() ) {
+			// Pas as_error() : des extensions renvoient une erreur sans code.
+			$body = $response->get_data();
+
+			return self::failure( \is_array( $body ) && \is_string( $body['message'] ?? null ) ? $body['message'] : 'The request could not be completed.' );
+		}
+
+		return self::success( \rest_get_server()->response_to_data( $response, false ) );
 	}
 
 	/**

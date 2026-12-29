@@ -187,6 +187,14 @@ class ThemeOptions {
             'label'       => 'Export des entrées via MCP',
             'description' => 'Permet à un agent IA muni d’un jeton autorisé de lire les réponses des visiteurs en clair (données personnelles). Désactivé par défaut.',
         ],
+        'mcp_fluentcommunity' => [
+            'label'       => 'Lecture de la communauté via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé de lire les espaces, publications, membres (sans e-mail) et cours FluentCommunity. Désactivé par défaut.',
+        ],
+        'mcp_fluentcommunity_write' => [
+            'label'       => 'Publication dans la communauté via MCP',
+            'description' => 'Permet à un agent IA muni d’un jeton autorisé de publier et de commenter dans FluentCommunity, après confirmation par e-mail. Désactivé par défaut.',
+        ],
         'contact_tracking' => [
             'label'       => 'Suivi des clics de contact',
             'description' => 'Compte les clics sur les liens téléphone et e-mail, envoie un événement à Google Analytics et affiche les compteurs dans le tableau de bord. Nécessite une licence active.',
@@ -207,6 +215,8 @@ class ThemeOptions {
         'mcp_fluentcart_store_write' => false,
         'mcp_fluent_forms_store_write' => false,
         'mcp_fluent_forms_export'  => false,
+        'mcp_fluentcommunity'       => false,
+        'mcp_fluentcommunity_write' => false,
     ];
 
     private const BLOCKS = [

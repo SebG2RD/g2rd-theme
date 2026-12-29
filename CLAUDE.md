@@ -156,6 +156,7 @@ g2rd-theme/
 │   ├── class-mcp-woo-store.php                # Outils MCP boutique WooCommerce (wc/v3)
 │   ├── class-mcp-fluent-cart-store.php        # Outils MCP boutique FluentCart (classes de ressources)
 │   ├── class-mcp-fluent-forms-store.php       # Outils MCP conception de formulaires Fluent Forms et export
+│   ├── class-mcp-fluent-community.php         # Outils MCP communauté FluentCommunity
 │   ├── class-mcp-security-gate.php            # Validation des tokens Bearer — authentification MCP
 │   ├── class-mcp-token-manager.php            # CRUD tokens MCP (création, révocation, purge BD)
 │   │
@@ -477,6 +478,12 @@ Désactivées par défaut, toujours confirmées par e-mail, réservées aux jeto
 | `mcp_woo_store_write` | `McpWooStore` | catégorie/étiquette, coupon, statut de commande, remboursement enregistré |
 | `mcp_fluentcart_store_write` | `McpFluentCartStore` | catégorie/marque, suppression de coupon, statut de commande |
 | `mcp_fluent_forms_store_write` | `McpFluentFormsStore` | création d'un formulaire non publié, confirmation, notification vers le site |
+| `mcp_fluentcommunity_write` | `McpFluentCommunity` | publication et commentaire |
+
+FluentCommunity (`McpFluentCommunity`, lectures sous `mcp_fluentcommunity`) : tout passe par les
+contrôleurs REST de l'extension, qui appliquent leurs règles d'espace ; requête interne du cadre
+remise à vide (`php://input` contient l'enveloppe JSON-RPC). Ni suppression, ni modération, ni
+gestion des membres ou des cours.
 
 Export des entrées en clair : réglage `mcp_fluent_forms_export` et permission `fluentforms.entries.export` (traitée comme une lecture : rien n'est modifié).
 Les lectures de commandes, ventes, abonnements et formulaires suivent les réglages de lecture.
@@ -638,6 +645,7 @@ La page d'options React (`blocks/g2rd-options-page/`) gère les features via `Th
 | `mcp_woo_store_write` | `class-mcp-woo-store.php` | non (idem) |
 | `mcp_fluentcart_store_write` | `class-mcp-fluent-cart-store.php` | non (idem) |
 | `mcp_fluent_forms_store_write`, `mcp_fluent_forms_export` | `class-mcp-fluent-forms-store.php` | non (idem) |
+| `mcp_fluentcommunity`, `mcp_fluentcommunity_write` | `class-mcp-fluent-community.php` | non (idem) |
 
 ### Suivi des clics de contact (v1.42.0+)
 

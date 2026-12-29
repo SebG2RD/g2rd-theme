@@ -19,7 +19,7 @@ final class McpToolSnapshotTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../support/mcp-core-tools.txt';
 
-	private const FEATURES = [ 'mcp_fluent_forms', 'mcp_fluentcart_orders', 'mcp_woo_orders', 'mcp_fluent_forms_write', 'mcp_fluentcart_write', 'mcp_woo_order_notes', 'mcp_woo_store_write', 'mcp_fluentcart_store_write', 'mcp_fluent_forms_store_write', 'mcp_fluent_forms_export' ];
+	private const FEATURES = [ 'mcp_fluent_forms', 'mcp_fluentcart_orders', 'mcp_woo_orders', 'mcp_fluent_forms_write', 'mcp_fluentcart_write', 'mcp_woo_order_notes', 'mcp_woo_store_write', 'mcp_fluentcart_store_write', 'mcp_fluent_forms_store_write', 'mcp_fluent_forms_export', 'mcp_fluentcommunity', 'mcp_fluentcommunity_write' ];
 
 	protected function setUp(): void {
 		\remove_all_filters( 'g2rd_mcp_abilities' );

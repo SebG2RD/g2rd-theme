@@ -6,6 +6,7 @@ const GROUPS = {
 	woocommerce: 'WooCommerce',
 	fluentcart:  'FluentCart',
 	fluentforms: 'Fluent Forms',
+	fluentcommunity: 'FluentCommunity',
 };
 
 const RESOURCES = {
@@ -32,6 +33,10 @@ const RESOURCES = {
 	notifications: __( 'Notifications e-mail', 'g2rd' ),
 	stats:    __( 'Statistiques', 'g2rd' ),
 	forms:    __( 'Formulaires', 'g2rd' ),
+	spaces:   __( 'Espaces', 'g2rd' ),
+	publications: __( 'Publications', 'g2rd' ),
+	members:  __( 'Membres', 'g2rd' ),
+	courses:  __( 'Cours', 'g2rd' ),
 	entries:  __( 'Entrées', 'g2rd' ),
 };
 

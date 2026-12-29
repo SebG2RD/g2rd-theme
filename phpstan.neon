@@ -26,6 +26,8 @@ parameters:
         - '#Function wc_get_(orders?|order_statuses) not found\.#'
         # McpFluentFormsStore : is_available() avant tout appel.
         - '#(unknown class|Class) FluentForm\\App\\Models\\(Form|FormMeta)( not found)?\.#'
+        # McpFluentCommunity : is_available() avant tout appel.
+        - '#(unknown class|Class) FluentCommunity\\App\\Models\\(Space|Feed)( not found)?\.#'
         # McpFluentCartStore : is_available() avant tout appel.
         - '#(unknown class|Class) FluentCart\\(Api\\Resource|App\\Models)\\(CouponResource|OrderResource|Coupon|Subscription|TaxClass|TaxRate)( not found)?\.#'
         # McpWooStore : is_available() avant tout appel.

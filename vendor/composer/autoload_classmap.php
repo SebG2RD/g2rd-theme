@@ -85,6 +85,7 @@ return array(
     'G2RD\\McpFluentCartOrders' => $baseDir . '/classes/class-mcp-fluent-cart-orders.php',
     'G2RD\\McpFluentCartStore' => $baseDir . '/classes/class-mcp-fluent-cart-store.php',
     'G2RD\\McpFluentCartWrite' => $baseDir . '/classes/class-mcp-fluent-cart-write.php',
+    'G2RD\\McpFluentCommunity' => $baseDir . '/classes/class-mcp-fluent-community.php',
     'G2RD\\McpFluentForms' => $baseDir . '/classes/class-mcp-fluent-forms.php',
     'G2RD\\McpFluentFormsStore' => $baseDir . '/classes/class-mcp-fluent-forms-store.php',
     'G2RD\\McpFluentFormsWrite' => $baseDir . '/classes/class-mcp-fluent-forms-write.php',

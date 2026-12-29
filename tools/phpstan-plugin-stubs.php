@@ -35,6 +35,15 @@ namespace FluentCart\App\Services\Permission {
 	}
 }
 
+namespace FluentCommunity\Framework\Http\Request {
+	class Request {
+		public function __construct( $app, $get = [], $post = [] ) {}
+		public function getContent() {}
+	}
+}
+
 namespace {
+	function fluentCommunityApp( $module = null ) { return new \stdClass(); }
+
 	function fluent_cart_add_log( $title, $content = '', $status = 'info', $otherInfo = [] ) {}
 }

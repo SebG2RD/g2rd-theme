@@ -62,6 +62,7 @@ class McpAbilities {
 		'mcp_fluentcart_orders' => [ 'g2rd_list-orders', 'g2rd_get-order', 'g2rd_list-fluentcart-subscriptions', 'g2rd_get-fluentcart-report' ],
 		'mcp_woo_orders'        => [ 'g2rd_list-woo-orders', 'g2rd_get-woo-order', 'g2rd_get-woo-sales-report' ],
 		'mcp_fluent_forms_export' => [ 'g2rd_export-form-entries' ],
+		'mcp_fluentcommunity'   => [ 'g2rd_list-community-spaces', 'g2rd_list-community-posts', 'g2rd_get-community-post', 'g2rd_list-community-members', 'g2rd_list-community-courses', 'g2rd_get-community-course' ],
 	];
 
 	/** Écritures dans les extensions : réglage (désactivé par défaut) => adaptateur. */
@@ -72,6 +73,7 @@ class McpAbilities {
 		'mcp_woo_store_write'    => McpWooStore::class,
 		'mcp_fluentcart_store_write' => McpFluentCartStore::class,
 		'mcp_fluent_forms_store_write' => McpFluentFormsStore::class,
+		'mcp_fluentcommunity_write'    => McpFluentCommunity::class,
 	];
 
 	/** Extension requise par les outils d'une intégration. */
@@ -79,6 +81,7 @@ class McpAbilities {
 		'woocommerce' => McpWooProducts::class,
 		'fluentcart'  => McpProducts::class,
 		'fluentforms' => McpFluentForms::class,
+		'fluentcommunity' => McpFluentCommunity::class,
 	];
 
 	/**
@@ -1944,7 +1947,7 @@ class McpAbilities {
 		foreach ( self::WRITE_ADAPTERS as $adapter ) {
 			$this->registry += $adapter::tools();
 		}
-		$this->registry += McpSiteEditor::tools() + McpWooStore::read_tools() + McpFluentCartStore::read_tools() + McpFluentFormsStore::read_tools() + self::operation_tools();
+		$this->registry += McpSiteEditor::tools() + McpWooStore::read_tools() + McpFluentCartStore::read_tools() + McpFluentFormsStore::read_tools() + McpFluentCommunity::read_tools() + self::operation_tools();
 
 		$extended = \apply_filters( 'g2rd_mcp_abilities', $this->registry );
 
@@ -2278,7 +2281,7 @@ class McpAbilities {
 			};
 		}
 
-		foreach ( [ McpWooStore::class, McpFluentCartStore::class, McpFluentFormsStore::class ] as $store ) {
+		foreach ( [ McpWooStore::class, McpFluentCartStore::class, McpFluentFormsStore::class, McpFluentCommunity::class ] as $store ) {
 			foreach ( \array_keys( $store::read_tools() ) as $tool ) {
 				$site[ $tool ] = function ( array $a, array $g ) use ( $store, $tool ): array {
 					$result = $store::read( $tool, $a, (int) ( $g['user_id'] ?? 0 ) );

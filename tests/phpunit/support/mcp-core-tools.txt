@@ -1,4 +1,5 @@
 g2rd_activate-plugin editor activate_plugins wordpress.plugins.manage legacy
+g2rd_add-community-comment editor manage_options fluentcommunity.comments.write explicit
 g2rd_add-fluentcart-order-note editor manage_options fluentcart.orders.write explicit
 g2rd_add-form-entry-note editor manage_options fluentforms.entries.write explicit
 g2rd_add-form-notification editor manage_options fluentforms.notifications.write explicit
@@ -6,6 +7,7 @@ g2rd_add-woo-order-note editor manage_options woocommerce.orders.write explicit
 g2rd_batch editor edit_posts wordpress.batch legacy
 g2rd_cancel-operation read_only edit_posts wordpress.operations.cancel explicit
 g2rd_create-category editor manage_categories wordpress.terms.write legacy
+g2rd_create-community-post editor manage_options fluentcommunity.publications.write explicit
 g2rd_create-form editor manage_options fluentforms.forms.write explicit
 g2rd_create-full-post editor edit_posts wordpress.posts.write legacy
 g2rd_create-post editor edit_posts wordpress.posts.write legacy
@@ -25,6 +27,8 @@ g2rd_delete-woo-product editor delete_products woocommerce.products.delete legac
 g2rd_delete-woo-variation editor delete_products woocommerce.products.delete legacy
 g2rd_export-form-entries read_only manage_options fluentforms.entries.export explicit
 g2rd_flush-cache editor manage_options wordpress.options.write legacy
+g2rd_get-community-course read_only manage_options fluentcommunity.courses.read explicit
+g2rd_get-community-post read_only manage_options fluentcommunity.publications.read explicit
 g2rd_get-cron-jobs read_only manage_options wordpress.site.read legacy
 g2rd_get-fluentcart-report read_only manage_options fluentcart.reports.read explicit
 g2rd_get-fluentcart-tax-config read_only manage_options fluentcart.settings.read explicit
@@ -57,6 +61,10 @@ g2rd_get-woo-variation read_only edit_posts woocommerce.products.read legacy
 g2rd_list-block-types read_only edit_posts wordpress.design.read explicit
 g2rd_list-categories read_only read wordpress.terms.read legacy
 g2rd_list-comments read_only moderate_comments wordpress.comments.read explicit
+g2rd_list-community-courses read_only manage_options fluentcommunity.courses.read explicit
+g2rd_list-community-members read_only manage_options fluentcommunity.members.read explicit
+g2rd_list-community-posts read_only manage_options fluentcommunity.publications.read explicit
+g2rd_list-community-spaces read_only manage_options fluentcommunity.spaces.read explicit
 g2rd_list-content-blocks read_only edit_posts wordpress.design.read explicit
 g2rd_list-fluentcart-coupons read_only manage_options fluentcart.coupons.read explicit
 g2rd_list-fluentcart-subscriptions read_only manage_options fluentcart.subscriptions.read explicit
