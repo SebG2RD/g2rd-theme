@@ -20,7 +20,7 @@ namespace G2RD;
 class McpOperations {
 
 	/** À augmenter quand les règles de confirmation changent : les demandes en attente sont alors refusées. */
-	public const POLICY_VERSION = 1;
+	public const POLICY_VERSION = 2;
 
 	private const TABLE_SUFFIX = 'g2rd_mcp_confirmation_queue';
 

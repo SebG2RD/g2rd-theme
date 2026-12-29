@@ -117,6 +117,31 @@ final class McpOperationsTest extends TestCase {
 		}
 	}
 
+	/** Risque 3, seul ou dans un lot : ni le bouton de la file ni un mauvais mot de passe n'exécutent. */
+	public function test_sensitive_operations_need_the_password(): void {
+		$previous        = $GLOBALS['wpdb'];
+		$GLOBALS['wpdb'] = new SqliteWpdb();
+		try {
+			$queue = new McpConfirmationQueue( new McpEncryption(), $this->createMock( McpAuditLog::class ), $this->createMock( McpTokenManager::class ) );
+			$delete = $queue->enqueue( 1, 7, '127.0.0.1', 'g2rd_delete-post', [ 'post_id' => 1 ] );
+			$mixed  = $queue->enqueue( 1, 7, '127.0.0.1', 'g2rd_batch', [ 'operations' => [ [ 'tool' => 'g2rd_delete-post', 'arguments' => [ 'post_id' => 2 ] ] ] ] );
+			$plain  = $queue->enqueue( 1, 7, '127.0.0.1', 'g2rd_batch', [ 'operations' => [ [ 'tool' => 'g2rd_create-post', 'arguments' => [ 'title' => 'a' ] ] ] ] );
+
+			foreach ( [ $delete, $mixed ] as $request ) {
+				$this->assertNotNull( $queue->password_recap( $request['confirm_token'] ) );
+				$this->assertFalse( $queue->confirm( $request['confirm_token'] ) );
+				$this->assertFalse( $queue->confirm( $request['confirm_token'], 'faux' ) );
+				$this->assertSame( 'password_required', $queue->get_last_error() );
+				$this->assertSame( 'g2rd_delete-post' === $queue->pending_tool_name( 'confirm', $request['confirm_token'] ), $request === $delete );
+			}
+			$this->assertFalse( $queue->confirm_by_id( 1 ) );
+			$this->assertSame( 'password_required', $queue->get_last_error() );
+			$this->assertNull( $queue->password_recap( $plain['confirm_token'] ) );
+		} finally {
+			$GLOBALS['wpdb'] = $previous;
+		}
+	}
+
 	public function test_nested_numbers_and_nulls_are_tolerated(): void {
 		$lenient = new \ReflectionMethod( McpAbilities::class, 'lenient' );
 		$lenient->setAccessible( true ); // Requis avant PHP 8.1.

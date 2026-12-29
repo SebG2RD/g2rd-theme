@@ -469,6 +469,13 @@ class McpAdminApi {
 		$id = \absint( $request->get_param( 'id' ) );
 
 		if ( ! $this->queue->confirm_by_id( $id ) ) {
+			if ( 'password_required' === $this->queue->get_last_error() ) {
+				return new \WP_REST_Response( [
+					'code'    => 'password_required',
+					'message' => \__( 'Opération sensible : confirmez-la par le lien reçu par e-mail, avec votre mot de passe.', 'g2rd' ),
+				], 403 );
+			}
+
 			return new \WP_REST_Response( [
 				'code'    => 'confirm_failed',
 				'message' => \__( 'Entrée introuvable, expirée ou déjà résolue.', 'g2rd' ),

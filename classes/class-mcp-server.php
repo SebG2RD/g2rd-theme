@@ -442,7 +442,12 @@ class McpServer {
 		}
 
 		if ( 'confirm' === $action ) {
-			$success = $this->queue->confirm( $token );
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- un mot de passe se compare tel quel.
+			$success = $this->queue->confirm( $token, (string) \wp_unslash( $_POST['password'] ?? '' ) );
+
+			if ( ! $success && 'password_required' === $this->queue->get_last_error() ) {
+				$this->render_confirmation_form( $action, $token, $nonce_action, true );
+			}
 
 			if ( $success ) {
 				\wp_die(
@@ -484,7 +489,7 @@ class McpServer {
 	 * @param string $nonce_action Nonce action bound to this token.
 	 * @return void
 	 */
-	private function render_confirmation_form( string $action, string $token, string $nonce_action ): void {
+	private function render_confirmation_form( string $action, string $token, string $nonce_action, bool $wrong_password = false ): void {
 		$tool = $this->queue->pending_tool_name( $action, $token );
 
 		if ( null === $tool ) {
@@ -499,12 +504,22 @@ class McpServer {
 			? \esc_html__( 'Confirmer et exécuter', 'g2rd' )
 			: \esc_html__( 'Refuser l’opération', 'g2rd' );
 
+		$recap = 'confirm' === $action ? $this->queue->password_recap( $token ) : null;
+		$extra = '';
+		if ( null !== $recap ) {
+			$extra = ( $wrong_password ? '<p role="alert"><strong>' . \esc_html__( 'Mot de passe incorrect. Rien n’a été exécuté.', 'g2rd' ) . '</strong></p>' : '' )
+				. '<pre style="white-space:pre-wrap;max-height:320px;overflow:auto">' . \esc_html( $recap ) . '</pre>'
+				. '<p><label for="g2rd-mcp-password">' . \esc_html__( 'Opération sensible : saisissez votre mot de passe WordPress.', 'g2rd' ) . '</label><br>'
+				. '<input type="password" id="g2rd-mcp-password" name="password" autocomplete="current-password" required></p>';
+		}
+
 		$html = '<p>' . \esc_html__( 'Opération demandée par un agent MCP :', 'g2rd' ) . ' <strong>' . \esc_html( $tool ) . '</strong></p>'
 			. '<p>' . \esc_html__( 'Le détail de ce qui sera écrit figure dans l’e-mail de confirmation.', 'g2rd' ) . '</p>'
 			. '<form method="post" action="' . \esc_url( \admin_url( 'admin-post.php' ) ) . '">'
 			. '<input type="hidden" name="action" value="' . \esc_attr( "g2rd_mcp_{$action}" ) . '">'
 			. '<input type="hidden" name="token" value="' . \esc_attr( $token ) . '">'
 			. '<input type="hidden" name="_wpnonce" value="' . \esc_attr( \wp_create_nonce( $nonce_action ) ) . '">'
+			. $extra
 			. '<p><button type="submit" class="button button-primary button-large">' . $label . '</button></p>'
 			. '</form>';
 

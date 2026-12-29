@@ -78,6 +78,7 @@ if (!class_exists('WP_User')) {
         public $user_email = '';
         public $roles = [];
         public $user_registered = '';
+        public $user_pass = '';
 
         /** Capability check driven by the $g2rd_user_can global, like current_user_can(). */
         public function has_cap($capability, ...$args): bool {
@@ -1308,4 +1309,18 @@ if (!function_exists('wp_generate_uuid4')) {
 
 if ( ! function_exists( '_doing_it_wrong' ) ) {
 	function _doing_it_wrong( $function_name, $message, $version ) {}
+}
+
+if (!function_exists('wp_check_password')) {
+    function wp_check_password($password, $hash, $user_id = '') {
+        return 'bon-mot-de-passe' === $password;
+    }
+}
+if (!function_exists('wp_get_current_user')) {
+    function wp_get_current_user() {
+        $u = new WP_User();
+        $u->ID = get_current_user_id();
+        $u->user_pass = 'x';
+        return $u;
+    }
 }

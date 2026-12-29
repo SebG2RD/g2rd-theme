@@ -378,14 +378,70 @@ class McpConfirmationQueue {
 	 * @param string $confirm_token 64-char hex token from the email link.
 	 * @return bool True on successful execution, false on invalid token or execution failure.
 	 */
-	public function confirm( string $confirm_token ): bool {
+	public function confirm( string $confirm_token, string $password = '' ): bool {
+		$this->last_error = '';
 		$entry = $this->get_by_column( 'confirm_token', $confirm_token );
 
 		if ( null === $entry || 'pending' !== $entry['status'] || $this->is_expired( $entry ) ) {
 			return false;
 		}
 
+		if ( $this->needs_password( $entry ) && ! self::is_current_password( $password ) ) {
+			$this->last_error = 'password_required';
+			return false;
+		}
+
 		return $this->resolve( $entry, 'confirmed', true );
+	}
+
+	/**
+	 * Confirmation renforcée : risque 3 ou plus, ou lot et tâche portant une telle opération.
+	 * La demande ne s'exécute qu'avec le mot de passe du compte qui confirme : une session
+	 * ouverte, un nonce ou un mot de passe d'application ne suffisent pas.
+	 *
+	 * @param array<string, mixed> $entry Ligne de la file.
+	 * @return bool
+	 */
+	public function needs_password( array $entry ): bool {
+		$tool = (string) ( $entry['ability_name'] ?? '' );
+		if ( McpAuthorization::is_composite( $tool ) ) {
+			foreach ( $this->job_operations( $entry ) as $operation ) {
+				if ( McpAuthorization::risk_of( (string) ( $operation['tool'] ?? '' ) ) >= 3 ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		return (int) ( $entry['risk'] ?? 0 ) >= 3;
+	}
+
+	/** @return bool True pour le mot de passe du compte connecté (jamais pour un compte sans mot de passe). */
+	private static function is_current_password( string $password ): bool {
+		$user = \wp_get_current_user();
+
+		return '' !== $password && $user->ID > 0 && \wp_check_password( $password, $user->user_pass, $user->ID );
+	}
+
+	/**
+	 * Récapitulatif d'une demande renforcée, affiché avant la saisie du mot de passe.
+	 *
+	 * @param string $confirm_token Jeton du lien.
+	 * @return string|null Null si la demande ne demande pas de mot de passe.
+	 */
+	public function password_recap( string $confirm_token ): ?string {
+		$entry = $this->get_by_column( 'confirm_token', $confirm_token );
+		if ( null === $entry || ! $this->needs_password( $entry ) ) {
+			return null;
+		}
+		$plain = $this->crypto->decrypt( (string) $entry['arguments_enc'] );
+
+		$args  = false === $plain ? [] : (array) \json_decode( $plain, true );
+		$recap = $this->format_arguments_for_email( (string) $entry['ability_name'], $args );
+		$id    = \absint( $args['post_id'] ?? $args['media_id'] ?? 0 );
+
+		return $id ? $recap . "\n" . 'Titre de la cible : ' . \get_the_title( $id ) : $recap;
 	}
 
 	/**
@@ -504,6 +560,7 @@ class McpConfirmationQueue {
 			$target = null === $payload ? '' : $this->describe_target( $payload );
 
 			$entries[ $i ]['target']        = $target;
+			$entries[ $i ]['needs_password'] = $this->needs_password( (array) $this->get_by_id( (int) ( $row['id'] ?? 0 ) ) );
 			$entries[ $i ]['superseded_by'] = null;
 
 			if ( '' === $target ) {
@@ -603,9 +660,16 @@ class McpConfirmationQueue {
 	 * @return bool True on successful execution, false otherwise.
 	 */
 	public function confirm_by_id( int $id ): bool {
-		$entry = $this->get_by_id( $id );
+		$this->last_error = '';
+		$entry            = $this->get_by_id( $id );
 
 		if ( null === $entry || 'pending' !== $entry['status'] || $this->is_expired( $entry ) ) {
+			return false;
+		}
+
+		// Le bouton de la file ne saisit pas de mot de passe : ces demandes passent par le lien.
+		if ( $this->needs_password( $entry ) ) {
+			$this->last_error = 'password_required';
 			return false;
 		}
 

@@ -163,6 +163,12 @@ export function TabMcpQueue() {
 													<span>Taille : { formatBytes( e.payload_bytes ) }</span>
 												) }
 											</div>
+											{ e.needs_password && (
+												<div className="g2rd-request__note">
+													<span className="dashicons dashicons-lock g2rd-ico g2rd-ico--sm"></span>
+													Opération sensible : confirmez-la par le lien reçu par e-mail, avec votre mot de passe.
+												</div>
+											) }
 											{ e.superseded_by && (
 												<div className="g2rd-request__note">
 													<span className="dashicons dashicons-info-outline g2rd-ico g2rd-ico--sm"></span>
@@ -176,7 +182,7 @@ export function TabMcpQueue() {
 												variant="primary"
 												className="g2rd-btn-confirm"
 												onClick={ () => handleAction( e.id, 'confirm' ) }
-												disabled={ isBusy }
+												disabled={ isBusy || e.needs_password }
 											>
 												{ acting[ e.id ] === 'confirm' ? <Spinner /> : (
 													<>
