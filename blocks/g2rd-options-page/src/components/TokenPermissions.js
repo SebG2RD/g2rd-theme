@@ -27,6 +27,7 @@ const RESOURCES = {
 	users:    __( 'Utilisateurs', 'g2rd' ),
 	site:     __( 'Site', 'g2rd' ),
 	batch:    __( 'Lots d’opérations', 'g2rd' ),
+	jobs: __( 'Tâches en arrière-plan', 'g2rd' ),
 	products: __( 'Produits', 'g2rd' ),
 	orders:   __( 'Commandes', 'g2rd' ),
 	refunds:  __( 'Remboursements', 'g2rd' ),

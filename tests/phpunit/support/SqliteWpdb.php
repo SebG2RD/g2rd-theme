@@ -20,6 +20,7 @@ final class SqliteWpdb extends \G2rdWpdbStub {
 		$this->pdo->sqliteCreateFunction( 'RELEASE_LOCK', static fn() => 1, 1 );
 		$this->pdo->exec( 'CREATE TABLE wp_g2rd_mcp_audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT, user_id INTEGER, token_id INTEGER, ip_address TEXT, user_agent TEXT, ability_name TEXT, input_hash TEXT, decision TEXT, denial_reason TEXT, execution_ms INTEGER, screen_context TEXT, chain_hash TEXT, purged_mac TEXT)' );
 		$this->pdo->exec( "CREATE TABLE wp_g2rd_mcp_confirmation_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, confirm_token TEXT, reject_token TEXT, user_id INTEGER, token_id INTEGER, ip_address TEXT, ability_name TEXT, arguments_enc TEXT, status TEXT, created_at TEXT, expires_at TEXT, resolved_at TEXT, operation_id TEXT, seal TEXT, args_hash TEXT, idempotency_hash TEXT, risk INTEGER, success INTEGER, message TEXT, duration_ms INTEGER)" );
+		$this->pdo->exec( "CREATE TABLE wp_g2rd_mcp_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, job_id TEXT, queue_id INTEGER, user_id INTEGER, token_id INTEGER, ip_address TEXT, status TEXT, total INTEGER, done INTEGER DEFAULT 0, succeeded INTEGER DEFAULT 0, failed INTEGER DEFAULT 0, in_flight INTEGER, attempts INTEGER DEFAULT 0, error TEXT DEFAULT '', results TEXT, created_at TEXT, updated_at TEXT)" );
 		$this->pdo->exec( 'CREATE TABLE wp_g2rd_mcp_counters (bucket TEXT PRIMARY KEY, hits INTEGER, expires_at INTEGER)' );
 	}
 

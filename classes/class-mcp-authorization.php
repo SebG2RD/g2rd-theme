@@ -92,6 +92,11 @@ class McpAuthorization {
 	/** Outils venus après : permission explicite obligatoire. */
 	private const EXPLICIT = [
 		'g2rd_update-form'                 => 'fluentforms.forms.write',
+		'g2rd_start-job'                   => 'wordpress.jobs.write',
+		'g2rd_cancel-job'                  => 'wordpress.jobs.write',
+		'g2rd_resume-job'                  => 'wordpress.jobs.write',
+		'g2rd_get-job'                     => 'wordpress.jobs.read',
+		'g2rd_list-jobs'                   => 'wordpress.jobs.read',
 		'g2rd_update-form-entry-status'    => 'fluentforms.entries.write',
 		'g2rd_add-form-entry-note'         => 'fluentforms.entries.write',
 		'g2rd_add-fluentcart-order-note'   => 'fluentcart.orders.write',
@@ -278,7 +283,7 @@ class McpAuthorization {
 		if ( null !== $granted && self::targets_foreign_content( $tool, $arguments ) ) {
 			return false;
 		}
-		if ( 'g2rd_batch' !== $tool ) {
+		if ( ! self::is_composite( $tool ) ) {
 			return true;
 		}
 
@@ -291,6 +296,11 @@ class McpAuthorization {
 		}
 
 		return true;
+	}
+
+	/** @return bool True pour un outil qui porte une liste d'opérations, chacune à contrôler. */
+	public static function is_composite( string $tool ): bool {
+		return 'g2rd_batch' === $tool || 'g2rd_start-job' === $tool;
 	}
 
 	/**

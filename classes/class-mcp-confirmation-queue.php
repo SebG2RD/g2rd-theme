@@ -212,6 +212,12 @@ class McpConfirmationQueue {
 		$confirm_token  = $this->generate_token();
 		$reject_token   = $this->generate_token();
 		$risk           = (int) ( $options['risk'] ?? McpAuthorization::risk_of( $ability_name ) );
+		// Une tâche porte le risque de sa pire opération : durée de confirmation comprise.
+		if ( 'g2rd_start-job' === $ability_name ) {
+			foreach ( (array) ( $arguments['operations'] ?? [] ) as $operation ) {
+				$risk = \max( $risk, McpAuthorization::risk_of( (string) ( $operation['tool'] ?? '' ) ) );
+			}
+		}
 		$now            = \gmdate( 'Y-m-d H:i:s' );
 		$expires_at     = \gmdate( 'Y-m-d H:i:s', \time() + McpOperations::ttl_seconds( $risk ) );
 		$arguments_json = \wp_json_encode( $arguments );
@@ -689,6 +695,15 @@ class McpConfirmationQueue {
 		$plain = $this->crypto->decrypt( (string) ( $entry['arguments_enc'] ?? '' ) );
 		$args  = false === $plain ? [] : (array) \json_decode( $plain, true );
 
+		return self::resource_key( (string) ( $entry['ability_name'] ?? '' ), $args );
+	}
+
+	/**
+	 * @param string               $tool Outil.
+	 * @param array<string, mixed> $args Arguments.
+	 * @return string Ressource visée, à défaut l'outil.
+	 */
+	private static function resource_key( string $tool, array $args ): string {
 		foreach ( [ 'post_id', 'media_id', 'attachment_id', 'product_id', 'variation_id', 'order_id', 'form_id', 'entry_id', 'item_id', 'id' ] as $key ) {
 			if ( isset( $args[ $key ] ) && \is_scalar( $args[ $key ] ) ) {
 				// Articles, médias et produits partagent la même table d'identifiants.
@@ -698,7 +713,7 @@ class McpConfirmationQueue {
 			}
 		}
 
-		return (string) ( $entry['ability_name'] ?? '' );
+		return $tool;
 	}
 
 	/** @return bool True si le verrou MySQL nommé est obtenu (5 s d'attente). */
@@ -727,10 +742,7 @@ class McpConfirmationQueue {
 		global $wpdb;
 
 		// A token revoked, purged or expired since the request — or the emergency lock — cancels the operation.
-		$token_revoked = $execute && ( ( new McpEmergencyLock() )->blocks( 'editor' )
-			|| ! $this->tokens->is_active( (int) $entry['token_id'], (int) $entry['user_id'] )
-			|| ! $this->is_permitted( $entry )
-			|| ! $this->is_sealed( $entry ) );
+		$token_revoked = $execute && null !== $this->refusal_of( $entry );
 		if ( $token_revoked ) {
 			$status  = 'rejected';
 			$execute = false;
@@ -784,11 +796,17 @@ class McpConfirmationQueue {
 		}
 
 		$started = \microtime( true );
-		$success = $this->execute_operation(
-			(string) $entry['ability_name'],
-			$arguments,
-			(int) $entry['user_id']
-		);
+		if ( 'g2rd_start-job' === $entry['ability_name'] ) {
+			// Confirmer une tâche la crée seulement : elle s'exécute ensuite en arrière-plan.
+			$success = ( new McpJobs( $this->crypto, $this->audit, $this ) )->create( $entry, \count( $this->job_operations( $entry ) ) );
+			$this->last_error = $success ? '' : 'The job could not be created (too many open jobs for this token).';
+		} else {
+			$success = $this->execute_operation(
+				(string) $entry['ability_name'],
+				$arguments,
+				(int) $entry['user_id']
+			);
+		}
 		$report  = $this->get_last_report();
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -854,6 +872,81 @@ class McpConfirmationQueue {
 		}
 
 		return $success;
+	}
+
+	/**
+	 * Pourquoi une demande ne doit plus s'exécuter, ou null.
+	 *
+	 * @param array<string, mixed> $entry Ligne de la file.
+	 * @return string|null
+	 */
+	public function refusal_of( array $entry ): ?string {
+		if ( ( new McpEmergencyLock() )->blocks( 'editor' ) ) {
+			return 'locked';
+		}
+		if ( ! $this->tokens->is_active( (int) $entry['token_id'], (int) $entry['user_id'] ) ) {
+			return 'token_inactive';
+		}
+		if ( ! $this->is_permitted( $entry ) ) {
+			return 'permission_removed';
+		}
+
+		return $this->is_sealed( $entry ) ? null : 'integrity';
+	}
+
+	/** @return array<string, mixed>|null Demande confirmée à l'origine d'une tâche. */
+	public function job_entry( int $id ): ?array {
+		$entry = $this->get_by_id( $id );
+
+		return null !== $entry && 'g2rd_start-job' === $entry['ability_name'] && 'confirmed' === $entry['status'] ? $entry : null;
+	}
+
+	/**
+	 * @param array<string, mixed> $entry Ligne de la file.
+	 * @return array<int, mixed> Opérations de la tâche.
+	 */
+	public function job_operations( array $entry ): array {
+		$plain = $this->crypto->decrypt( (string) ( $entry['arguments_enc'] ?? '' ) );
+		$args  = false === $plain ? [] : (array) \json_decode( $plain, true );
+
+		return \array_values( (array) ( $args['operations'] ?? [] ) );
+	}
+
+	/**
+	 * Exécute une opération d'une tâche sous le compte du propriétaire du jeton.
+	 *
+	 * @param array<string, mixed> $entry     Ligne de la file.
+	 * @param string               $tool      Outil, parmi ceux d'un lot.
+	 * @param array<string, mixed> $arguments Arguments.
+	 * @return array{ok: bool, error: string}|null Null si la ressource est occupée.
+	 */
+	public function run_job_step( array $entry, string $tool, array $arguments ): ?array {
+		if ( ! \in_array( $tool, self::BATCH_ALLOWED_TOOLS, true ) ) {
+			return [ 'ok' => false, 'error' => 'tool_not_allowed' ];
+		}
+
+		$lock = 'g2rd_mcp_res_' . \md5( self::resource_key( $tool, $arguments ) );
+		if ( ! $this->lock( $lock ) ) {
+			return null;
+		}
+
+		$original_user = \get_current_user_id();
+		\wp_set_current_user( (int) $entry['user_id'] );
+		try {
+			$this->last_error = '';
+			$blocker          = \current_user_can( 'edit_posts' ) ? $this->precondition_failure( $tool, $arguments ) : 'insufficient_capability';
+			if ( null !== $blocker ) {
+				return [ 'ok' => false, 'error' => $blocker ];
+			}
+			$ok = $this->dispatch_operation( $tool, $arguments );
+
+			return [ 'ok' => $ok, 'error' => $ok ? '' : ( $this->last_error ? $this->last_error : 'execution_failed' ) ];
+		} catch ( \Throwable $e ) {
+			return [ 'ok' => false, 'error' => 'execution_failed' ];
+		} finally {
+			\wp_set_current_user( $original_user );
+			$this->unlock( $lock );
+		}
 	}
 
 	/**
@@ -1285,7 +1378,7 @@ class McpConfirmationQueue {
 			return $this->format_full_post_recap( $arguments );
 		}
 
-		if ( 'g2rd_batch' === $ability_name ) {
+		if ( McpAuthorization::is_composite( $ability_name ) ) {
 			return $this->format_batch_recap( $arguments );
 		}
 

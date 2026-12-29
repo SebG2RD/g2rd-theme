@@ -160,6 +160,7 @@ class ComposerStaticInit28de9bce36293c473162ad03e9cc6112
         'G2RD\\McpFluentFormsStore' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-forms-store.php',
         'G2RD\\McpFluentFormsWrite' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-forms-write.php',
         'G2RD\\McpFluentSuite' => __DIR__ . '/../..' . '/classes/class-mcp-fluent-suite.php',
+        'G2RD\\McpJobs' => __DIR__ . '/../..' . '/classes/class-mcp-jobs.php',
         'G2RD\\McpJsBridge' => __DIR__ . '/../..' . '/classes/class-mcp-js-bridge.php',
         'G2RD\\McpMaintenance' => __DIR__ . '/../..' . '/classes/class-mcp-maintenance.php',
         'G2RD\\McpOperations' => __DIR__ . '/../..' . '/classes/class-mcp-operations.php',

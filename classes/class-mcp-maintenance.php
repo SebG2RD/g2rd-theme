@@ -66,6 +66,7 @@ class McpMaintenance {
 	/** @return void */
 	public function run(): void {
 		$this->limiter->prune();
+		( new McpJobs() )->recover();
 
 		if ( $this->verify()['valid'] ) {
 			$this->audit->purge( true );

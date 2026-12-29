@@ -1952,7 +1952,7 @@ class McpAbilities {
 		foreach ( self::WRITE_ADAPTERS as $adapter ) {
 			$this->registry += $adapter::tools();
 		}
-		$this->registry += McpSiteEditor::tools() + McpWooStore::read_tools() + McpFluentCartStore::read_tools() + McpFluentFormsStore::read_tools() + McpFluentCommunity::read_tools() + McpFluentSuite::read_tools() + self::operation_tools();
+		$this->registry += McpSiteEditor::tools() + McpWooStore::read_tools() + McpFluentCartStore::read_tools() + McpFluentFormsStore::read_tools() + McpFluentCommunity::read_tools() + McpFluentSuite::read_tools() + self::operation_tools() + self::job_tools();
 
 		$extended = \apply_filters( 'g2rd_mcp_abilities', $this->registry );
 
@@ -2046,6 +2046,55 @@ class McpAbilities {
 					return $listed;
 				},
 				$tools
+			)
+		);
+	}
+
+	/** @return array<string, array<string, mixed>> Tâches longues en arrière-plan. */
+	private static function job_tools(): array {
+		$id    = [ 'job_id' => [ 'type' => 'string', 'description' => 'Job identifier: the operation_id returned by g2rd_start-job.' ] ];
+		$tools = [
+			'g2rd_start-job'  => [
+				'Runs up to ' . McpJobs::MAX_OPERATIONS . ' write operations in the background after one administrator email confirmation. Same operation format as g2rd_batch. Follow it with g2rd_get-job.',
+				'editor',
+				[
+					'operations' => [
+						'type'     => 'array',
+						'maxItems' => McpJobs::MAX_OPERATIONS,
+						'items'    => [
+							'type'       => 'object',
+							'properties' => [
+								'tool'      => [ 'type' => 'string', 'description' => 'Write tool name accepted by g2rd_batch.' ],
+								'arguments' => [ 'type' => 'object' ],
+							],
+							'required'   => [ 'tool', 'arguments' ],
+						],
+					],
+				],
+				[ 'operations' ],
+			],
+			'g2rd_get-job'    => [ 'Returns the progress and per-operation results of one of your jobs.', 'read_only', $id, [ 'job_id' ] ],
+			'g2rd_list-jobs'  => [ 'Lists your 20 most recent jobs.', 'read_only', new \stdClass(), [] ],
+			'g2rd_cancel-job' => [ 'Cancels one of your jobs. The operation already running finishes.', 'read_only', $id, [ 'job_id' ] ],
+			'g2rd_resume-job' => [ 'Resumes one of your stopped jobs where it left off (3 attempts, within 24 hours).', 'read_only', $id, [ 'job_id' ] ],
+		];
+
+		return \array_combine(
+			\array_keys( $tools ),
+			\array_map(
+				static fn( string $name, array $tool ): array => [
+					'name'           => $name,
+					'description'    => $tool[0],
+					'required_scope' => $tool[1],
+					'wp_capability'  => 'edit_posts',
+					'inputSchema'    => [
+						'type'       => 'object',
+						'properties' => $tool[2],
+						'required'   => $tool[3],
+					],
+				],
+				\array_keys( $tools ),
+				\array_values( $tools )
 			)
 		);
 	}
@@ -2162,7 +2211,7 @@ class McpAbilities {
 	 */
 	private function exec_checked_write( string $name, array $args, array $gate_result ): array {
 		$error      = $this->schema_error( $name, $args );
-		$operations = 'g2rd_batch' === $name && '' === $error ? $args['operations'] : [];
+		$operations = McpAuthorization::is_composite( $name ) && '' === $error ? $args['operations'] : [];
 
 		foreach ( $operations as $index => $operation ) {
 			$tool = \is_array( $operation ) ? (string) ( $operation['tool'] ?? '' ) : '';
@@ -2209,7 +2258,7 @@ class McpAbilities {
 		if ( $simulated && $writes && isset( $this->registry[ $name ]['callback'] ) && empty( $this->registry[ $name ]['confirm'] ) ) {
 			return $this->tool_error( "dry_run is not supported by this tool: {$name}" );
 		}
-		foreach ( 'g2rd_batch' === $name && \is_array( $args['operations'] ?? null ) ? $args['operations'] : [] as $operation ) {
+		foreach ( McpAuthorization::is_composite( $name ) && \is_array( $args['operations'] ?? null ) ? $args['operations'] : [] as $operation ) {
 			if ( isset( $operation['arguments']['dry_run'] ) ) {
 				return $this->tool_error( 'dry_run applies to the whole batch, not to one operation.' );
 			}
@@ -2297,6 +2346,16 @@ class McpAbilities {
 		}
 
 		$operations = static fn(): McpOperations => new McpOperations( new McpEncryption() );
+		$jobs       = static fn(): McpJobs => new McpJobs();
+		$job_change = function ( string $method, array $a, array $g ) use ( $jobs ): array {
+			$id    = \sanitize_text_field( (string) ( $a['job_id'] ?? '' ) );
+			$user  = (int) ( $g['user_id'] ?? 0 );
+			$token = (int) ( $g['token_id'] ?? 0 );
+
+			return $jobs()->$method( $id, $user, $token )
+				? $this->tool_success( (string) \wp_json_encode( $jobs()->get( $id, $user, $token ) ) )
+				: $this->tool_error( 'No job with this identifier in a state that allows this action.' );
+		};
 
 		return $site + [
 			'g2rd_get-operation'        => function ( array $a, array $g ) use ( $operations ): array {
@@ -2314,6 +2373,14 @@ class McpAbilities {
 					? $this->tool_success( (string) \wp_json_encode( $operations()->get( $id, $user, $token ) ) )
 					: $this->tool_error( 'No pending operation with this identifier.' );
 			},
+			'g2rd_get-job'              => function ( array $a, array $g ) use ( $jobs ): array {
+				$found = $jobs()->get( \sanitize_text_field( (string) ( $a['job_id'] ?? '' ) ), (int) ( $g['user_id'] ?? 0 ), (int) ( $g['token_id'] ?? 0 ) );
+
+				return null === $found ? $this->tool_error( 'Job not found.' ) : $this->tool_success( (string) \wp_json_encode( $found ) );
+			},
+			'g2rd_list-jobs'            => fn( array $a, array $g ): array => $this->tool_success( (string) \wp_json_encode( $jobs()->recent( (int) ( $g['user_id'] ?? 0 ), (int) ( $g['token_id'] ?? 0 ) ) ) ),
+			'g2rd_cancel-job'           => fn( array $a, array $g ): array => $job_change( 'cancel', $a, $g ),
+			'g2rd_resume-job'           => fn( array $a, array $g ): array => $job_change( 'resume', $a, $g ),
 			'g2rd_get-site-info'        => fn(): array => $this->exec_get_site_info(),
 			'g2rd_list-posts'           => fn( array $a, array $g ): array => $this->exec_list_posts( $a, $g ),
 			'g2rd_get-post'             => fn( array $a, array $g ): array => $this->exec_get_post( $a, $g ),

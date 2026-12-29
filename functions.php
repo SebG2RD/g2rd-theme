@@ -134,6 +134,9 @@ require_once __DIR__ . '/migrations/004-mcp-token-permissions.php';
 
 require_once __DIR__ . '/migrations/005-mcp-intrusion.php';
 require_once __DIR__ . '/migrations/006-mcp-operations.php';
+require_once __DIR__ . '/migrations/007-mcp-jobs.php';
+\add_action( 'after_switch_theme', __NAMESPACE__ . '\g2rd_mcp_run_migration_007' );
+\add_action( 'after_setup_theme',  __NAMESPACE__ . '\g2rd_mcp_run_migration_007' );
 \add_action( 'after_switch_theme', __NAMESPACE__ . '\g2rd_mcp_run_migration_005' );
 \add_action( 'after_switch_theme', __NAMESPACE__ . '\g2rd_mcp_run_migration_006' );
 \add_action( 'after_setup_theme',  __NAMESPACE__ . '\g2rd_mcp_run_migration_005' );
@@ -266,6 +269,7 @@ function bootstrap_theme(): void
 
     // Journal MCP : vérification, conservation et alertes (tâche horaire)
     ( new McpMaintenance() )->register_hooks();
+    McpJobs::register_hooks();
 
     // API MCP admin — endpoints REST pour la page d'options (tokens, audit, queue, anomalies)
     ( new McpAdminApi() )->register_hooks();

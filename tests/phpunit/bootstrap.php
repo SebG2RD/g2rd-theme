@@ -189,6 +189,9 @@ if (!function_exists('remove_all_filters')) {
         return true;
     }
 }
+if (!function_exists('wp_schedule_single_event')) {
+    function wp_schedule_single_event($timestamp, $hook, $args = []) { return true; }
+}
 if (!function_exists('register_rest_route')) {
     function register_rest_route($namespace, $route, $args = [], $override = false) { return true; }
 }

@@ -148,6 +148,7 @@ g2rd-theme/
 │   ├── class-mcp-emergency-lock.php           # Verrou d'urgence MCP (écritures gelées / tout refusé)
 │   ├── class-mcp-encryption.php               # Chiffrement AES-256-GCM des données sensibles MCP
 │   ├── class-mcp-environment-policy.php       # Règles réseau MCP : adresse client, HTTPS, hôte, taille
+│   ├── class-mcp-jobs.php                     # Tâches longues : écritures confirmées exécutées en arrière-plan
 │   ├── class-mcp-js-bridge.php                # Bridge JS côté PHP pour l'interface admin
 │   ├── class-mcp-operations.php               # Opérations en file : sceau, idempotence, suivi, simulation
 │   ├── class-mcp-rate-limiter.php             # Rate limiter par token/IP
@@ -526,6 +527,17 @@ passerelle). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.p
 - Exécution sous verrou MySQL par ressource ; résultat, message et durée conservés.
 - `g2rd_get-operation`, `g2rd_list-operations`, `g2rd_cancel-operation` : opérations du jeton
   seulement ; réservés aux jetons personnalisés ayant un droit d'écriture.
+
+### Tâches longues (`McpJobs`, migration 007)
+
+- `g2rd_start-job` : jusqu'à 50 opérations d'un lot, **une** confirmation, puis exécution par
+  tranches de 20 s (Action Scheduler s'il est chargé, sinon WP-Cron). Outils : `get-job`,
+  `list-jobs`, `cancel-job`, `resume-job`, limités au jeton ; permissions `wordpress.jobs.*`.
+- Avant **chaque** opération : verrou d'urgence, jeton actif, permission, sceau, quota d'écritures
+  (10/min, la tâche attend). La table ne contient aucun argument (ils restent dans la file).
+- Une écriture n'est jamais rejouée : interrompue, elle est marquée « unknown » et la tâche s'arrête ;
+  la reprise (3 au plus, 24 h) continue à l'opération suivante. Une tâche à la fois par site.
+- `McpAuthorization::is_composite()` désigne les outils porteurs d'opérations (lot, tâche).
 
 ### Éditeur de site, révisions, commentaires (`McpSiteEditor`)
 
