@@ -52,3 +52,26 @@ test( 'un refus sans identifiant reste rattaché à la requête', async () => {
 	assert.strictEqual( reply.id, 42 );
 	assert.strictEqual( reply.error.message, 'HTTPS required' );
 } );
+
+test( 'une requête annulée ne reçoit pas de réponse', async () => {
+	// Le serveur ne répond jamais : sans annulation, le bridge attendrait le délai.
+	const server = http.createServer( () => {} );
+	await new Promise( ( done ) => server.listen( 0, '127.0.0.1', done ) );
+
+	const child = spawn( process.execPath, [ BRIDGE ], {
+		env: { ...process.env, G2RD_MCP_URL: `http://127.0.0.1:${ server.address().port }/mcp`, G2RD_MCP_TOKEN: 'jeton-factice' },
+		timeout: 10_000,
+	} );
+	let out = '';
+	child.stdout.on( 'data', ( chunk ) => { out += chunk; } );
+	child.stdin.end(
+		JSON.stringify( { jsonrpc: '2.0', method: 'tools/list', id: 7 } ) + '\n' +
+		JSON.stringify( { jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: 7 } } ) + '\n'
+	);
+	const code = await new Promise( ( done ) => child.on( 'close', done ) );
+	server.closeAllConnections();
+	server.close();
+
+	assert.strictEqual( code, 0 );
+	assert.strictEqual( out, '' );
+} );

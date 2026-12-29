@@ -39,6 +39,13 @@ class McpServer {
 	/** @var string MCP protocol version this server implements. */
 	private const MCP_VERSION = '2024-11-05';
 
+	/**
+	 * Versions négociées par `initialize`, la préférée d'abord. 2025-03-26 en est absente
+	 * (elle impose les lots JSON-RPC) ; 2026-07-28, sans handshake, n'est pas implémentée :
+	 * son en-tête est refusé avec la liste, et le client se replie.
+	 */
+	private const PROTOCOL_VERSIONS = [ '2025-11-25', '2025-06-18', self::MCP_VERSION ];
+
 	/** @var string Server name exposed in initialize response. */
 	private const SERVER_NAME = 'G2RD MCP Server';
 
@@ -128,6 +135,16 @@ class McpServer {
 				'permission_callback' => '__return_true',
 			]
 		);
+		// Pas de flux SSE ni de session : le transport demande alors 405.
+		\register_rest_route(
+			self::REST_NAMESPACE,
+			'/mcp',
+			[
+				'methods'             => 'GET, DELETE',
+				'callback'            => static fn() => new \WP_REST_Response( null, 405, [ 'Allow' => 'POST' ] ),
+				'permission_callback' => '__return_true',
+			]
+		);
 	}
 
 	// ── Request handler ───────────────────────────────────────────────────────
@@ -145,6 +162,25 @@ class McpServer {
 		$violation = $this->policy->transport_violation( $request );
 		if ( null !== $violation ) {
 			return $this->rpc_error( null, -32001, $violation['message'], $violation['status'] );
+		}
+
+		$version = (string) $request->get_header( 'mcp-protocol-version' );
+		if ( '' !== $version && ! \in_array( $version, self::PROTOCOL_VERSIONS, true ) ) {
+			return new \WP_REST_Response(
+				[
+					'jsonrpc' => '2.0',
+					'error'   => [
+						'code'    => -32022,
+						'message' => 'Unsupported protocol version',
+						'data'    => [
+							'supported' => self::PROTOCOL_VERSIONS,
+							'requested' => \substr( \sanitize_text_field( $version ), 0, 32 ),
+						],
+					],
+					'id'      => null,
+				],
+				400
+			);
 		}
 
 		$body = $request->get_json_params();
@@ -170,7 +206,12 @@ class McpServer {
 
 		// initialize — unauthenticated capability handshake.
 		if ( 'initialize' === $method ) {
-			return $this->handle_initialize( $id );
+			return $this->handle_initialize( $id, $params );
+		}
+
+		// ping ne révèle rien : sans jeton, comme initialize.
+		if ( 'ping' === $method ) {
+			return $this->rpc_success( $id, new \stdClass() );
 		}
 
 		// All other methods require a Bearer token.
@@ -224,12 +265,15 @@ class McpServer {
 	/**
 	 * Handles the MCP initialize handshake (no auth required).
 	 *
-	 * @param mixed $id JSON-RPC request ID.
+	 * @param mixed $id     JSON-RPC request ID.
+	 * @param mixed $params Request params (protocolVersion asked by the client).
 	 * @return \WP_REST_Response
 	 */
-	private function handle_initialize( mixed $id ): \WP_REST_Response {
+	private function handle_initialize( mixed $id, mixed $params = [] ): \WP_REST_Response {
+		$asked = \is_array( $params ) ? ( $params['protocolVersion'] ?? self::MCP_VERSION ) : self::MCP_VERSION;
+
 		return $this->rpc_success( $id, [
-			'protocolVersion' => self::MCP_VERSION,
+			'protocolVersion' => \in_array( $asked, self::PROTOCOL_VERSIONS, true ) ? $asked : self::PROTOCOL_VERSIONS[0],
 			'capabilities'    => [
 				'tools' => [ 'listChanged' => false ],
 			],
@@ -339,8 +383,11 @@ class McpServer {
 			$this->gate->release_slot( $slot );
 		}
 
-		if ( isset( $tool_result['isError'] ) && true === $tool_result['isError'] ) {
-			return $this->rpc_error( $id, -32603, (string) ( $tool_result['content'][0]['text'] ?? 'Internal error' ) );
+		// Un échec d'outil est un résultat « isError », que le modèle peut lire ; les refus
+		// d'accès restent des erreurs JSON-RPC.
+		$structured = json_decode( (string) ( $tool_result['content'][0]['text'] ?? '' ) );
+		if ( empty( $tool_result['isError'] ) && $structured instanceof \stdClass ) {
+			$tool_result['structuredContent'] = $structured;
 		}
 
 		return $this->rpc_success( $id, $tool_result );

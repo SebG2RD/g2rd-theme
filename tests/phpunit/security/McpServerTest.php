@@ -100,6 +100,26 @@ final class McpServerTest extends TestCase {
 		$this->assertContains( 'g2rd_late-tool', array_column( $this->data( $resp )['result']['tools'], 'name' ) );
 	}
 
+	public function test_protocol_versions_are_negotiated_and_unknown_ones_refused(): void {
+		$ask = fn( string $v ) => $this->data( $this->make_server()->handle_request( $this->make_request( [ 'jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => [ 'protocolVersion' => $v ] ] ) ) )['result']['protocolVersion'];
+
+		$this->assertSame( '2025-06-18', $ask( '2025-06-18' ) );
+		$this->assertSame( '2025-11-25', $ask( '1999-01-01' ) );
+
+		$request = $this->make_request( [ 'jsonrpc' => '2.0', 'id' => 1, 'method' => 'server/discover' ] );
+		$request->set_header( 'mcp-protocol-version', '2026-07-28' );
+		$refused = $this->make_server()->handle_request( $request );
+
+		$this->assertSame( 400, $refused->status );
+		$this->assertContains( '2024-11-05', $this->data( $refused )['error']['data']['supported'] );
+	}
+
+	public function test_ping_answers_without_a_token(): void {
+		$data = $this->data( $this->make_server()->handle_request( $this->make_request( [ 'jsonrpc' => '2.0', 'id' => 9, 'method' => 'ping' ] ) ) );
+
+		$this->assertEquals( new \stdClass(), $data['result'] );
+	}
+
 	// ── Test 1 : invalid JSON-RPC body ────────────────────────────────────────
 
 	/**
@@ -382,5 +402,6 @@ final class McpServerTest extends TestCase {
 		$site_data = json_decode( $content['text'], true );
 		$this->assertSame( 'Test Site', $site_data['name'] );
 		$this->assertSame( 'https://example.com', $site_data['url'] );
+		$this->assertSame( $site_data, json_decode( (string) json_encode( $result['structuredContent'] ), true ) );
 	}
 }

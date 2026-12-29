@@ -432,6 +432,11 @@ Serveur JSON-RPC 2.0 natif exposant les CPTs et la configuration du thème à de
   `g2rd_mcp_allowed_hosts` pour les alias) ; requête ≤ 4 Mio (`g2rd_mcp_max_request_bytes`).
   Derrière un proxy : `G2RD_MCP_TRUSTED_PROXIES` (adresses exactes, pas de CIDR), seule condition
   pour lire `X-Forwarded-For` (de droite à gauche) et `X-Forwarded-Proto`.
+- **Protocole** : versions classiques `2025-11-25`, `2025-06-18`, `2024-11-05` (négociées à
+  `initialize` ; en-tête `MCP-Protocol-Version` inconnu : HTTP 400, erreur `-32022`). GET et DELETE :
+  405. `ping` répond sans jeton. Un échec d'outil est un résultat `isError`, un refus d'accès reste
+  une erreur JSON-RPC ; `structuredContent` accompagne un résultat objet. La version 2026-07-28
+  (sans `initialize`) n'est pas implémentée.
 - **Refus** : message générique, HTTP 401 / 403 / 429 / 413 ; la raison détaillée reste au journal.
 - **Abilities** : chaque exécution passe par `McpSecurityGate::authorize_wp_user()` (quota par
   utilisateur et journal). Toute nouvelle capacité s'enregistre via `Abilities::register()`.
@@ -585,6 +590,8 @@ npm link
 ```
 
 Le bridge détecte les réponses non-JSON-RPC (erreurs WordPress) et les convertit en erreurs JSON-RPC valides avant de les transmettre au client.
+`G2RD_MCP_TIMEOUT` (secondes, 30 par défaut, 5 à 600) borne chaque requête ;
+`notifications/cancelled` l'interrompt sans réponse. Test : `npm run test:bridge`.
 
 ### Scopes de tokens
 

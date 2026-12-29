@@ -33,6 +33,7 @@
  *   G2RD_MCP_URL   — URL complète de l'endpoint MCP WordPress (obligatoire),
  *                    de la forme https://votre-site.com/wp-json/g2rd/v1/mcp
  *   G2RD_MCP_TOKEN — Bearer token généré depuis les réglages MCP G2RD (obligatoire)
+ *   G2RD_MCP_TIMEOUT — délai par requête en secondes (30 par défaut, 5 à 600)
  *
  * @package G2RD
  */
@@ -82,6 +83,13 @@ if ( parsedUrl.protocol !== 'https:' && ! ( parsedUrl.protocol === 'http:' && is
 	process.exit( 1 );
 }
 
+// Délai par requête, en secondes (5 à 600).
+const TIMEOUT_MS = Math.min( 600, Math.max( 5, parseInt( process.env.G2RD_MCP_TIMEOUT || '30', 10 ) || 30 ) ) * 1000;
+
+// Requêtes annulables, et version de protocole négociée par initialize.
+const pending       = new Map();
+let protocolVersion = '';
+
 // ── Lecture stdin ligne par ligne ─────────────────────────────────────────────
 
 // Suivi des requêtes HTTP en cours pour ne pas quitter avant d'avoir répondu.
@@ -112,8 +120,18 @@ rl.on( 'line', ( line ) => {
 
 	const isNotification = ! ( 'id' in body );
 
+	// Annulation : la requête HTTP est abandonnée et ne reçoit pas de réponse. Une
+	// écriture déjà mise en file s'annule avec l'outil g2rd_cancel-operation.
+	if ( 'notifications/cancelled' === body.method ) {
+		pending.get( body.params?.requestId )?.();
+		return;
+	}
+
 	inFlight++;
-	postToWordPress( JSON.stringify( body ) )
+	let cancelled = false;
+	postToWordPress( JSON.stringify( body ), ( abort ) => {
+		if ( ! isNotification ) pending.set( body.id, () => { cancelled = true; abort(); } );
+	} )
 		.then( ( { body: raw, status } ) => {
 			dbg( 'HTTP ' + status + ' ← ' + ( body.method || '?' ) + ' id=' + ( body.id ?? 'none' ) );
 
@@ -146,6 +164,7 @@ rl.on( 'line', ( line ) => {
 			) {
 				// Un refus émis avant lecture du contenu n'a pas d'id : sans lui le client attend.
 				parsed.id = parsed.id ?? body.id ?? null;
+				if ( 'initialize' === body.method ) protocolVersion = parsed.result?.protocolVersion || '';
 				process.stdout.write( JSON.stringify( parsed ) + '\n' );
 				return;
 			}
@@ -167,6 +186,7 @@ rl.on( 'line', ( line ) => {
 			} );
 		} )
 		.catch( ( err ) => {
+			if ( cancelled ) return;
 			dbg( 'network error: ' + String( err.message || err ) );
 			writeStdout( {
 				jsonrpc: '2.0',
@@ -175,6 +195,7 @@ rl.on( 'line', ( line ) => {
 			} );
 		} )
 		.finally( () => {
+			pending.delete( body.id );
 			// Décrémenté après l'écriture de la réponse : si stdin est déjà fermé,
 			// on ne quitte qu'une fois toutes les requêtes en vol terminées.
 			inFlight--;
@@ -198,7 +219,7 @@ function exitIfDrained() {
 
 // ── HTTP POST vers WordPress ──────────────────────────────────────────────────
 
-function postToWordPress( payload ) {
+function postToWordPress( payload, onAbort = () => {} ) {
 	return new Promise( ( resolve, reject ) => {
 		const isHttps = parsedUrl.protocol === 'https:';
 		const lib     = isHttps ? https : http;
@@ -217,9 +238,9 @@ function postToWordPress( payload ) {
 				'Content-Length': Buffer.byteLength( payload ),
 				'Accept':         'application/json',
 				'Authorization':  'Bearer ' + MCP_TOKEN,
+				...( protocolVersion ? { 'MCP-Protocol-Version': protocolVersion } : {} ),
 			},
-			// Timeout 30 s pour les outils lents (éditeur, etc.)
-			timeout: 30_000,
+			timeout: TIMEOUT_MS,
 		};
 
 		const req = lib.request( options, ( res ) => {
@@ -231,8 +252,10 @@ function postToWordPress( payload ) {
 
 		req.on( 'timeout', () => {
 			req.destroy();
-			reject( new Error( 'Request timeout (30 s)' ) );
+			reject( new Error( 'Request timeout (' + TIMEOUT_MS / 1000 + ' s)' ) );
 		} );
+
+		onAbort( () => req.destroy( new Error( 'Cancelled' ) ) );
 
 		req.on( 'error', reject );
 		req.write( payload );
