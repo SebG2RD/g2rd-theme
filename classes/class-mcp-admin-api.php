@@ -130,6 +130,32 @@ class McpAdminApi {
 			],
 		] );
 
+		// Droits et portée d'un jeton actif : le secret ne change pas.
+		\register_rest_route( self::REST_NAMESPACE, '/mcp-tokens/(?P<id>\d+)/permissions', [
+			'methods'             => \WP_REST_Server::CREATABLE,
+			'callback'            => [ $this, 'update_token_permissions' ],
+			'permission_callback' => $admin_perm,
+			'args'                => [
+				'id'          => [
+					'required' => true,
+					'type'     => 'integer',
+					'minimum'  => 1,
+				],
+				'scope'       => [
+					'required' => true,
+					'type'     => 'string',
+					'enum'     => [ 'read_only', 'editor' ],
+				],
+				'permissions' => [
+					'required' => true,
+					'type'     => 'array',
+					'items'    => [ 'type' => 'string' ],
+					'minItems' => 1,
+					'maxItems' => 100,
+				],
+			],
+		] );
+
 		\register_rest_route( self::REST_NAMESPACE, '/mcp-tokens/(?P<id>\d+)/purge', [
 			'methods'             => \WP_REST_Server::DELETABLE,
 			'callback'            => [ $this, 'purge_token' ],
@@ -293,6 +319,7 @@ class McpAdminApi {
 			'total'  => \count( $tokens ),
 			'owners' => $this->token_owners(),
 			'available_permissions' => McpAuthorization::known(),
+			'standard_permissions'  => McpAuthorization::standard(),
 		], 200 );
 	}
 
@@ -332,6 +359,30 @@ class McpAdminApi {
 			'scope'      => $result['scope'],
 			'message'    => \__( 'Token créé. Copiez-le maintenant — il ne sera plus affiché.', 'g2rd' ),
 		], 201 );
+	}
+
+	/**
+	 * POST /mcp-tokens/{id}/permissions — droits d'un jeton du compte courant, secret inchangé.
+	 *
+	 * @param \WP_REST_Request $request REST request (id, scope, permissions).
+	 * @return \WP_REST_Response
+	 */
+	public function update_token_permissions( \WP_REST_Request $request ): \WP_REST_Response {
+		$success = $this->tokens->update_permissions(
+			\absint( $request->get_param( 'id' ) ),
+			\get_current_user_id(),
+			$request->get_param( 'permissions' ),
+			(string) $request->get_param( 'scope' )
+		);
+
+		if ( ! $success ) {
+			return new \WP_REST_Response( [
+				'code'    => 'token_update_failed',
+				'message' => \__( 'Droits non modifiés : token introuvable ou inactif, ou liste de droits invalide.', 'g2rd' ),
+			], 400 );
+		}
+
+		return new \WP_REST_Response( [ 'updated' => true ], 200 );
 	}
 
 	/**

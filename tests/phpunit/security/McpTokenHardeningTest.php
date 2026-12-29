@@ -53,6 +53,49 @@ final class McpTokenHardeningTest extends TestCase {
 
 	private string $raw = '';
 
+	public function test_rights_change_keeps_the_same_key(): void {
+		global $wpdb, $g2rd_wpdb_get_row_return;
+
+		$g2rd_wpdb_get_row_return = $this->row();
+		$wpdb->updates            = [];
+
+		$this->assertTrue( $this->manager->update_permissions( 1, 1, [ 'wordpress.posts.read', 'ext.acme_tool' ], 'editor' ) );
+		$data = $wpdb->updates[0]['data'];
+		$this->assertSame( [ 'permissions', 'scope' ], \array_keys( $data ), 'Ni secret, ni échéance, ni liaison.' );
+
+		$g2rd_wpdb_get_row_return = \array_merge( $g2rd_wpdb_get_row_return, $data );
+		$token                    = $this->manager->validate_token( $this->raw );
+		$this->assertSame( 'editor', $token['scope'] );
+		$this->assertSame( [ 'wordpress.posts.read', 'ext.acme_tool' ], $token['permissions'] );
+		// Relecture utilisée par la file de confirmation : un droit retiré bloque une demande en attente.
+		$this->assertSame( $token['permissions'], $this->manager->permissions_of( 1 ) );
+	}
+
+	/** @dataProvider refused_changes */
+	public function test_rights_change_is_refused( array $row, int $user, array $permissions, string $scope ): void {
+		global $wpdb, $g2rd_wpdb_get_row_return;
+
+		$g2rd_wpdb_get_row_return = $this->row( $row );
+		$wpdb->updates            = [];
+
+		$this->assertFalse( $this->manager->update_permissions( 1, $user, $permissions, $scope ) );
+		$this->assertSame( [], $wpdb->updates );
+	}
+
+	public static function refused_changes(): array {
+		$ok = [ 'wordpress.posts.read' ];
+
+		return [
+			'autre propriétaire' => [ [], 2, $ok, 'editor' ],
+			'révoqué'            => [ [ 'revoked_at' => '2026-01-01 00:00:00' ], 1, $ok, 'editor' ],
+			'expiré'             => [ [ 'expires_at' => '2020-01-01 00:00:00' ], 1, $ok, 'editor' ],
+			'autre site'         => [ [ 'site_hash' => 'x' ], 1, $ok, 'editor' ],
+			'liste vide'         => [ [], 1, [], 'editor' ],
+			'droit inconnu'      => [ [], 1, [ 'wordpress.root' ], 'editor' ],
+			'portée refusée'     => [ [], 1, $ok, 'full' ],
+		];
+	}
+
 	public function test_new_token_has_256_bit_secret_and_no_secret_in_clear(): void {
 		$row = $this->row();
 

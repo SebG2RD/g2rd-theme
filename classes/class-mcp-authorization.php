@@ -257,6 +257,11 @@ class McpAuthorization {
 		return $all;
 	}
 
+	/** @return array<int, string> Permissions équivalentes à un jeton « Standard », pour préremplir sa conversion. */
+	public static function standard(): array {
+		return \array_values( \array_unique( \array_values( self::LEGACY ) ) );
+	}
+
 	/** @return bool True pour une permission du cœur ou d'un outil tiers. */
 	public static function is_assignable( string $permission ): bool {
 		return \in_array( $permission, self::known(), true ) || 1 === \preg_match( '#^ext\.[A-Za-z0-9_/-]{1,80}$#', $permission );

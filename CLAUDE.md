@@ -474,6 +474,9 @@ Serveur JSON-RPC 2.0 natif exposant les CPTs et la configuration du thème à de
   outil tiers). `permissions` nul = jeton ancien : tout sauf les outils de `McpAuthorization::EXPLICIT`,
   donc aussi les outils tiers de `g2rd_mcp_abilities`. Colonne : `migrations/004-mcp-token-permissions.php`.
 - Un nouvel outil du cœur se déclare dans `EXPLICIT`, jamais dans `LEGACY` (liste figée).
+- Un jeton actif se modifie sans changer de clé (`POST /g2rd/v1/mcp-tokens/{id}/permissions`,
+  propriétaire seulement, journalisé) : `permissions` et `scope` ; un jeton standard devient
+  personnalisé sans retour. L'effet est immédiat, demandes en attente comprises.
 - Contrôle à trois endroits : `tools/list`, appel (chaque opération d'un lot comprise) et
   confirmation dans la file.
 - Interface : onglet « Tokens », choix « Standard » ou « Personnalisé » (`TokenPermissions.js`). Les

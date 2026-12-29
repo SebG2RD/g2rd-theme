@@ -100,11 +100,10 @@ class McpTokenManager {
 		// jamais un repli silencieux sur la liste historique, plus large.
 		$permissions = null;
 		if ( isset( $options['permissions'] ) ) {
-			$requested = \is_array( $options['permissions'] ) ? \array_values( \array_unique( $options['permissions'] ) ) : [];
-			if ( [] === $requested || $requested !== \array_filter( $requested, static fn( $p ) => \is_string( $p ) && McpAuthorization::is_assignable( $p ) ) ) {
+			$permissions = self::encode_permissions( $options['permissions'] );
+			if ( null === $permissions ) {
 				return false;
 			}
-			$permissions = (string) \wp_json_encode( $requested );
 		}
 
 		$data = null === $permissions ? [] : [ 'permissions' => $permissions ];
@@ -121,6 +120,77 @@ class McpTokenManager {
 				'security_version' => self::security_version(),
 			]
 		);
+	}
+
+	/**
+	 * Change les droits d'un jeton actif sans toucher au secret, à l'échéance ni à la liaison.
+	 *
+	 * Propriétaire seulement : contrairement à la révocation, ce changement peut élargir les droits
+	 * exercés sous son compte. Un jeton standard devient personnalisé, sans retour possible.
+	 *
+	 * @param int    $token_id           Token row ID.
+	 * @param int    $requesting_user_id User performing the change.
+	 * @param mixed  $permissions        Liste complète des nouvelles permissions.
+	 * @param string $scope              read_only ou editor.
+	 * @return bool False si le jeton n'est pas modifiable ou la demande invalide.
+	 */
+	public function update_permissions( int $token_id, int $requesting_user_id, mixed $permissions, string $scope ): bool {
+		global $wpdb;
+		$table   = $wpdb->prefix . 'g2rd_mcp_tokens';
+		$encoded = self::encode_permissions( $permissions );
+
+		if ( null === $encoded || ! \in_array( $scope, [ 'read_only', 'editor' ], true ) ) {
+			return false;
+		}
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Live lookup; table name from $wpdb->prefix.
+		$row = $wpdb->get_row(
+			$wpdb->prepare( "SELECT * FROM `{$table}` WHERE id = %d", $token_id ),
+			\ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		if ( ! $row || (int) $row['user_id'] !== $requesting_user_id || ! $this->is_token_row_valid( $row ) ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Write operation.
+		if ( false === $wpdb->update( $table, [ 'permissions' => $encoded, 'scope' => $scope ], [ 'id' => $token_id ], [ '%s', '%s' ], [ '%d' ] ) ) {
+			return false;
+		}
+
+		$before = self::decode_permissions( $row['permissions'] ?? null );
+		$after  = (array) self::decode_permissions( $encoded );
+
+		$this->audit->log( [
+			'user_id'        => $requesting_user_id,
+			'token_id'       => $token_id,
+			'ability_name'   => 'mcp/token-permissions',
+			'input'          => [ 'before' => $before, 'after' => $after, 'scope' => $scope ],
+			'decision'       => 'allowed',
+			'screen_context' => \sprintf(
+				'%s>%s +[%s] -[%s]',
+				(string) $row['scope'],
+				$scope,
+				\implode( ',', \array_diff( $after, $before ?? [] ) ),
+				null === $before ? 'standard' : \implode( ',', \array_diff( $before, $after ) )
+			),
+		] );
+
+		return true;
+	}
+
+	/**
+	 * @param mixed $permissions Liste demandée.
+	 * @return string|null JSON à enregistrer ; null si la liste est vide ou contient une valeur inconnue.
+	 */
+	private static function encode_permissions( mixed $permissions ): ?string {
+		$requested = \is_array( $permissions ) ? \array_values( \array_unique( $permissions ) ) : [];
+		if ( [] === $requested || $requested !== \array_filter( $requested, static fn( $p ) => \is_string( $p ) && McpAuthorization::is_assignable( $p ) ) ) {
+			return null;
+		}
+
+		return (string) \wp_json_encode( $requested );
 	}
 
 	/**
