@@ -477,6 +477,8 @@ Serveur JSON-RPC 2.0 natif exposant les CPTs et la configuration du thème à de
 - Un jeton actif se modifie sans changer de clé (`POST /g2rd/v1/mcp-tokens/{id}/permissions`,
   propriétaire seulement, journalisé) : `permissions` et `scope` ; un jeton standard devient
   personnalisé sans retour. L'effet est immédiat, demandes en attente comprises.
+- À l'écran, cocher un droit d'écriture coche « lire » sur la même ligne (`togglePermission`) ; le serveur,
+  lui, n'ajoute aucun droit, et les jetons existants ne changent pas.
 - Contrôle à trois endroits : `tools/list`, appel (chaque opération d'un lot comprise) et
   confirmation dans la file.
 - Interface : onglet « Tokens », choix « Standard » ou « Personnalisé » (`TokenPermissions.js`). Les

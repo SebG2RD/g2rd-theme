@@ -4,7 +4,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
 import { BulkRevoke, ConfirmModal, EmergencyLock } from '../components/McpSecurity';
-import { TokenPermissions, isReadPermission } from '../components/TokenPermissions';
+import { TokenPermissions, TokenRightsEditor, isReadPermission } from '../components/TokenPermissions';
 
 const { restBase, nonce } = window.G2RDOptionsData || {};
 const API          = `${ restBase }g2rd/v1`;
@@ -201,6 +201,8 @@ export function TabMcpTokens() {
 	const [ available,   setAvailable   ] = useState( [] );
 	const [ custom,      setCustom      ] = useState( false );
 	const [ permissions, setPermissions ] = useState( [] );
+	const [ standard,    setStandard    ] = useState( [] );
+	const [ editingId,   setEditingId   ] = useState( null );
 	const missingRight = custom && permissions.length === 0;
 
 	// En lecture seule, les droits d'écriture sont décochés, pas seulement grisés.
@@ -239,6 +241,7 @@ export function TabMcpTokens() {
 			setTokens( res?.tokens || [] );
 			setOwners( res?.owners || [] );
 			setAvailable( res?.available_permissions || [] );
+			setStandard( res?.standard_permissions || [] );
 		} catch ( err ) {
 			showNotice( 'error', err?.message || 'Erreur lors du chargement des tokens.' );
 		} finally {
@@ -282,6 +285,22 @@ export function TabMcpTokens() {
 			setIsCreating( false );
 		}
 	}, [ name, scope, expiresIn, custom, permissions, showInactive, loadTokens, showNotice ] );
+
+	const saveRights = useCallback( async ( id, data ) => {
+		try {
+			await apiFetch( {
+				url: `${ API }/mcp-tokens/${ id }/permissions`,
+				method: 'POST',
+				headers: { 'X-WP-Nonce': nonce },
+				data,
+			} );
+			setEditingId( null );
+			showNotice( 'success', __( 'Droits enregistrés. La clé est inchangée.', 'g2rd' ) );
+			await loadTokens( showInactive );
+		} catch ( err ) {
+			showNotice( 'error', err?.message || __( 'Droits non modifiés.', 'g2rd' ) );
+		}
+	}, [ showNotice, showInactive, loadTokens ] );
 
 	const revokeOne = useCallback( async ( id ) => {
 		// Suppression optimiste immédiate.
@@ -494,7 +513,7 @@ export function TabMcpTokens() {
 														variant="link"
 														isSmall
 														className="g2rd-link-plain"
-														onClick={ () => setExpandedId( expandedId === t.id ? null : t.id ) }
+														onClick={ () => { setEditingId( null ); setExpandedId( expandedId === t.id ? null : t.id ); } }
 													>
 														<span className={ `dashicons dashicons-${ expandedId === t.id ? 'arrow-up-alt2' : 'editor-code' } g2rd-ico g2rd-ico--sm` }></span>
 														{ expandedId === t.id ? 'Fermer' : 'Voir config' }
@@ -508,12 +527,38 @@ export function TabMcpTokens() {
 														Supprimer
 													</Button>
 												) : (
-													<Button variant="secondary" isDestructive isSmall onClick={ () => handleRevoke( t.id, tokenName ) }>
-														{ __( 'Révoquer', 'g2rd' ) }
-													</Button>
+													<div className="g2rd-row g2rd-row--actions">
+														{ ! isInactive && (
+															<Button
+																variant="secondary"
+																isSmall
+																aria-expanded={ editingId === t.id }
+																onClick={ () => { setExpandedId( null ); setEditingId( editingId === t.id ? null : t.id ); } }
+															>
+																{ __( 'Modifier les droits', 'g2rd' ) }
+															</Button>
+														) }
+														<Button variant="secondary" isDestructive isSmall onClick={ () => handleRevoke( t.id, tokenName ) }>
+															{ __( 'Révoquer', 'g2rd' ) }
+														</Button>
+													</div>
 												) }
 											</td>
 										</tr>
+										{ editingId === t.id && ! isInactive && (
+											<tr>
+												<td colSpan={ 7 } className="g2rd-table__config">
+													<TokenRightsEditor
+														token={ t }
+														available={ available }
+														standard={ standard }
+														ask={ setConfirm }
+														onSave={ ( data ) => saveRights( t.id, data ) }
+														onCancel={ () => setEditingId( null ) }
+													/>
+												</td>
+											</tr>
+										) }
 										{ expandedId === t.id && ! isInactive && (
 											<tr key={ `${ t.id }-config` }>
 												<td colSpan={ 7 } className="g2rd-table__config">

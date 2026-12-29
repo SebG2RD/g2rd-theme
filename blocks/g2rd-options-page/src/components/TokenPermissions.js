@@ -1,3 +1,5 @@
+import { useState } from '@wordpress/element';
+import { Button, SelectControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 
 // Les identifiants « extension.ressource.action » viennent de l'API (McpAuthorization::known()).
@@ -79,6 +81,23 @@ const ACTIONS = {
 
 export const isReadPermission = ( permission ) => permission.endsWith( '.read' ) || permission.endsWith( '.export' );
 
+/**
+ * Coche ou décoche un droit en gardant la ligne cohérente : écrire implique lire.
+ * « wordpress.batch » n'a pas de ressource : il n'entraîne rien.
+ */
+export function togglePermission( selected, id, checked, available ) {
+	const parts  = id.split( '.' );
+	const prefix = parts.length === 3 ? `${ parts[ 0 ] }.${ parts[ 1 ] }.` : null;
+	const read   = prefix && `${ prefix }read`;
+
+	if ( checked ) {
+		const implied = ! isReadPermission( id ) && available.includes( read ) && ! selected.includes( read );
+		return [ ...selected, id, ...( implied ? [ read ] : [] ) ];
+	}
+
+	return selected.filter( ( p ) => p !== id && ! ( id === read && p.startsWith( prefix ) && ! isReadPermission( p ) ) );
+}
+
 /** Range les permissions par extension puis par ressource, dans l'ordre d'affichage. */
 export function groupPermissions( available ) {
 	return Object.keys( GROUPS ).map( ( group ) => {
@@ -97,7 +116,8 @@ export function groupPermissions( available ) {
 	} ).filter( ( { rows } ) => rows.length );
 }
 
-export function TokenPermissions( { available, custom, onCustom, selected, onSelected, readOnly } ) {
+export function TokenPermissions( { available, custom, onCustom, selected, onSelected, readOnly, editing = false } ) {
+	const [ note, setNote ] = useState( '' );
 	const mode = ( value, title, hint ) => (
 		<label className="g2rd-lock__level">
 			<input
@@ -113,17 +133,27 @@ export function TokenPermissions( { available, custom, onCustom, selected, onSel
 		</label>
 	);
 
-	const toggle = ( id, checked ) => onSelected(
-		checked ? [ ...selected, id ] : selected.filter( ( p ) => p !== id )
-	);
+	const toggle = ( id, checked ) => {
+		const next = togglePermission( selected, id, checked, available );
+		if ( checked && next.length > selected.length + 1 ) {
+			setNote( __( '« lire » a été coché avec ce droit.', 'g2rd' ) );
+		} else if ( ! checked && next.length < selected.length - 1 ) {
+			setNote( __( 'Sans « lire », les droits d’écriture de la même ligne sont aussi décochés.', 'g2rd' ) );
+		} else {
+			setNote( '' );
+		}
+		onSelected( next );
+	};
 
 	return (
 		<div className="g2rd-perms">
-			<fieldset className="g2rd-lock">
-				<legend className="g2rd-perms__legend">{ __( 'Droits', 'g2rd' ) }</legend>
-				{ mode( false, __( 'Standard', 'g2rd' ), __( 'Comme les tokens actuels. N’inclut pas les écritures dans les extensions ajoutées depuis.', 'g2rd' ) ) }
-				{ mode( true, __( 'Personnalisé', 'g2rd' ), __( 'Uniquement les droits cochés ci-dessous.', 'g2rd' ) ) }
-			</fieldset>
+			{ ! editing && (
+				<fieldset className="g2rd-lock">
+					<legend className="g2rd-perms__legend">{ __( 'Droits', 'g2rd' ) }</legend>
+					{ mode( false, __( 'Standard', 'g2rd' ), __( 'Comme les tokens actuels. N’inclut pas les écritures dans les extensions ajoutées depuis.', 'g2rd' ) ) }
+					{ mode( true, __( 'Personnalisé', 'g2rd' ), __( 'Uniquement les droits cochés ci-dessous.', 'g2rd' ) ) }
+				</fieldset>
+			) }
 
 			{ custom && (
 				<>
@@ -160,11 +190,102 @@ export function TokenPermissions( { available, custom, onCustom, selected, onSel
 							</details>
 						);
 					} ) }
+					<p className="g2rd-muted g2rd-muted--sm" role="status">{ note }</p>
 					<p className="g2rd-muted g2rd-muted--sm">
 						{ __( 'La portée « Lecture seule » grise les droits d’écriture. Les réglages du thème, les droits WordPress du compte, la confirmation par e-mail et le verrou s’appliquent toujours en plus.', 'g2rd' ) }
 					</p>
 				</>
 			) }
+		</div>
+	);
+}
+
+/**
+ * Droits d'un token actif : la clé ne change pas. Un token « Standard » est prérempli avec ses
+ * droits actuels et devient « Personnalisé » à l'enregistrement.
+ */
+export function TokenRightsEditor( { token, available, standard, ask, onSave, onCancel } ) {
+	const stored  = token.permissions ?? standard;
+	const current = token.scope === 'read_only' ? stored.filter( isReadPermission ) : stored;
+
+	const [ scope,    setScope    ] = useState( token.scope === 'editor' ? 'editor' : 'read_only' );
+	const [ selected, setSelected ] = useState( current );
+	const [ saving,   setSaving   ] = useState( false );
+
+	const added   = selected.filter( ( p ) => ! current.includes( p ) );
+	const removed = current.filter( ( p ) => ! selected.includes( p ) ).length;
+	const upgrade = scope === 'editor' && token.scope !== 'editor';
+
+	// Les droits d'outils tiers, sans case à l'écran, sont conservés tels quels.
+	const changeScope = ( next ) => {
+		setScope( next );
+		if ( next === 'read_only' ) setSelected( ( prev ) => prev.filter( ( p ) => isReadPermission( p ) || ! available.includes( p ) ) );
+	};
+
+	const save = async () => {
+		setSaving( true );
+		await onSave( { scope, permissions: selected } );
+		setSaving( false );
+	};
+
+	const label = ( id ) => {
+		const [ group, resource, action = 'execute' ] = id.split( '.' );
+		return `${ GROUPS[ group ] || group } — ${ RESOURCES[ resource ] || resource } : ${ ACTIONS[ action ] || action }`;
+	};
+
+	const submit = () => {
+		if ( ! added.length && ! upgrade ) {
+			save();
+			return;
+		}
+		ask( {
+			title: __( 'Ajouter des droits à ce token ?', 'g2rd' ),
+			lines: [
+				...( upgrade ? [ __( '+ Portée Éditeur', 'g2rd' ) ] : [] ),
+				...added.map( ( id ) => `+ ${ label( id ) }` ),
+				__( 'Toute personne qui détient la clé obtient ces droits.', 'g2rd' ),
+			],
+			yes: __( 'Ajouter les droits', 'g2rd' ),
+			run: save,
+		} );
+	};
+
+	return (
+		<div className="g2rd-panel g2rd-panel--inline">
+			<p className="g2rd-panel__lead">
+				<strong>{ __( 'La clé ne change pas.', 'g2rd' ) }</strong>
+				{ ' ' }{ __( 'Le client MCP déjà configuré garde son accès, avec les nouveaux droits dès l’enregistrement.', 'g2rd' ) }
+			</p>
+			<SelectControl
+				__next40pxDefaultSize
+				__nextHasNoMarginBottom
+				className="g2rd-perms__scope"
+				label={ __( 'Portée', 'g2rd' ) }
+				value={ scope }
+				options={ [
+					{ label: __( 'Lecture seule', 'g2rd' ), value: 'read_only' },
+					{ label: __( 'Éditeur', 'g2rd' ), value: 'editor' },
+				] }
+				onChange={ changeScope }
+			/>
+			<TokenPermissions editing custom available={ available } selected={ selected } onSelected={ setSelected } readOnly={ scope === 'read_only' } />
+			{ ! token.permissions && (
+				<p className="g2rd-muted g2rd-muted--sm">
+					{ __( 'Token « Standard » : l’enregistrement le rend « Personnalisé », sans retour possible. Ses droits « articles » se limitent alors aux contenus publics.', 'g2rd' ) }
+				</p>
+			) }
+			<div className="g2rd-perms__actions">
+				<span className="g2rd-muted g2rd-muted--sm" role="status">
+					{ selected.length
+						// translators: 1: droits cochés, 2: ajouts, 3: retraits.
+						? sprintf( __( '%1$d droit(s) — %2$d ajout(s), %3$d retrait(s)', 'g2rd' ), selected.length, added.length, removed )
+						: __( 'Cochez au moins un droit', 'g2rd' ) }
+				</span>
+				<Button variant="tertiary" onClick={ onCancel }>{ __( 'Annuler', 'g2rd' ) }</Button>
+				<Button variant="primary" onClick={ submit } disabled={ saving || ! selected.length }>
+					{ __( 'Enregistrer les droits', 'g2rd' ) }
+				</Button>
+			</div>
 		</div>
 	);
 }
