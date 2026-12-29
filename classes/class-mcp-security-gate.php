@@ -236,6 +236,8 @@ class McpSecurityGate {
 	private function within_quotas( int $token_id, int $user_id, string $ability_name, string $required_scope, mixed $input, string $client_ip ): bool {
 		$operations = 'g2rd_batch' === $ability_name && \is_array( $input ) && \is_array( $input['operations'] ?? null ) ? \count( $input['operations'] ) : 1;
 		$writes     = 'read_only' !== $required_scope && McpAuthorization::is_write( $ability_name );
+		// Un lot plus grand que le plafond consomme toute la minute au lieu d'être toujours refusé.
+		$operations = \min( $operations, McpRateLimiter::limits()['write'] );
 
 		return $this->limiter->allow( 'ip', $client_ip )
 			&& $this->limiter->allow( 'token', (string) $token_id )

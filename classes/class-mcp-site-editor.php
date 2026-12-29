@@ -181,7 +181,7 @@ class McpSiteEditor {
 		$lines = [ 'Outil : ' . $name ];
 		foreach ( $args as $key => $value ) {
 			$text    = \is_scalar( $value ) ? (string) $value : (string) \wp_json_encode( $value, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES );
-			$lines[] = $key . ' : ' . ( \strlen( $text ) > 600 ? \substr( $text, 0, 600 ) . ' […] (' . \strlen( $text ) . ' octets)' : $text );
+			$lines[] = $key . ' : ' . ( \strlen( $text ) > 600 ? \mb_substr( $text, 0, 600 ) . ' […] (' . \strlen( $text ) . ' octets)' : $text );
 		}
 
 		return \implode( "\n", $lines );
@@ -201,6 +201,8 @@ class McpSiteEditor {
 		$found    = self::forbidden_in( $content );
 		$registry = \WP_Block_Type_Registry::get_instance();
 		$queue    = \parse_blocks( $content );
+		// Le balisage tel que le rendu l'assemble, délimiteurs de blocs retirés.
+		$found = \array_merge( $found, self::forbidden_in( self::static_markup( $queue ) ) );
 
 		while ( [] !== $queue ) {
 			$block = \array_pop( $queue );
@@ -235,17 +237,60 @@ class McpSiteEditor {
 	}
 
 	/**
+	 * @param array<int, array<string, mixed>> $blocks Blocs analysés.
+	 * @return string HTML statique des blocs, dans l'ordre où `do_blocks()` l'écrit.
+	 */
+	private static function static_markup( array $blocks ): string {
+		$html = '';
+		foreach ( $blocks as $block ) {
+			$inner = 0;
+			foreach ( (array) ( $block['innerContent'] ?? [] ) as $chunk ) {
+				$html .= \is_string( $chunk ) ? $chunk : self::static_markup( [ $block['innerBlocks'][ $inner++ ] ] );
+			}
+		}
+
+		return $html;
+	}
+
+	/**
+	 * Le rendu retire commentaires et codes courts, puis remplace « ]]> » : autant de façons de
+	 * recoller une balise que l'analyse du texte brut ne voit pas.
+	 *
+	 * @param string $html Fragment.
+	 * @return array<int, string> Fragments à analyser.
+	 */
+	private static function render_variants( string $html ): array {
+		$plain = (string) \preg_replace( '#<!--.*?-->#s', '', $html );
+		do {
+			$before = $plain;
+			$plain  = (string) \preg_replace( '#\[(?:"[^"]*"|\'[^\']*\'|[^\[\]"\'])*+\]#', '', $before );
+		} while ( $plain !== $before );
+
+		return \array_values( \array_unique( [ $html, (string) \preg_replace( '#<!--.*?-->#s', '', $html ), $plain ] ) );
+	}
+
+	/**
 	 * @param string $html Fragment.
 	 * @return array<int, string> Constructions refusées.
 	 */
 	private static function forbidden_in( string $html ): array {
 		$found = false !== \strpos( $html, '<?' ) ? [ 'PHP or processing instruction' ] : [];
-		// Dans <svg> ou <math>, le navigateur lit comme du HTML le contenu de <style> ou <title>,
-		// que l'analyseur prend pour du texte : seconde passe avec ces balises neutralisées.
-		// phpcs:ignore PHPCS_SecurityAudit.BadFunctions.PregReplace.PregReplaceWeird -- motif constant, sans /e.
-		$unwrapped = (string) \preg_replace( '#<(/?)(style|title|textarea|xmp|noembed|noframes|noscript|plaintext)\b#i', '<$1x-$2', $html );
+		// Le navigateur lit une section CDATA là où l'analyseur voit un commentaire.
+		if ( false !== \strpos( $html, ']]>' ) || false !== \stripos( $html, '<![CDATA[' ) ) {
+			$found[] = 'CDATA sequence';
+		}
+		if ( 1 === \preg_match( '#<[<\[]#', $html ) ) {
+			$found[] = 'markup joined at render';
+		}
+		foreach ( self::render_variants( $html ) as $variant ) {
+			// Dans <svg> ou <math>, le navigateur lit comme du HTML le contenu de <style> ou <title>,
+			// que l'analyseur prend pour du texte : seconde passe avec ces balises neutralisées.
+			// phpcs:ignore PHPCS_SecurityAudit.BadFunctions.PregReplace.PregReplaceWeird -- motif constant, sans /e.
+			$unwrapped = (string) \preg_replace( '#<(/?)(style|title|textarea|xmp|noembed|noframes|noscript|plaintext)\b#i', '<$1x-$2', $variant );
+			$found     = \array_merge( $found, self::forbidden_tags( $variant ), $unwrapped === $variant ? [] : self::forbidden_tags( $unwrapped ) );
+		}
 
-		return \array_merge( $found, self::forbidden_tags( $html ), $unwrapped === $html ? [] : self::forbidden_tags( $unwrapped ) );
+		return $found;
 	}
 
 	/**
@@ -466,11 +511,22 @@ class McpSiteEditor {
 		$body = [];
 		foreach ( [ 'styles', 'settings' ] as $part ) {
 			if ( ! empty( $args[ $part ] ) ) {
-				$body[ $part ] = \array_replace_recursive( (array) ( $current['data'][ $part ] ?? [] ), (array) $args[ $part ] );
+				$body[ $part ] = self::merge_styles( (array) ( $current['data'][ $part ] ?? [] ), (array) $args[ $part ] );
 			}
 		}
 
 		return self::outcome( McpRestBridge::call( 'POST', $route, $body ) );
+	}
+
+	/** Fusion clé par clé ; une liste (palette, polices) est remplacée en entier. */
+	private static function merge_styles( array $current, array $new ): array {
+		foreach ( $new as $key => $value ) {
+			$current[ $key ] = \is_array( $value ) && ! \array_is_list( $value ) && \is_array( $current[ $key ] ?? null )
+				? self::merge_styles( $current[ $key ], $value )
+				: $value;
+		}
+
+		return $current;
 	}
 
 	/** @param array{ok: bool, data: mixed, error: string} $result */

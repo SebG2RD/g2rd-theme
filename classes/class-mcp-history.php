@@ -267,7 +267,18 @@ class McpHistory {
 
 		foreach ( (array) \get_post_meta( $id ) as $key => $values ) {
 			if ( ! \in_array( $key, self::IGNORED_META, true ) ) {
-				$state[ "meta:{$key}" ] = \array_map( 'maybe_unserialize', (array) $values );
+				// Un objet sérialisé reviendrait en tableau après JSON : cette métadonnée n'est pas suivie.
+				$values = \array_map( 'maybe_unserialize', (array) $values );
+				$object = false;
+				\array_walk_recursive(
+					$values,
+					static function ( $value ) use ( &$object ): void {
+						$object = $object || \is_object( $value );
+					}
+				);
+				if ( ! $object ) {
+					$state[ "meta:{$key}" ] = $values;
+				}
 			}
 		}
 

@@ -32,6 +32,25 @@ final class McpSiteEditorTest extends TestCase {
 		$this->assertSame( '', McpSiteEditor::validate( 'g2rd_update-global-styles', [ 'styles' => $safe ] ) );
 	}
 
+	public function test_tags_hidden_from_the_raw_analysis_are_rebuilt(): void {
+		$method = new \ReflectionMethod( McpSiteEditor::class, 'render_variants' );
+		$method->setAccessible( true );
+
+		foreach ( [ '<i<!-- x -->mg src=q>', '<i[embed]m[/embed]g src=q>', '<i[caption a=">"][/caption]mg src=q>' ] as $html ) {
+			$this->assertContains( '<img src=q>', $method->invoke( null, $html ), $html );
+		}
+	}
+
+	public function test_a_style_list_is_replaced_not_merged_by_position(): void {
+		$method = new \ReflectionMethod( McpSiteEditor::class, 'merge_styles' );
+		$method->setAccessible( true );
+
+		$this->assertSame(
+			[ 'color' => [ 'palette' => [ 'c' ], 'text' => 'x' ] ],
+			$method->invoke( null, [ 'color' => [ 'palette' => [ 'a', 'b' ], 'text' => 'x' ] ], [ 'color' => [ 'palette' => [ 'c' ] ] ] )
+		);
+	}
+
 	public function test_script_urls_are_recognised_despite_whitespace(): void {
 		$method = new \ReflectionMethod( McpSiteEditor::class, 'is_script_url' );
 		$method->setAccessible( true ); // Requis avant PHP 8.1.

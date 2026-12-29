@@ -1504,6 +1504,16 @@ class McpConfirmationQueue {
 	 * @return string
 	 */
 	private function format_arguments_for_email( string $ability_name, array $arguments ): string {
+		// Une valeur ne doit pas pouvoir forger une ligne du récapitulatif (faux lien de confirmation).
+		\array_walk_recursive(
+			$arguments,
+			static function ( &$value ): void {
+				if ( \is_string( $value ) ) {
+					$value = (string) \preg_replace( '/[\r\n]+|\xE2\x80[\xA8\xA9]/', ' ⏎ ', $value );
+				}
+			}
+		);
+
 		if ( 'g2rd_create-full-post' === $ability_name ) {
 			return $this->format_full_post_recap( $arguments );
 		}
@@ -1689,7 +1699,7 @@ class McpConfirmationQueue {
 				"Extrait des %s premiers octets (contenu tronqué pour l’e-mail, la totalité sera écrite) :\n\n",
 				\number_format_i18n( $excerpt_max )
 			)
-			. \substr( $json, 0, $excerpt_max )
+			. \mb_strcut( $json, 0, $excerpt_max )
 			. "\n\n[…]";
 	}
 

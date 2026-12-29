@@ -20,7 +20,7 @@ namespace G2RD;
 class McpAccounts {
 
 	/** Événements jamais supprimés : mises à jour et entretien du cœur, du thème et des files. */
-	private const KEPT_HOOKS = '/^(wp_|g2rd_|action_scheduler|recovery_mode|delete_expired_transients)/';
+	private const KEPT_HOOKS = '/^(wp_|g2rd_|action_scheduler|recovery_mode|delete_expired_transients|publish_future_post|do_pings|upgrader_scheduled_cleanup|importer_scheduled_cleanup)/';
 
 	/** @return array<string, array<string, mixed>> */
 	public static function tools(): array {
@@ -196,6 +196,10 @@ class McpAccounts {
 		$hook  = (string) $args['hook'];
 		foreach ( $found['events'] as $event ) {
 			if ( 'g2rd_run-cron-event' === $name ) {
+				// Un événement ponctuel est retiré avant : WP-Cron ne doit pas le rejouer.
+				if ( empty( $event['schedule'] ) ) {
+					\wp_unschedule_event( $found['timestamp'], $hook, (array) $event['args'] );
+				}
 				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- événement existant.
 				\do_action_ref_array( $hook, (array) $event['args'] );
 			} elseif ( false === \wp_unschedule_event( $found['timestamp'], $hook, (array) $event['args'] ) ) {
