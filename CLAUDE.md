@@ -582,7 +582,8 @@ passerelle). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.p
 ### Termes, menus et rôles (`McpSiteStructure`)
 
 - `list-terms`, `save-term`, `delete-term` : toute taxonomie publique exposée en REST ; `add-menu-item`,
-  `delete-menu-item` : menus classiques ; `list-roles` en lecture. API REST du cœur, sous le compte du
+  `delete-menu-item` : menus classiques ; `list-roles` en lecture. L'écriture de termes se limite aux
+  taxonomies du cœur et des CPT du thème (celles des extensions gardent leurs outils et réglages). API REST du cœur, sous le compte du
   propriétaire. Écritures confirmées ; suppressions au risque 3, permissions distinctes
   (`wordpress.terms.delete`, `wordpress.menus.delete`).
 - Aucune écriture sur les comptes, les rôles, les capacités ni les événements WP-Cron.

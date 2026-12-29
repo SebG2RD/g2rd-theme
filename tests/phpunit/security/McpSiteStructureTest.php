@@ -13,6 +13,7 @@ class McpSiteStructureTest extends TestCase {
 
 	public function test_a_menu_item_needs_a_target(): void {
 		$this->assertNotSame( '', McpSiteStructure::validate( 'g2rd_add-menu-item', [ 'menu_id' => 1 ] ) );
+		$this->assertNotSame( '', McpSiteStructure::validate( 'g2rd_add-menu-item', [ 'menu_id' => 1, 'title' => 'x', 'url' => 'javascript:alert(1)' ] ) );
 		$this->assertSame( '', McpSiteStructure::validate( 'g2rd_add-menu-item', [ 'menu_id' => 1, 'title' => 'x', 'url' => 'https://example.com/a' ] ) );
 	}
 

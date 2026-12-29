@@ -18,6 +18,12 @@ namespace G2RD;
  */
 class McpSiteStructure {
 
+	/**
+	 * Écritures limitées aux taxonomies du cœur et du thème : celles des extensions ont leurs
+	 * propres outils, réglages et permissions.
+	 */
+	private const WRITABLE_POST_TYPES = [ 'post', 'page', 'attachment', 'portfolio', 'prestations', 'qui-sommes-nous' ];
+
 	/** @return array<string, array<string, mixed>> Lectures et écritures. */
 	public static function tools(): array {
 		return self::read_tools() + self::write_tools();
@@ -99,6 +105,14 @@ class McpSiteStructure {
 	public static function validate( string $name, array $args ): string {
 		if ( \in_array( $name, [ 'g2rd_save-term', 'g2rd_delete-term' ], true ) && '' === self::term_route( $args ) ) {
 			return 'Unknown or private taxonomy.';
+		}
+		if ( \in_array( $name, [ 'g2rd_save-term', 'g2rd_delete-term' ], true ) ) {
+			$taxonomy = \get_taxonomy( \sanitize_key( (string) ( $args['taxonomy'] ?? '' ) ) );
+			$types    = (array) $taxonomy->object_type;
+			// Catégories et étiquettes restent celles du cœur, même partagées avec une extension.
+			if ( ! $taxonomy->_builtin && ( [] === $types || [] !== \array_diff( $types, self::WRITABLE_POST_TYPES ) ) ) {
+				return 'This taxonomy belongs to a plugin: it cannot be changed here.';
+			}
 		}
 		if ( 'g2rd_save-term' === $name && empty( $args['id'] ) && '' === \trim( (string) ( $args['name'] ?? '' ) ) ) {
 			return 'A new term needs a "name".';

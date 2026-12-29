@@ -926,8 +926,13 @@ if (!function_exists('wp_parse_url')) {
     }
 }
 if (!function_exists('esc_url_raw')) {
-    function esc_url_raw(string $url): string {
-        return trim($url);
+    function esc_url_raw(string $url, ?array $protocols = null): string {
+        $url = trim($url);
+        // Comme WordPress : un protocole hors liste vide l'adresse.
+        if (null !== $protocols && preg_match('#^([a-z][a-z0-9+.-]*):#i', $url, $m) && ! in_array(strtolower($m[1]), $protocols, true)) {
+            return '';
+        }
+        return $url;
     }
 }
 if (!function_exists('get_edit_post_link')) {
