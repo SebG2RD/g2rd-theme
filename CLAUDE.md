@@ -153,6 +153,7 @@ g2rd-theme/
 │   ├── class-mcp-rate-limiter.php             # Rate limiter par token/IP
 │   ├── class-mcp-site-editor.php              # Outils MCP éditeur de site, révisions, corbeille, commentaires
 │   ├── class-mcp-rest-bridge.php              # Appels REST internes sous le compte du jeton (outils MCP)
+│   ├── class-mcp-sdk.php                      # SDK d'outils MCP pour thèmes enfants et extensions
 │   ├── class-mcp-woo-store.php                # Outils MCP boutique WooCommerce (wc/v3)
 │   ├── class-mcp-fluent-cart-store.php        # Outils MCP boutique FluentCart (classes de ressources)
 │   ├── class-mcp-fluent-forms-store.php       # Outils MCP conception de formulaires Fluent Forms et export
@@ -574,6 +575,8 @@ Le registre de `McpAbilities` est passé au filtre **`g2rd_mcp_abilities`** en f
 - **Aucun outil du cœur ne déclare de `callback`** — leur chemin d'exécution est inchangé (vérifié par `McpAbilitiesFilterTest`).
 - **Confirmation d'un outil tiers** : `confirm => true` (imposé si `risk >= 2`) met l'appel en file ;
   le registre est relu à l'exécution (`dispatch_external`). Sans `confirm`, exécution immédiate.
+- **Nouveaux développements** : `McpSdk::register()` (écriture toujours confirmée, exécution sous le
+  compte du propriétaire) plutôt que le filtre à la main.
 - Conception, exemple complet et limites : `docs/internal/mcp-extending-tools.md`.
 
 ## Module IA (v1.14.0+)

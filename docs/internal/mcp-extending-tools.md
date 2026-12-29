@@ -6,6 +6,67 @@ Décision d'architecture et guide d'extension pour `classes/class-mcp-abilities.
 
 Depuis la **1.38.0**, un plugin peut enregistrer ses propres outils MCP sans modification du thème. Le cas d'usage d'origine est le plugin `g2rd-facturation`, qui expose ses factures à un agent MCP.
 
+## SDK `McpSdk::register()` (1.47.0) — la voie à suivre
+
+Pour tout nouveau développement G2RD (thème enfant ou extension). Différences avec le filtre
+écrit à la main : une écriture est **toujours** confirmée, l'exécution se fait sous le compte du
+propriétaire du jeton avec la capacité vérifiée, les exceptions ne fuient pas, et une déclaration
+incomplète n'est pas enregistrée.
+
+À appeler au chargement du thème enfant ou de l'extension, protégé par `class_exists` :
+
+```php
+add_action(
+    'after_setup_theme',
+    static function (): void {
+        if ( ! class_exists( '\G2RD\McpSdk' ) ) {
+            return;
+        }
+
+        // Lecture : exécutée immédiatement.
+        \G2RD\McpSdk::register(
+            'g2rd_vbga-list-matches',
+            [
+                'description' => 'Lists the upcoming matches of a team.',
+                'writes'      => false,
+                'capability'  => 'edit_posts',
+                'properties'  => [ 'team_id' => [ 'type' => 'integer', 'minimum' => 1 ] ],
+                'required'    => [ 'team_id' ],
+                'execute'     => static fn( array $args, int $user_id ): array => vbga_upcoming_matches( (int) $args['team_id'] ),
+            ]
+        );
+
+        // Écriture : mise en file, confirmée par e-mail, puis exécutée.
+        \G2RD\McpSdk::register(
+            'g2rd_vbga-save-result',
+            [
+                'description' => 'Saves the result of a match (requires confirmation).',
+                'writes'      => true,
+                'risk'        => 1,
+                'properties'  => [
+                    'match_id' => [ 'type' => 'integer', 'minimum' => 1 ],
+                    'score'    => [ 'type' => 'string' ],
+                ],
+                'required'    => [ 'match_id', 'score' ],
+                'execute'     => static function ( array $args, int $user_id ) {
+                    $match = vbga_get_match( (int) $args['match_id'] );
+                    if ( ! $match ) {
+                        return new \WP_Error( 'not_found', 'Match not found.' );
+                    }
+
+                    // Valider et assainir ici : le schéma ne vérifie que les types.
+                    return vbga_save_result( $match, sanitize_text_field( $args['score'] ) );
+                },
+            ]
+        );
+    }
+);
+```
+
+Règles : le jeton doit avoir la permission `ext.<nom>` (attribuable par l'API REST) ; un outil
+tiers n'entre pas dans `g2rd_batch` ; `dry_run` et `idempotency_key` s'appliquent sans code.
+Pas de retour arrière automatique : le prévoir dans un outil dédié si nécessaire.
+
 ## Pourquoi un filtre et pas un registre partagé
 
 Le registre de `McpAbilities` est un tableau construit en dur dans le constructeur. Trois options se présentaient :

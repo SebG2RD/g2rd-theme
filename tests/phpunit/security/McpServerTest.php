@@ -84,6 +84,22 @@ final class McpServerTest extends TestCase {
 		return (array) $resp->data;
 	}
 
+	/**
+	 * Le serveur est créé au chargement du thème : un outil enregistré ensuite doit rester visible.
+	 */
+	public function test_a_tool_registered_after_the_server_is_built_is_listed(): void {
+		\remove_all_filters( 'g2rd_mcp_abilities' );
+		$gate = $this->createMock( McpSecurityGate::class );
+		$gate->method( 'authorize' )->willReturn( $this->allowed_result() );
+		$server = new McpServer( $gate, null, $this->createMock( \G2RD\McpConfirmationQueue::class ) );
+
+		\G2RD\McpSdk::register( 'g2rd_late-tool', [ 'description' => 'x', 'writes' => false, 'execute' => static fn(): array => [] ] );
+		$resp = $server->handle_request( $this->make_request( [ 'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list' ], 'token' ) );
+		\remove_all_filters( 'g2rd_mcp_abilities' );
+
+		$this->assertContains( 'g2rd_late-tool', array_column( $this->data( $resp )['result']['tools'], 'name' ) );
+	}
+
 	// ── Test 1 : invalid JSON-RPC body ────────────────────────────────────────
 
 	/**

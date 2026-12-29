@@ -49,7 +49,7 @@ class McpServer {
 	private McpSecurityGate $gate;
 
 	/** @var McpAbilities Tool registry (read-only + write). */
-	private McpAbilities $abilities;
+	private ?McpAbilities $abilities;
 
 	/** @var McpConfirmationQueue|null Write-ability confirmation queue (null in tests). */
 	private ?McpConfirmationQueue $queue;
@@ -86,7 +86,17 @@ class McpServer {
 			$this->queue = $queue;
 		}
 
-		$this->abilities = $abilities ?? new McpAbilities( $this->queue );
+		$this->abilities = $abilities;
+	}
+
+	/**
+	 * Registre des outils, construit au premier appel : le serveur est créé au chargement
+	 * du thème, avant que extensions et thèmes enfants n'aient enregistré les leurs.
+	 *
+	 * @return McpAbilities
+	 */
+	private function abilities(): McpAbilities {
+		return $this->abilities ??= new McpAbilities( $this->queue );
 	}
 
 	// ── WordPress hooks ───────────────────────────────────────────────────────
@@ -256,7 +266,7 @@ class McpServer {
 		}
 
 		return $this->rpc_success( $id, [
-			'tools' => $this->abilities->list_tools( $gate_result ),
+			'tools' => $this->abilities()->list_tools( $gate_result ),
 		] );
 	}
 
@@ -281,7 +291,7 @@ class McpServer {
 			return $this->rpc_error( $id, -32602, 'Invalid params: missing tool name' );
 		}
 
-		$ability = $this->abilities->get( $tool_name );
+		$ability = $this->abilities()->get( $tool_name );
 		if ( null === $ability ) {
 			// Outil inconnu : authentifier quand même le token avant de répondre,
 			// sinon un appel sans token valide distinguerait « outil inconnu » de
@@ -324,7 +334,7 @@ class McpServer {
 		}
 
 		try {
-			$tool_result = $this->abilities->call( $tool_name, $arguments, $gate_result );
+			$tool_result = $this->abilities()->call( $tool_name, $arguments, $gate_result );
 		} finally {
 			$this->gate->release_slot( $slot );
 		}
