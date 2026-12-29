@@ -57,9 +57,18 @@ class McpRateLimiter {
 	 * @return bool False une fois le plafond dépassé, ou si le compteur est indisponible.
 	 */
 	public function allow( string $kind, string $subject, int $cost = 1 ): bool {
-		$limits = (array) \apply_filters( 'g2rd_mcp_rate_limits', self::LIMITS );
+		return $this->hit( $kind, $subject, 60, $cost ) <= self::limits()[ $kind ];
+	}
 
-		return $this->hit( $kind, $subject, 60, $cost ) <= (int) ( $limits[ $kind ] ?? self::LIMITS[ $kind ] );
+	/** @return array<string, int> Plafonds par minute en vigueur. */
+	public static function limits(): array {
+		$limits = (array) \apply_filters( 'g2rd_mcp_rate_limits', self::LIMITS );
+		$result = [];
+		foreach ( self::LIMITS as $kind => $default ) {
+			$result[ $kind ] = (int) ( $limits[ $kind ] ?? $default );
+		}
+
+		return $result;
 	}
 
 	/**

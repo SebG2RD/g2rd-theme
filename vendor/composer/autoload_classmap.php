@@ -103,6 +103,7 @@ return array(
     'G2RD\\McpReadTool' => $baseDir . '/classes/class-mcp-read-tool.php',
     'G2RD\\McpRestBridge' => $baseDir . '/classes/class-mcp-rest-bridge.php',
     'G2RD\\McpSdk' => $baseDir . '/classes/class-mcp-sdk.php',
+    'G2RD\\McpSecurityCenter' => $baseDir . '/classes/class-mcp-security-center.php',
     'G2RD\\McpSecurityGate' => $baseDir . '/classes/class-mcp-security-gate.php',
     'G2RD\\McpServer' => $baseDir . '/classes/class-mcp-server.php',
     'G2RD\\McpSiteEditor' => $baseDir . '/classes/class-mcp-site-editor.php',

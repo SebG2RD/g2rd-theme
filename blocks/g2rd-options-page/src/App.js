@@ -13,6 +13,7 @@ import { TabLicenceAdmin }  from './tabs/TabLicenceAdmin';
 import { TabMcpTokens }     from './tabs/TabMcpTokens';
 import { TabMcpAudit }      from './tabs/TabMcpAudit';
 import { TabMcpQueue }      from './tabs/TabMcpQueue';
+import { TabMcpCenter }     from './tabs/TabMcpCenter';
 import { TabIA }            from './tabs/TabIA';
 
 const DATA = window.G2RDOptionsData || {};
@@ -122,6 +123,7 @@ const NAV_GROUPS = [
 		label: 'IA · MCP',
 		items: [
 			{ name: 'ia',         title: 'Module IA', icon: 'sparkles', description: 'Profil du site, clé API, quotas et consignes des générations IA.' },
+			{ name: 'mcp-center', title: 'Sécurité',  icon: 'shield',   description: 'Centre de sécurité MCP : état, intégrité, activité et quotas.' },
 			{ name: 'mcp-tokens', title: 'Tokens',    icon: 'key',      description: 'Tokens d\'accès des agents MCP et snippets d\'intégration.' },
 			{ name: 'mcp-audit',  title: 'Audit',     icon: 'list',     description: 'Journal immuable de toutes les requêtes MCP reçues.' },
 			{ name: 'mcp-queue',  title: 'File',      icon: 'inbox',    description: 'Opérations d\'écriture en attente de votre approbation.' },
@@ -235,6 +237,7 @@ function renderTab( name, settings, update ) {
 		case 'licence':       return <TabLicence />;
 		case 'licence-admin': return <TabLicenceAdmin />;
 		case 'ia':            return <TabIA />;
+		case 'mcp-center':    return <TabMcpCenter />;
 		case 'mcp-tokens':    return <TabMcpTokens />;
 		case 'mcp-audit':     return <TabMcpAudit />;
 		case 'mcp-queue':     return <TabMcpQueue />;

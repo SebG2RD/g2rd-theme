@@ -232,6 +232,14 @@ class McpAdminApi {
 			],
 		] );
 
+		foreach ( [ 'overview', 'activity', 'settings' ] as $view ) {
+			\register_rest_route( self::REST_NAMESPACE, '/mcp-center/' . $view, [
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => static fn(): \WP_REST_Response => new \WP_REST_Response( ( new McpSecurityCenter() )->$view(), 200 ),
+				'permission_callback' => $admin_perm,
+			] );
+		}
+
 		\register_rest_route( self::REST_NAMESPACE, '/mcp-anomalies', [
 			'methods'             => \WP_REST_Server::READABLE,
 			'callback'            => [ $this, 'get_anomalies' ],

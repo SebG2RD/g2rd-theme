@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from '@wordpress/element';
 import { Button, Spinner, SelectControl } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
+import { addQueryArgs } from '@wordpress/url';
 
 const { restBase, nonce } = window.G2RDOptionsData || {};
 const API = `${ restBase }g2rd/v1`;
@@ -49,12 +50,12 @@ export function TabMcpAudit() {
 			const params = new URLSearchParams( { page, per_page: 25 } );
 			if ( decision ) params.set( 'decision', decision );
 			const res = await apiFetch( {
-				url: `${ API }/mcp-audit?${ params }`,
+				url: addQueryArgs( `${ API }/mcp-audit`, Object.fromEntries( params ) ),
 				headers: { 'X-WP-Nonce': nonce },
 			} );
-			setEntries( res?.entries || [] );
+			setEntries( res?.items || [] );
 			setTotal( res?.total || 0 );
-			setTotalPages( res?.total_pages || 1 );
+			setTotalPages( Math.max( 1, Math.ceil( ( res?.total || 0 ) / 25 ) ) );
 		} catch ( err ) {
 			showNotice( 'error', err?.message || 'Erreur lors du chargement.' );
 		} finally {

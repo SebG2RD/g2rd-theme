@@ -606,6 +606,15 @@ passerelle). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.p
 - Une permission publiée ne gagne jamais d'outil (`McpReleasedPermissionsTest`) : un nouvel outil
   prend une permission neuve.
 
+### Centre de sécurité (onglet « Sécurité », `McpSecurityCenter`)
+
+- Routes `GET /g2rd/v1/mcp-center/{overview,activity,settings}` (`manage_options`), lecture seule,
+  tous jetons confondus : métadonnées seulement, jamais d'arguments ni de valeurs avant/après.
+  Ne pas réutiliser ces requêtes dans un outil MCP, qui ne voit que son propre jeton.
+- « Tout refuser et révoquer » pose le verrou avant de révoquer.
+- Admin React : ajouter les paramètres d'URL REST avec `addQueryArgs` — avec des permaliens
+  simples, la route est déjà dans la chaîne de requête.
+
 ### Bridge stdio (Claude Desktop)
 
 `tools/g2rd-mcp-bridge.js` est déclaré comme binaire npm (`bin: g2rd-mcp-bridge`).

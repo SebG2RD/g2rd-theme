@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, Fragment } from '@wordpress/e
 import { Button, Spinner, TextControl, SelectControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
+import { addQueryArgs } from '@wordpress/url';
 import { BulkRevoke, ConfirmModal, EmergencyLock } from '../components/McpSecurity';
 import { TokenPermissions, isReadPermission } from '../components/TokenPermissions';
 
@@ -230,7 +231,7 @@ export function TabMcpTokens() {
 	const loadTokens = useCallback( async ( withInactive ) => {
 		setIsLoading( true );
 		try {
-			const url = withInactive ? `${ API }/mcp-tokens?include_inactive=1` : `${ API }/mcp-tokens`;
+			const url = addQueryArgs( `${ API }/mcp-tokens`, withInactive ? { include_inactive: 1 } : {} );
 			const res = await apiFetch( {
 				url,
 				headers: { 'X-WP-Nonce': nonce },

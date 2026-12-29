@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from '@wordpress/element';
 import { Button, Spinner } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
+import { addQueryArgs } from '@wordpress/url';
 
 const { restBase, nonce } = window.G2RDOptionsData || {};
 const API = `${ restBase }g2rd/v1`;
@@ -61,7 +62,7 @@ export function TabMcpQueue() {
 		try {
 			const params = new URLSearchParams( { page, per_page: 20 } );
 			const res = await apiFetch( {
-				url: `${ API }/mcp-queue?${ params }`,
+				url: addQueryArgs( `${ API }/mcp-queue`, Object.fromEntries( params ) ),
 				headers: { 'X-WP-Nonce': nonce },
 			} );
 			setEntries( res?.entries || [] );

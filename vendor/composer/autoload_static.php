@@ -173,6 +173,7 @@ class ComposerStaticInit28de9bce36293c473162ad03e9cc6112
         'G2RD\\McpReadTool' => __DIR__ . '/../..' . '/classes/class-mcp-read-tool.php',
         'G2RD\\McpRestBridge' => __DIR__ . '/../..' . '/classes/class-mcp-rest-bridge.php',
         'G2RD\\McpSdk' => __DIR__ . '/../..' . '/classes/class-mcp-sdk.php',
+        'G2RD\\McpSecurityCenter' => __DIR__ . '/../..' . '/classes/class-mcp-security-center.php',
         'G2RD\\McpSecurityGate' => __DIR__ . '/../..' . '/classes/class-mcp-security-gate.php',
         'G2RD\\McpServer' => __DIR__ . '/../..' . '/classes/class-mcp-server.php',
         'G2RD\\McpSiteEditor' => __DIR__ . '/../..' . '/classes/class-mcp-site-editor.php',

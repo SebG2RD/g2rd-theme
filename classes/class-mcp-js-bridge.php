@@ -129,7 +129,7 @@ class McpJsBridge {
 					}
 
 					function g2rdMcpPoll() {
-						fetch(_queueUrl + "?per_page=1", {
+						fetch(_queueUrl + (_queueUrl.indexOf("?") === -1 ? "?" : "&") + "per_page=1", {
 							headers: { "X-WP-Nonce": _nonce }
 						})
 						.then(function(r){ return r.json(); })

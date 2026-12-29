@@ -138,7 +138,7 @@ class McpIntegrations {
 	}
 
 	/** @return array<int, array{name: string, version: string}> */
-	private static function integrations(): array {
+	public static function integrations(): array {
 		$found = [];
 		foreach ( self::KNOWN as $name => [ $marker, $version ] ) {
 			if ( \defined( $marker ) || \function_exists( $marker ) ) {
