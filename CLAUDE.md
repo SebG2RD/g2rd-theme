@@ -137,6 +137,8 @@ g2rd-theme/
 │   ├── class-mcp-server.php                   # Endpoint POST /g2rd/v1/mcp — dispatch JSON-RPC
 │   ├── class-mcp-abilities.php                # Outils MCP enregistrés (tools/list, tools/call)
 │   ├── class-mcp-admin-api.php                # REST endpoints admin MCP (/g2rd/v1/mcp-*)
+│   ├── class-mcp-accounts.php                 # Outils MCP comptes et WP-Cron, sous mot de passe
+│   ├── class-mcp-security-center.php          # Données du centre de sécurité MCP (administration)
 │   ├── class-mcp-anomaly-detector.php         # Détection d'anomalies comportementales dans l'audit log
 │   ├── class-mcp-assistant.php                # Assistant MCP côté PHP
 │   ├── class-mcp-audit-log.php                # Journal d'audit chiffré des requêtes MCP
