@@ -141,6 +141,7 @@ class McpIntegrations {
 	public static function integrations(): array {
 		$found = [];
 		foreach ( self::KNOWN as $name => [ $marker, $version ] ) {
+			// phpcs:ignore PHPCS_SecurityAudit.BadFunctions.FunctionHandlingFunctions.WarnFunctionHandling -- marqueurs de la constante KNOWN.
 			if ( \defined( $marker ) || \function_exists( $marker ) ) {
 				$found[] = [
 					'name'    => $name,

@@ -265,12 +265,15 @@ class McpSiteEditor {
 	 * @return array<int, string> Fragments à analyser.
 	 */
 	private static function render_variants( string $html ): array {
+		// phpcs:ignore PHPCS_SecurityAudit.BadFunctions.PregReplace.PregReplaceWeird -- motif constant, sans /e.
 		$plain = (string) \preg_replace( '#<!--.*?-->#s', '', $html );
 		do {
 			$before = $plain;
+			// phpcs:ignore PHPCS_SecurityAudit.BadFunctions.PregReplace.PregReplaceWeird -- motif constant, sans /e.
 			$plain  = (string) \preg_replace( '#\[(?:"[^"]*"|\'[^\']*\'|[^\[\]"\'])*+\]#', '', $before );
 		} while ( $plain !== $before );
 
+		// phpcs:ignore PHPCS_SecurityAudit.BadFunctions.PregReplace.PregReplaceWeird -- motif constant, sans /e.
 		return \array_values( \array_unique( [ $html, (string) \preg_replace( '#<!--.*?-->#s', '', $html ), $plain ] ) );
 	}
 
