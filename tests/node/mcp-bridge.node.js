@@ -75,3 +75,31 @@ test( 'une requête annulée ne reçoit pas de réponse', async () => {
 	assert.strictEqual( code, 0 );
 	assert.strictEqual( out, '' );
 } );
+
+test( 'la version renvoyée par initialize, et elle seule, est annoncée ensuite', async () => {
+	const seen = [];
+	const server = http.createServer( ( req, res ) => {
+		let data = '';
+		req.on( 'data', ( chunk ) => { data += chunk; } );
+		req.on( 'end', () => {
+			const { id, method } = JSON.parse( data );
+			seen.push( [ method, req.headers[ 'mcp-protocol-version' ] ] );
+			res.writeHead( 200, { 'Content-Type': 'application/json' } );
+			res.end( JSON.stringify( { jsonrpc: '2.0', id, result: { protocolVersion: '2025-11-25' } } ) );
+		} );
+	} );
+	await new Promise( ( done ) => server.listen( 0, '127.0.0.1', done ) );
+
+	const child = spawn( process.execPath, [ BRIDGE ], {
+		env: { ...process.env, G2RD_MCP_URL: `http://127.0.0.1:${ server.address().port }/mcp`, G2RD_MCP_TOKEN: 'jeton-factice' },
+		timeout: 10_000,
+	} );
+	child.stdin.write( JSON.stringify( { jsonrpc: '2.0', method: 'initialize', id: 1, params: { protocolVersion: '2025-03-26' } } ) + '\n' );
+	// Le client attend la réponse d'initialize avant d'envoyer la suite.
+	await new Promise( ( done ) => child.stdout.once( 'data', done ) );
+	child.stdin.end( JSON.stringify( { jsonrpc: '2.0', method: 'tools/list', id: 2 } ) + '\n' );
+	await new Promise( ( done ) => child.on( 'close', done ) );
+	server.close();
+
+	assert.deepStrictEqual( seen, [ [ 'initialize', undefined ], [ 'tools/list', '2025-11-25' ] ] );
+} );

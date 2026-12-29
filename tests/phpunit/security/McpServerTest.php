@@ -100,6 +100,18 @@ final class McpServerTest extends TestCase {
 		$this->assertContains( 'g2rd_late-tool', array_column( $this->data( $resp )['result']['tools'], 'name' ) );
 	}
 
+	public function test_a_failing_tool_is_an_is_error_result_without_the_exception_message(): void {
+		\remove_all_filters( 'g2rd_mcp_abilities' );
+		\G2RD\McpSdk::register( 'g2rd_boom-tool', [ 'description' => 'x', 'writes' => false, 'execute' => static fn() => throw new \RuntimeException( 'SECRET /var/www' ) ] );
+		$resp = $this->make_server()->handle_request( $this->make_request( [ 'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => [ 'name' => 'g2rd_boom-tool', 'arguments' => [] ] ], 'g2rd_validtoken' ) );
+		\remove_all_filters( 'g2rd_mcp_abilities' );
+		$data = $this->data( $resp );
+
+		$this->assertArrayNotHasKey( 'error', $data );
+		$this->assertTrue( $data['result']['isError'] );
+		$this->assertStringNotContainsString( 'SECRET', (string) json_encode( $data ) );
+	}
+
 	public function test_protocol_versions_are_negotiated_and_unknown_ones_refused(): void {
 		$ask = fn( string $v ) => $this->data( $this->make_server()->handle_request( $this->make_request( [ 'jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => [ 'protocolVersion' => $v ] ] ) ) )['result']['protocolVersion'];
 
