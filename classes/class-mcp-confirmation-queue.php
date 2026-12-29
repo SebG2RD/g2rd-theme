@@ -120,6 +120,9 @@ class McpConfirmationQueue {
 		'permalink_structure',
 	];
 
+	/** @var array{user_id: int, token_id: int, operation_id: string}|null Demandeur de l'écriture en cours, pour l'historique. */
+	private ?array $actor = null;
+
 	/** @var McpEncryption AES-256-GCM encryption provider. */
 	private McpEncryption $crypto;
 
@@ -801,11 +804,13 @@ class McpConfirmationQueue {
 			$success = ( new McpJobs( $this->crypto, $this->audit, $this ) )->create( $entry, \count( $this->job_operations( $entry ) ) );
 			$this->last_error = $success ? '' : 'The job could not be created (too many open jobs for this token).';
 		} else {
-			$success = $this->execute_operation(
+			$this->actor = self::actor_of( $entry );
+			$success     = $this->execute_operation(
 				(string) $entry['ability_name'],
 				$arguments,
 				(int) $entry['user_id']
 			);
+			$this->actor = null;
 		}
 		$report  = $this->get_last_report();
 
@@ -894,6 +899,18 @@ class McpConfirmationQueue {
 		return $this->is_sealed( $entry ) ? null : 'integrity';
 	}
 
+	/**
+	 * @param array<string, mixed> $entry Ligne de la file.
+	 * @return array{user_id: int, token_id: int, operation_id: string}
+	 */
+	private static function actor_of( array $entry ): array {
+		return [
+			'user_id'      => (int) ( $entry['user_id'] ?? 0 ),
+			'token_id'     => (int) ( $entry['token_id'] ?? 0 ),
+			'operation_id' => (string) ( $entry['operation_id'] ?? '' ),
+		];
+	}
+
 	/** @return array<string, mixed>|null Demande confirmée à l'origine d'une tâche. */
 	public function job_entry( int $id ): ?array {
 		$entry = $this->get_by_id( $id );
@@ -934,6 +951,7 @@ class McpConfirmationQueue {
 		\wp_set_current_user( (int) $entry['user_id'] );
 		try {
 			$this->last_error = '';
+			$this->actor      = self::actor_of( $entry );
 			$blocker          = \current_user_can( 'edit_posts' ) ? $this->precondition_failure( $tool, $arguments ) : 'insufficient_capability';
 			if ( null !== $blocker ) {
 				return [ 'ok' => false, 'error' => $blocker ];
@@ -944,6 +962,7 @@ class McpConfirmationQueue {
 		} catch ( \Throwable $e ) {
 			return [ 'ok' => false, 'error' => 'execution_failed' ];
 		} finally {
+			$this->actor = null;
 			\wp_set_current_user( $original_user );
 			$this->unlock( $lock );
 		}
@@ -1000,6 +1019,39 @@ class McpConfirmationQueue {
 	}
 
 	/**
+	 * Exécute une écriture et conserve ce qu'elle a changé.
+	 *
+	 * @param string               $ability_name Tool name.
+	 * @param array<string, mixed> $arguments    Decrypted tool arguments.
+	 * @return bool True on success.
+	 */
+	private function dispatch_operation( string $ability_name, array $arguments ): bool {
+		if ( 'g2rd_restore-change' === $ability_name ) {
+			$this->last_error = ( new McpHistory( $this->crypto ) )->restore(
+				(string) ( $arguments['change_id'] ?? '' ),
+				(int) ( $this->actor['user_id'] ?? 0 ),
+				(int) ( $this->actor['token_id'] ?? 0 ),
+				$this->tokens->permissions_of( (int) ( $this->actor['token_id'] ?? 0 ) )
+			);
+
+			return '' === $this->last_error;
+		}
+
+		$history = null === $this->actor ? null : new McpHistory( $this->crypto );
+		$before  = $history?->capture( $ability_name, $arguments );
+		$ok      = $this->route_operation( $ability_name, $arguments );
+		// Même en échec : une écriture partielle doit pouvoir être défaite.
+		if ( null !== $before ) {
+			$after = $history->capture( $ability_name, $arguments );
+			if ( null !== $after ) {
+				$history->record( $before, $after, $this->actor, $ability_name );
+			}
+		}
+
+		return $ok;
+	}
+
+	/**
 	 * Dispatches a single write operation to its executor.
 	 *
 	 * Extracted from execute_operation() so g2rd_batch can reuse it per
@@ -1010,7 +1062,7 @@ class McpConfirmationQueue {
 	 * @param array<string, mixed> $arguments    Decrypted tool arguments.
 	 * @return bool True on success.
 	 */
-	private function dispatch_operation( string $ability_name, array $arguments ): bool {
+	private function route_operation( string $ability_name, array $arguments ): bool {
 		switch ( $ability_name ) {
 			case 'g2rd_create-post':
 				return $this->exec_create_post( $arguments );
@@ -1376,6 +1428,12 @@ class McpConfirmationQueue {
 	private function format_arguments_for_email( string $ability_name, array $arguments ): string {
 		if ( 'g2rd_create-full-post' === $ability_name ) {
 			return $this->format_full_post_recap( $arguments );
+		}
+
+		if ( 'g2rd_restore-change' === $ability_name ) {
+			$change = ( new McpHistory( $this->crypto ) )->find( (string) ( $arguments['change_id'] ?? '' ) );
+
+			return null === $change ? 'Changement introuvable : rien ne sera restauré.' : \sprintf( 'Annuler « %s » du %s sur %s. Champs remis à leur valeur précédente : %s.', $change['tool'], $change['created_at'], $change['object_id'] ? 'le contenu #' . $change['object_id'] : 'un réglage du site', \implode( ', ', \array_column( $change['fields'] ?? [], 'field' ) ) );
 		}
 
 		if ( McpAuthorization::is_composite( $ability_name ) ) {

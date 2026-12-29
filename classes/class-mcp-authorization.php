@@ -93,6 +93,9 @@ class McpAuthorization {
 	private const EXPLICIT = [
 		'g2rd_update-form'                 => 'fluentforms.forms.write',
 		'g2rd_start-job'                   => 'wordpress.jobs.write',
+		'g2rd_list-changes'                => 'wordpress.history.read',
+		'g2rd_get-change'                  => 'wordpress.history.read',
+		'g2rd_restore-change'              => 'wordpress.history.write',
 		'g2rd_cancel-job'                  => 'wordpress.jobs.write',
 		'g2rd_resume-job'                  => 'wordpress.jobs.write',
 		'g2rd_get-job'                     => 'wordpress.jobs.read',

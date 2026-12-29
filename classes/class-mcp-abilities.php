@@ -1952,7 +1952,7 @@ class McpAbilities {
 		foreach ( self::WRITE_ADAPTERS as $adapter ) {
 			$this->registry += $adapter::tools();
 		}
-		$this->registry += McpSiteEditor::tools() + McpWooStore::read_tools() + McpFluentCartStore::read_tools() + McpFluentFormsStore::read_tools() + McpFluentCommunity::read_tools() + McpFluentSuite::read_tools() + self::operation_tools() + self::job_tools();
+		$this->registry += McpSiteEditor::tools() + McpWooStore::read_tools() + McpFluentCartStore::read_tools() + McpFluentFormsStore::read_tools() + McpFluentCommunity::read_tools() + McpFluentSuite::read_tools() + self::operation_tools() + self::job_tools() + self::history_tools();
 
 		$extended = \apply_filters( 'g2rd_mcp_abilities', $this->registry );
 
@@ -2046,6 +2046,35 @@ class McpAbilities {
 					return $listed;
 				},
 				$tools
+			)
+		);
+	}
+
+	/** @return array<string, array<string, mixed>> Historique des changements réversibles. */
+	private static function history_tools(): array {
+		$id    = [ 'change_id' => [ 'type' => 'string', 'description' => 'Change identifier from g2rd_list-changes.' ] ];
+		$tools = [
+			'g2rd_list-changes'   => [ 'Lists your 50 most recent reversible changes (posts, metadata, SEO, media, site options). Kept 30 days. Refunds, e-mails and third-party calls cannot be reverted.', 'read_only', new \stdClass(), [] ],
+			'g2rd_get-change'     => [ 'Returns the fields of one of your changes, with their values when the token may read them.', 'read_only', $id, [ 'change_id' ] ],
+			'g2rd_restore-change' => [ 'Restores the previous values of one of your changes, only if nothing modified them since. Requires administrator email confirmation.', 'editor', $id, [ 'change_id' ] ],
+		];
+
+		return \array_combine(
+			\array_keys( $tools ),
+			\array_map(
+				static fn( string $name, array $tool ): array => [
+					'name'           => $name,
+					'description'    => $tool[0],
+					'required_scope' => $tool[1],
+					'wp_capability'  => 'edit_posts',
+					'inputSchema'    => [
+						'type'       => 'object',
+						'properties' => $tool[2],
+						'required'   => $tool[3],
+					],
+				],
+				\array_keys( $tools ),
+				\array_values( $tools )
 			)
 		);
 	}
@@ -2381,6 +2410,12 @@ class McpAbilities {
 			'g2rd_list-jobs'            => fn( array $a, array $g ): array => $this->tool_success( (string) \wp_json_encode( $jobs()->recent( (int) ( $g['user_id'] ?? 0 ), (int) ( $g['token_id'] ?? 0 ) ) ) ),
 			'g2rd_cancel-job'           => fn( array $a, array $g ): array => $job_change( 'cancel', $a, $g ),
 			'g2rd_resume-job'           => fn( array $a, array $g ): array => $job_change( 'resume', $a, $g ),
+			'g2rd_list-changes'         => fn( array $a, array $g ): array => $this->tool_success( (string) \wp_json_encode( ( new McpHistory( new McpEncryption() ) )->recent( (int) ( $g['user_id'] ?? 0 ), (int) ( $g['token_id'] ?? 0 ) ) ) ),
+			'g2rd_get-change'           => function ( array $a, array $g ): array {
+				$found = ( new McpHistory( new McpEncryption() ) )->get( \sanitize_text_field( (string) ( $a['change_id'] ?? '' ) ), (int) ( $g['user_id'] ?? 0 ), (int) ( $g['token_id'] ?? 0 ), $g['permissions'] ?? null );
+
+				return null === $found ? $this->tool_error( 'Change not found.' ) : $this->tool_success( (string) \wp_json_encode( $found ) );
+			},
 			'g2rd_get-site-info'        => fn(): array => $this->exec_get_site_info(),
 			'g2rd_list-posts'           => fn( array $a, array $g ): array => $this->exec_list_posts( $a, $g ),
 			'g2rd_get-post'             => fn( array $a, array $g ): array => $this->exec_get_post( $a, $g ),

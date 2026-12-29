@@ -30,6 +30,7 @@ g2rd_delete-woo-product editor delete_products woocommerce.products.delete legac
 g2rd_delete-woo-variation editor delete_products woocommerce.products.delete legacy
 g2rd_export-form-entries read_only manage_options fluentforms.entries.export explicit
 g2rd_flush-cache editor manage_options wordpress.options.write legacy
+g2rd_get-change read_only edit_posts wordpress.history.read explicit
 g2rd_get-community-course read_only manage_options fluentcommunity.courses.read explicit
 g2rd_get-community-post read_only manage_options fluentcommunity.publications.read explicit
 g2rd_get-crm-contact read_only manage_options fluentcrm.contacts.read explicit
@@ -69,6 +70,7 @@ g2rd_list-block-types read_only edit_posts wordpress.design.read explicit
 g2rd_list-booking-events read_only manage_options fluentbooking.bookings.read explicit
 g2rd_list-bookings read_only manage_options fluentbooking.bookings.read explicit
 g2rd_list-categories read_only read wordpress.terms.read legacy
+g2rd_list-changes read_only edit_posts wordpress.history.read explicit
 g2rd_list-comments read_only moderate_comments wordpress.comments.read explicit
 g2rd_list-community-courses read_only manage_options fluentcommunity.courses.read explicit
 g2rd_list-community-members read_only manage_options fluentcommunity.members.read explicit
@@ -108,6 +110,7 @@ g2rd_list-woo-terms read_only manage_woocommerce woocommerce.products.read expli
 g2rd_list-woo-variations read_only edit_posts woocommerce.products.read legacy
 g2rd_moderate-comment editor moderate_comments wordpress.comments.write explicit
 g2rd_reset-template editor edit_theme_options wordpress.design.write explicit
+g2rd_restore-change editor edit_posts wordpress.history.write explicit
 g2rd_restore-post editor delete_posts wordpress.history.write explicit
 g2rd_restore-revision editor edit_posts wordpress.history.write explicit
 g2rd_resume-job read_only edit_posts wordpress.jobs.write explicit

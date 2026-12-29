@@ -189,6 +189,12 @@ if (!function_exists('remove_all_filters')) {
         return true;
     }
 }
+if (!function_exists('wp_get_object_terms')) {
+    function wp_get_object_terms($object_ids, $taxonomies, $args = []) { return []; }
+}
+if (!function_exists('wp_generate_uuid4')) {
+    function wp_generate_uuid4() { return bin2hex(random_bytes(16)); }
+}
 if (!function_exists('wp_schedule_single_event')) {
     function wp_schedule_single_event($timestamp, $hook, $args = []) { return true; }
 }

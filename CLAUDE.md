@@ -148,6 +148,7 @@ g2rd-theme/
 │   ├── class-mcp-emergency-lock.php           # Verrou d'urgence MCP (écritures gelées / tout refusé)
 │   ├── class-mcp-encryption.php               # Chiffrement AES-256-GCM des données sensibles MCP
 │   ├── class-mcp-environment-policy.php       # Règles réseau MCP : adresse client, HTTPS, hôte, taille
+│   ├── class-mcp-history.php                  # Historique chiffré des changements et restauration
 │   ├── class-mcp-jobs.php                     # Tâches longues : écritures confirmées exécutées en arrière-plan
 │   ├── class-mcp-js-bridge.php                # Bridge JS côté PHP pour l'interface admin
 │   ├── class-mcp-operations.php               # Opérations en file : sceau, idempotence, suivi, simulation
@@ -538,6 +539,15 @@ passerelle). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.p
 - Une écriture n'est jamais rejouée : interrompue, elle est marquée « unknown » et la tâche s'arrête ;
   la reprise (3 au plus, 24 h) continue à l'opération suivante. Une tâche à la fois par site.
 - `McpAuthorization::is_composite()` désigne les outils porteurs d'opérations (lot, tâche).
+
+### Historique et restauration (`McpHistory`, migration 008)
+
+- Suivis : `update-post` (champs, métadonnées, catégories, étiquettes), `update-post-meta`,
+  `update-seo-data`, `update-media`, `update-option`, lots et tâches compris. Valeurs avant/après
+  chiffrées, 30 jours. Créations, suppressions, extensions tierces, remboursements et e-mails : non.
+- `g2rd_list-changes`, `g2rd_get-change`, `g2rd_restore-change` (confirmée) : changements du jeton
+  seulement ; la restauration exige encore le droit de l'outil d'origine et est refusée si un champ
+  a changé depuis. Les valeurs de métadonnées ne sont jamais renvoyées.
 
 ### Éditeur de site, révisions, commentaires (`McpSiteEditor`)
 

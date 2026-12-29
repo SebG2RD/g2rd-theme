@@ -90,6 +90,7 @@ return array(
     'G2RD\\McpFluentFormsStore' => $baseDir . '/classes/class-mcp-fluent-forms-store.php',
     'G2RD\\McpFluentFormsWrite' => $baseDir . '/classes/class-mcp-fluent-forms-write.php',
     'G2RD\\McpFluentSuite' => $baseDir . '/classes/class-mcp-fluent-suite.php',
+    'G2RD\\McpHistory' => $baseDir . '/classes/class-mcp-history.php',
     'G2RD\\McpJobs' => $baseDir . '/classes/class-mcp-jobs.php',
     'G2RD\\McpJsBridge' => $baseDir . '/classes/class-mcp-js-bridge.php',
     'G2RD\\McpMaintenance' => $baseDir . '/classes/class-mcp-maintenance.php',
