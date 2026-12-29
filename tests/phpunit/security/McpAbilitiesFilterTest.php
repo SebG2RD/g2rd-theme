@@ -115,6 +115,8 @@ final class McpAbilitiesFilterTest extends TestCase {
 
 		$this->assertContains( 'g2rd_invoice-total', $names );
 		$this->assertCount( $expected, $tools );
+		// Proposé à la conversion d'un token « Standard », qui doit garder les outils tiers.
+		$this->assertSame( [ 'ext.g2rd_invoice-total' ], ( new McpAbilities() )->external_permissions() );
 	}
 
 	/**

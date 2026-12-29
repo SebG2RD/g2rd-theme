@@ -159,21 +159,24 @@ class McpTokenManager {
 			return false;
 		}
 
-		$before = self::decode_permissions( $row['permissions'] ?? null );
+		$stored = self::decode_permissions( $row['permissions'] ?? null );
+		$before = $stored ?? McpAuthorization::standard();
 		$after  = (array) self::decode_permissions( $encoded );
 
 		$this->audit->log( [
 			'user_id'        => $requesting_user_id,
 			'token_id'       => $token_id,
 			'ability_name'   => 'mcp/token-permissions',
-			'input'          => [ 'before' => $before, 'after' => $after, 'scope' => $scope ],
+			'input'          => [ 'before' => $stored, 'after' => $after, 'scope' => $scope ],
 			'decision'       => 'allowed',
+			// Seuls les écarts : la colonne est coupée à 500 caractères.
 			'screen_context' => \sprintf(
-				'%s>%s +[%s] -[%s]',
+				'%s%s>%s +[%s] -[%s]',
+				null === $stored ? 'standard ' : '',
 				(string) $row['scope'],
 				$scope,
-				\implode( ',', \array_diff( $after, $before ?? [] ) ),
-				null === $before ? 'standard' : \implode( ',', \array_diff( $before, $after ) )
+				\implode( ',', \array_diff( $after, $before ) ),
+				\implode( ',', \array_diff( $before, $after ) )
 			),
 		] );
 

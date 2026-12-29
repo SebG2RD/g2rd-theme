@@ -1998,6 +1998,13 @@ class McpAbilities {
 
 	// ── Public API ────────────────────────────────────────────────────────────
 
+	/** @return array<int, string> Permissions des outils tiers enregistrés (« ext.<nom> »). */
+	public function external_permissions(): array {
+		$external = \array_keys( \array_filter( $this->registry, static fn( array $tool ): bool => isset( $tool['callback'] ) ) );
+
+		return \array_values( \array_filter( \array_map( static fn( $name ): string => 'ext.' . $name, $external ), [ McpAuthorization::class, 'is_assignable' ] ) );
+	}
+
 	/**
 	 * Returns the tool list in MCP tools/list format.
 	 *

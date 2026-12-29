@@ -205,8 +205,11 @@ export function TokenPermissions( { available, custom, onCustom, selected, onSel
  * droits actuels et devient « Personnalisé » à l'enregistrement.
  */
 export function TokenRightsEditor( { token, available, standard, ask, onSave, onCancel } ) {
-	const stored  = token.permissions ?? standard;
-	const current = token.scope === 'read_only' ? stored.filter( isReadPermission ) : stored;
+	// En lecture seule, seules les cases d'écriture affichées tombent : les droits d'outils tiers,
+	// sans case à l'écran, sont conservés.
+	const survivesReadOnly = ( p ) => isReadPermission( p ) || ! available.includes( p );
+	const stored           = token.permissions ?? standard;
+	const current          = token.scope === 'read_only' ? stored.filter( survivesReadOnly ) : stored;
 
 	const [ scope,    setScope    ] = useState( token.scope === 'editor' ? 'editor' : 'read_only' );
 	const [ selected, setSelected ] = useState( current );
@@ -215,11 +218,12 @@ export function TokenRightsEditor( { token, available, standard, ask, onSave, on
 	const added   = selected.filter( ( p ) => ! current.includes( p ) );
 	const removed = current.filter( ( p ) => ! selected.includes( p ) ).length;
 	const upgrade = scope === 'editor' && token.scope !== 'editor';
+	// Sans changement, rien à enregistrer : un token « Standard » n'est pas converti pour rien.
+	const changed = added.length > 0 || removed > 0 || scope !== ( token.scope === 'editor' ? 'editor' : 'read_only' );
 
-	// Les droits d'outils tiers, sans case à l'écran, sont conservés tels quels.
 	const changeScope = ( next ) => {
 		setScope( next );
-		if ( next === 'read_only' ) setSelected( ( prev ) => prev.filter( ( p ) => isReadPermission( p ) || ! available.includes( p ) ) );
+		if ( next === 'read_only' ) setSelected( ( prev ) => prev.filter( survivesReadOnly ) );
 	};
 
 	const save = async () => {
@@ -251,7 +255,7 @@ export function TokenRightsEditor( { token, available, standard, ask, onSave, on
 	};
 
 	return (
-		<div className="g2rd-panel g2rd-panel--inline">
+		<div className="g2rd-panel g2rd-panel--inline g2rd-rights">
 			<p className="g2rd-panel__lead">
 				<strong>{ __( 'La clé ne change pas.', 'g2rd' ) }</strong>
 				{ ' ' }{ __( 'Le client MCP déjà configuré garde son accès, avec les nouveaux droits dès l’enregistrement.', 'g2rd' ) }
@@ -282,7 +286,7 @@ export function TokenRightsEditor( { token, available, standard, ask, onSave, on
 						: __( 'Cochez au moins un droit', 'g2rd' ) }
 				</span>
 				<Button variant="tertiary" onClick={ onCancel }>{ __( 'Annuler', 'g2rd' ) }</Button>
-				<Button variant="primary" onClick={ submit } disabled={ saving || ! selected.length }>
+				<Button variant="primary" onClick={ submit } disabled={ saving || ! changed || ! selected.length }>
 					{ __( 'Enregistrer les droits', 'g2rd' ) }
 				</Button>
 			</div>

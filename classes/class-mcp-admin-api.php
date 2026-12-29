@@ -151,7 +151,7 @@ class McpAdminApi {
 					'type'     => 'array',
 					'items'    => [ 'type' => 'string' ],
 					'minItems' => 1,
-					'maxItems' => 100,
+					'maxItems' => 200,
 				],
 			],
 		] );
@@ -319,7 +319,8 @@ class McpAdminApi {
 			'total'  => \count( $tokens ),
 			'owners' => $this->token_owners(),
 			'available_permissions' => McpAuthorization::known(),
-			'standard_permissions'  => McpAuthorization::standard(),
+			// Un token standard appelle aussi les outils tiers : sa conversion doit les garder.
+			'standard_permissions'  => \array_merge( McpAuthorization::standard(), ( new McpAbilities() )->external_permissions() ),
 		], 200 );
 	}
 
