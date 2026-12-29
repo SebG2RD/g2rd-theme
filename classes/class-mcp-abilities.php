@@ -1952,7 +1952,7 @@ class McpAbilities {
 		foreach ( self::WRITE_ADAPTERS as $adapter ) {
 			$this->registry += $adapter::tools();
 		}
-		$this->registry += McpSiteEditor::tools() + McpWooStore::read_tools() + McpFluentCartStore::read_tools() + McpFluentFormsStore::read_tools() + McpFluentCommunity::read_tools() + McpFluentSuite::read_tools() + self::operation_tools() + self::job_tools() + self::history_tools();
+		$this->registry += McpSiteEditor::tools() + McpWooStore::read_tools() + McpFluentCartStore::read_tools() + McpFluentFormsStore::read_tools() + McpFluentCommunity::read_tools() + McpFluentSuite::read_tools() + self::operation_tools() + self::job_tools() + self::history_tools() + McpIntegrations::tools();
 
 		$extended = \apply_filters( 'g2rd_mcp_abilities', $this->registry );
 
@@ -2386,6 +2386,14 @@ class McpAbilities {
 				? $this->tool_success( (string) \wp_json_encode( $jobs()->get( $id, $user, $token ) ) )
 				: $this->tool_error( 'No job with this identifier in a state that allows this action.' );
 		};
+
+		foreach ( \array_keys( McpIntegrations::tools() ) as $integration_tool ) {
+			$site[ $integration_tool ] = function ( array $a, array $g ) use ( $integration_tool ): array {
+				$result = McpIntegrations::run( $integration_tool, $a, $g, $this );
+
+				return $result['ok'] ? $this->tool_success( (string) \wp_json_encode( $result['data'] ) ) : $this->tool_error( $result['error'] );
+			};
+		}
 
 		return $site + [
 			'g2rd_get-operation'        => function ( array $a, array $g ) use ( $operations ): array {

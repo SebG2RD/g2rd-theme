@@ -11,6 +11,10 @@ const GROUPS = {
 	fluentsupport: 'FluentSupport',
 	fluentbooking: 'FluentBooking',
 	fluentsmtp: 'FluentSMTP',
+	acf: 'Advanced Custom Fields',
+	multilingual: 'Polylang / WPML',
+	events: 'The Events Calendar',
+	scheduler: 'Action Scheduler',
 };
 
 const RESOURCES = {
@@ -28,6 +32,10 @@ const RESOURCES = {
 	site:     __( 'Site', 'g2rd' ),
 	batch:    __( 'Lots d’opérations', 'g2rd' ),
 	jobs: __( 'Tâches en arrière-plan', 'g2rd' ),
+	fields: __( 'Champs personnalisés (ACF)', 'g2rd' ),
+	translations: __( 'Traductions', 'g2rd' ),
+	events: __( 'Événements', 'g2rd' ),
+	actions: __( 'Actions planifiées', 'g2rd' ),
 	products: __( 'Produits', 'g2rd' ),
 	orders:   __( 'Commandes', 'g2rd' ),
 	refunds:  __( 'Remboursements', 'g2rd' ),

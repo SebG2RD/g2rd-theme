@@ -30,11 +30,13 @@ g2rd_delete-woo-product editor delete_products woocommerce.products.delete legac
 g2rd_delete-woo-variation editor delete_products woocommerce.products.delete legacy
 g2rd_export-form-entries read_only manage_options fluentforms.entries.export explicit
 g2rd_flush-cache editor manage_options wordpress.options.write legacy
+g2rd_get-capabilities read_only edit_posts wordpress.site.read explicit
 g2rd_get-change read_only edit_posts wordpress.history.read explicit
 g2rd_get-community-course read_only manage_options fluentcommunity.courses.read explicit
 g2rd_get-community-post read_only manage_options fluentcommunity.publications.read explicit
 g2rd_get-crm-contact read_only manage_options fluentcrm.contacts.read explicit
 g2rd_get-cron-jobs read_only manage_options wordpress.site.read legacy
+g2rd_get-environment read_only manage_options wordpress.site.read explicit
 g2rd_get-fluentcart-report read_only manage_options fluentcart.reports.read explicit
 g2rd_get-fluentcart-tax-config read_only manage_options fluentcart.settings.read explicit
 g2rd_get-form read_only manage_options fluentforms.forms.read legacy
@@ -52,6 +54,7 @@ g2rd_get-post read_only read wordpress.posts.read legacy
 g2rd_get-post-meta read_only read wordpress.posts.read legacy
 g2rd_get-product read_only edit_posts fluentcart.products.read legacy
 g2rd_get-redirections read_only read wordpress.seo.read legacy
+g2rd_get-security-status read_only manage_options wordpress.site.read explicit
 g2rd_get-seo-data read_only read wordpress.seo.read legacy
 g2rd_get-seo-overview read_only read wordpress.seo.read legacy
 g2rd_get-site-health read_only manage_options wordpress.site.read legacy
@@ -87,6 +90,7 @@ g2rd_list-fluentcart-subscriptions read_only manage_options fluentcart.subscript
 g2rd_list-fluentcart-terms read_only manage_options fluentcart.products.read explicit
 g2rd_list-form-entries read_only manage_options fluentforms.entries.read legacy
 g2rd_list-forms read_only manage_options fluentforms.forms.read legacy
+g2rd_list-integrations read_only manage_options wordpress.site.read explicit
 g2rd_list-jobs read_only edit_posts wordpress.jobs.read explicit
 g2rd_list-media read_only read wordpress.media.read legacy
 g2rd_list-menus read_only read wordpress.menus.read legacy

@@ -45,5 +45,12 @@ namespace FluentCommunity\Framework\Http\Request {
 namespace {
 	function fluentCommunityApp( $module = null ) { return new \stdClass(); }
 
+	function get_field_objects( $post_id = false, $format_value = true ) { return []; }
+	function tribe_get_events( $args = [], $full = false ) { return []; }
+	class ActionScheduler_Store {
+		public static function instance() { return new self(); }
+		public function action_counts() { return []; }
+	}
+
 	function fluent_cart_add_log( $title, $content = '', $status = 'info', $otherInfo = [] ) {}
 }
