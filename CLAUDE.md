@@ -574,7 +574,7 @@ passerelle). Signatures des plugins pour PHPStan : `tools/phpstan-plugin-stubs.p
   du propriétaire du jeton.
 - **Pas de kses** sur les modèles et blocs (il retire `clamp()` et `color-mix()`) : `inspect()`
   refuse scripts, iframes, attributs `on*`, URL exécutables, PHP et HTML incomplet, attributs de
-  blocs compris. Toute évolution passe par le cas de `<svg><style>` (seconde analyse). Le rendu\n  retire commentaires et codes courts puis remplace `]]>` : analyser aussi ces variantes, refuser\n  CDATA et `<<` / `<[`.
+  blocs compris. Toute évolution passe par le cas de `<svg><style>` (seconde analyse). Le rendu\n  retire commentaires et codes courts puis remplace `]]>` : analyser aussi ces variantes, refuser\n  CDATA et `<<` / `<[`. Chaque morceau d'`innerContent` doit être complet seul : un délimiteur placé\n  dans une balise y injecte la sortie du bloc.
 - Blocs inconnus : signalés par `g2rd_validate-blocks`, pas refusés.
 - Styles globaux : fusion avec l'existant ; CSS libre refusé.
 - Révisions et corbeille : contenus publics seulement ; la corbeille restaure en brouillon.

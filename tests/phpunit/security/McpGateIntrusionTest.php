@@ -112,6 +112,14 @@ final class McpGateIntrusionTest extends TestCase {
 		$this->assertSame( 'allowed', $this->call( $this->token ), 'La lecture reste possible' );
 	}
 
+	/** Un lot de plus de 10 écritures passe, mais consomme toute la minute. */
+	public function test_a_large_batch_takes_the_whole_write_window(): void {
+		$batch = [ 'operations' => array_fill( 0, 20, [ 'tool' => 'g2rd_update-post', 'arguments' => [] ] ) ];
+
+		$this->assertSame( 'allowed', $this->call( $this->token, 'g2rd_batch', 'editor', $batch ) );
+		$this->assertSame( 'rate_limited', $this->call( $this->token, 'g2rd_update-post', 'editor' ) );
+	}
+
 	public function test_each_tool_has_a_quota_and_refusals_are_logged_once(): void {
 		for ( $i = 0; $i < McpRateLimiter::LIMITS['tool']; $i++ ) {
 			$this->assertSame( 'allowed', $this->call( $this->token ) );

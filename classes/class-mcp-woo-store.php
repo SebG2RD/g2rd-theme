@@ -166,7 +166,7 @@ class McpWooStore {
 	 */
 	public static function execute( string $name, array $args ): array {
 		// Droit relu à l'exécution : `wc_create_refund()` ne le contrôle pas.
-		$error = \current_user_can( 'manage_options' ) ? self::validate( $name, $args ) : 'Insufficient capability.';
+		$error = \current_user_can( self::tools()[ $name ]['wp_capability'] ?? 'manage_options' ) ? self::validate( $name, $args ) : 'Insufficient capability.';
 		if ( '' !== $error ) {
 			return [
 				'ok'    => false,

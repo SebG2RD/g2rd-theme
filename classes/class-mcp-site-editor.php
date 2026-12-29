@@ -207,6 +207,11 @@ class McpSiteEditor {
 		while ( [] !== $queue ) {
 			$block = \array_pop( $queue );
 			$queue = \array_merge( $queue, $block['innerBlocks'] ?? [] );
+			// Un délimiteur placé dans une balise y injecte la sortie du bloc : chaque morceau de
+			// HTML doit être complet à lui seul.
+			foreach ( \array_filter( (array) ( $block['innerContent'] ?? [] ), 'is_string' ) as $chunk ) {
+				$found = \array_merge( $found, self::forbidden_in( $chunk ) );
+			}
 			if ( null === $block['blockName'] ) {
 				continue;
 			}
