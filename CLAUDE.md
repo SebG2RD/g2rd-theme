@@ -813,6 +813,7 @@ env:
 - `Security.BadFunctions.FilesystemFunctions` — faux positif sur `file_exists`, `filemtime`, `glob`, `is_dir` avec chemins WordPress internes contrôlés
 - `Security.BadFunctions.CallbackFunctions` — faux positif sur `array_map('trim', ...)` avec fonctions PHP natives
 - `PHPCS_SecurityAudit.BadFunctions.PregReplace.PregReplaceWeird` / `PregReplaceDyn` — `phpcs:ignore` ciblés dans 3 fichiers (`class-block-styles.php`, `class-block-stylesheets.php`, `class-clickable-articles.php`) — CSS minification interne et pattern via `preg_quote()`, pas de modificateur `/e`
+- Mêmes exclusions ciblées dans `class-mcp-site-editor.php` (motifs constants), et `FunctionHandlingFunctions.WarnFunctionHandling` dans `class-mcp-integrations.php` (noms tirés d'une constante). Reproduire la CI avec PHPCS 3.13.6 : la 4.0.4 ne signalait rien.
 
 ### sbom.yml
 
