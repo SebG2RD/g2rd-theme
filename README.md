@@ -7,7 +7,7 @@
 
 | | |
 | --- | --- |
-| **Version actuelle** | **1.47.0** (voir aussi `style.css` et `package.json`) |
+| **Version actuelle** | **1.48.0** (voir aussi `style.css` et `package.json`) |
 | **Licence** | [EUPL-1.2](LICENSE) |
 | **WordPress minimum** | **6.6** |
 | **PHP minimum** | **8.0** |
@@ -126,6 +126,12 @@ g2rd-theme/
 ---
 
 ## Changelog
+
+### **1.48.0**
+
+- **MCP — Droits d'un token** : les droits et la portée d'un token actif se modifient sans changer sa clé (onglet « Tokens », « Modifier les droits »). Réservé à son propriétaire et journalisé ; un token « Standard » devient « Personnalisé ».
+- **MCP — Écriture et lecture** : cocher un droit d'écriture coche la lecture correspondante. Les tokens existants ne gagnent aucun droit.
+- **Traductions** : catalogue mis à jour.
 
 ### **1.47.0**
 

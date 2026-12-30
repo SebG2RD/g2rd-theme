@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-28T22:04:22+00:00\n"
-"Project-Id-Version: G2RD Theme 1.46.0\n"
+"POT-Creation-Date: 2026-12-30T09:08:19+00:00\n"
+"Project-Id-Version: G2RD Theme 1.47.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/theme\n"
 "X-Domain: g2rd\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -263,6 +263,7 @@ msgstr ""
 
 #: classes/ai/class-ai-module.php:177
 #: blocks/g2rd-options-page/build/index.js:2
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Annuler"
 msgstr ""
 
@@ -579,7 +580,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: classes/class-admin-console.php:167
-#: classes/class-theme-options.php:374
+#: classes/class-theme-options.php:429
 #: blocks/g2rd-advanced-list/index.js:1
 #: blocks/g2rd-breadcrumb/index.js:1
 #: blocks/g2rd-icon-box/index.js:1
@@ -593,7 +594,7 @@ msgstr ""
 #: classes/class-admin-console.php:170
 #: classes/class-admin-console.php:173
 #: classes/class-admin-console.php:290
-#: classes/class-theme-options.php:361
+#: classes/class-theme-options.php:416
 msgid "Console G2RD"
 msgstr ""
 
@@ -869,10 +870,12 @@ msgid "Date anniversaire"
 msgstr ""
 
 #: classes/class-custom-post-types-portfolio.php:432
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Oui"
 msgstr ""
 
 #: classes/class-custom-post-types-portfolio.php:432
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Non"
 msgstr ""
 
@@ -1221,40 +1224,48 @@ msgstr ""
 msgid "Clé introuvable."
 msgstr ""
 
-#: classes/class-mcp-admin-api.php:303
+#: classes/class-mcp-admin-api.php:352
 msgid "Impossible de créer le token. Vérifiez les paramètres."
 msgstr ""
 
-#: classes/class-mcp-admin-api.php:312
+#: classes/class-mcp-admin-api.php:361
 msgid "Token créé. Copiez-le maintenant — il ne sera plus affiché."
 msgstr ""
 
-#: classes/class-mcp-admin-api.php:331
+#: classes/class-mcp-admin-api.php:382
+msgid "Droits non modifiés : token introuvable ou inactif, ou liste de droits invalide."
+msgstr ""
+
+#: classes/class-mcp-admin-api.php:404
 msgid "Token introuvable ou déjà révoqué."
 msgstr ""
 
-#: classes/class-mcp-admin-api.php:358
+#: classes/class-mcp-admin-api.php:431
 msgid "Token introuvable, toujours actif, ou suppression non autorisée."
 msgstr ""
 
-#: classes/class-mcp-admin-api.php:429
-#: classes/class-mcp-admin-api.php:448
+#: classes/class-mcp-admin-api.php:535
+msgid "Opération sensible : confirmez-la par le lien reçu par e-mail, avec votre mot de passe."
+msgstr ""
+
+#: classes/class-mcp-admin-api.php:541
+#: classes/class-mcp-admin-api.php:560
 msgid "Entrée introuvable, expirée ou déjà résolue."
 msgstr ""
 
-#: classes/class-mcp-admin-api.php:463
+#: classes/class-mcp-admin-api.php:575
 #: blocks/g2rd-options-page/build/index.js:4
 msgid "La révocation a échoué."
 msgstr ""
 
 #. translators: %s: site name
-#: classes/class-mcp-confirmation-queue.php:1063
+#: classes/class-mcp-confirmation-queue.php:1466
 #, php-format
 msgid "[%s] MCP — Action requiert votre confirmation"
 msgstr ""
 
 #. translators: 1: user login 2: tool name 3: readable recap 4: verbatim payload 5: expiry datetime UTC 6: confirm URL 7: reject URL
-#: classes/class-mcp-confirmation-queue.php:1067
+#: classes/class-mcp-confirmation-queue.php:1470
 #, php-format
 msgid ""
 "Un agent MCP connecté en tant que %1$s demande à exécuter l'action suivante.\n"
@@ -1284,6 +1295,12 @@ msgid ""
 "❌ REFUSER : %7$s\n"
 "\n"
 "Si vous n'êtes pas à l'origine de cette demande, cliquez sur REFUSER immédiatement."
+msgstr ""
+
+#. translators: 1: order ID, 2: current status, 3: new status.
+#: classes/class-mcp-fluent-cart-store.php:139
+#, php-format
+msgid "Passer la commande FluentCart %1$d du statut « %2$s » au statut « %3$s ». FluentCart déclenche ses événements et ses e-mails ; une annulation est définitive."
 msgstr ""
 
 #: classes/class-mcp-fluent-cart-write.php:115
@@ -1318,6 +1335,25 @@ msgstr ""
 
 #: classes/class-mcp-fluent-cart-write.php:171
 msgid "La note n'a pas pu être ajoutée. Vérifiez que FluentCart est à jour."
+msgstr ""
+
+#. translators: 1: space slug, 2: post title, 3: post text.
+#: classes/class-mcp-fluent-community.php:137
+#, php-format
+msgid ""
+"Publier dans l'espace « %1$s » de la communauté, visible de ses membres. Ils peuvent en être avertis, y compris par e-mail.\n"
+"Titre : %2$s\n"
+"\n"
+"%3$s"
+msgstr ""
+
+#. translators: 1: post ID, 2: comment text.
+#: classes/class-mcp-fluent-community.php:146
+#, php-format
+msgid ""
+"Commenter la publication %1$d de la communauté. Des membres peuvent en être avertis, y compris par e-mail.\n"
+"\n"
+"%2$s"
 msgstr ""
 
 #. translators: 1: ID du formulaire, 2: titre.
@@ -1373,110 +1409,137 @@ msgstr ""
 msgid "Note ajoutée à l'entrée ID %d."
 msgstr ""
 
+#. translators: 1: contact ID, 2: note title, 3: note text.
+#: classes/class-mcp-fluent-suite.php:148
+#, php-format
+msgid ""
+"Ajouter une note interne au contact FluentCRM %1$d.\n"
+"Titre : %2$s\n"
+"\n"
+"%3$s"
+msgstr ""
+
+#. translators: 1: ticket ID, 2: note text.
+#: classes/class-mcp-fluent-suite.php:157
+#, php-format
+msgid ""
+"Ajouter une note interne au ticket FluentSupport %1$d (non envoyée au client).\n"
+"\n"
+"%2$s"
+msgstr ""
+
 #: classes/class-mcp-js-bridge.php:81
 msgid "MCP — Demandes en attente"
 msgstr ""
 
-#: classes/class-mcp-server.php:338
+#: classes/class-mcp-server.php:411
 msgid "Seul un administrateur peut valider une opération MCP."
 msgstr ""
 
-#: classes/class-mcp-server.php:339
+#: classes/class-mcp-server.php:412
 msgid "MCP — Accès refusé"
 msgstr ""
 
-#: classes/class-mcp-server.php:350
+#: classes/class-mcp-server.php:423
 msgid "Lien invalide ou malformé."
 msgstr ""
 
-#: classes/class-mcp-server.php:351
-#: classes/class-mcp-server.php:366
-#: classes/class-mcp-server.php:420
+#: classes/class-mcp-server.php:424
+#: classes/class-mcp-server.php:439
+#: classes/class-mcp-server.php:498
 msgid "MCP — Erreur"
 msgstr ""
 
-#: classes/class-mcp-server.php:365
+#: classes/class-mcp-server.php:438
 msgid "Session expirée. Rouvrez le lien reçu par e-mail."
 msgstr ""
 
-#: classes/class-mcp-server.php:377
+#: classes/class-mcp-server.php:455
 msgid "MCP — Confirmation"
 msgstr ""
 
-#: classes/class-mcp-server.php:383
-#: classes/class-mcp-server.php:419
+#: classes/class-mcp-server.php:461
+#: classes/class-mcp-server.php:497
 msgid "Lien invalide, expiré ou déjà utilisé. Aucune modification effectuée."
 msgstr ""
 
-#: classes/class-mcp-server.php:384
+#: classes/class-mcp-server.php:462
 msgid "MCP — Erreur de confirmation"
 msgstr ""
 
-#: classes/class-mcp-server.php:393
+#: classes/class-mcp-server.php:471
 msgid "Opération MCP refusée. Aucune modification effectuée."
 msgstr ""
 
-#: classes/class-mcp-server.php:394
+#: classes/class-mcp-server.php:472
 msgid "MCP — Refus"
 msgstr ""
 
-#: classes/class-mcp-server.php:400
+#: classes/class-mcp-server.php:478
 msgid "Lien invalide, expiré ou déjà utilisé."
 msgstr ""
 
-#: classes/class-mcp-server.php:401
+#: classes/class-mcp-server.php:479
 msgid "MCP — Erreur de refus"
 msgstr ""
 
-#: classes/class-mcp-server.php:426
+#: classes/class-mcp-server.php:504
 msgid "Confirmer et exécuter"
 msgstr ""
 
-#: classes/class-mcp-server.php:427
+#: classes/class-mcp-server.php:505
 msgid "Refuser l’opération"
 msgstr ""
 
-#: classes/class-mcp-server.php:429
+#: classes/class-mcp-server.php:510
+msgid "Mot de passe incorrect. Rien n’a été exécuté."
+msgstr ""
+
+#: classes/class-mcp-server.php:512
+msgid "Opération sensible : saisissez votre mot de passe WordPress."
+msgstr ""
+
+#: classes/class-mcp-server.php:516
 msgid "Opération demandée par un agent MCP :"
 msgstr ""
 
-#: classes/class-mcp-server.php:430
+#: classes/class-mcp-server.php:517
 msgid "Le détail de ce qui sera écrit figure dans l’e-mail de confirmation."
 msgstr ""
 
-#: classes/class-mcp-server.php:440
+#: classes/class-mcp-server.php:528
 msgid "MCP — Validation requise"
 msgstr ""
 
-#: classes/class-mcp-server.php:457
+#: classes/class-mcp-server.php:545
 msgid "Opération MCP confirmée et exécutée avec succès."
 msgstr ""
 
-#: classes/class-mcp-server.php:472
+#: classes/class-mcp-server.php:560
 msgid "Lot MCP exécuté."
 msgstr ""
 
-#: classes/class-mcp-server.php:478
+#: classes/class-mcp-server.php:566
 msgid "Échec de la création de l'article."
 msgstr ""
 
-#: classes/class-mcp-server.php:491
+#: classes/class-mcp-server.php:579
 msgid "Éditer"
 msgstr ""
 
-#: classes/class-mcp-server.php:494
+#: classes/class-mcp-server.php:582
 msgid "Voir"
 msgstr ""
 
-#: classes/class-mcp-server.php:497
+#: classes/class-mcp-server.php:585
 msgid "Article créé avec succès."
 msgstr ""
 
-#: classes/class-mcp-server.php:498
+#: classes/class-mcp-server.php:586
 msgid "ID de l'article :"
 msgstr ""
 
-#: classes/class-mcp-server.php:499
+#: classes/class-mcp-server.php:587
 msgid "Média :"
 msgstr ""
 
@@ -1490,6 +1553,18 @@ msgstr ""
 #: classes/class-mcp-woo-order-write.php:165
 #, php-format
 msgid "Note privée n° %1$d ajoutée à la commande n° %2$s."
+msgstr ""
+
+#. translators: 1: amount, 2: order ID, 3: amount already refunded, 4: reason.
+#: classes/class-mcp-woo-store.php:135
+#, php-format
+msgid "Enregistrer un remboursement de %1$s sur la commande %2$d (déjà remboursé : %3$s). Aucun argent n’est envoyé : le remboursement se fait chez le prestataire de paiement. Le client reçoit un e-mail ; un remboursement total passe la commande à « remboursée ». Motif : « %4$s »"
+msgstr ""
+
+#. translators: 1: order ID, 2: current status, 3: new status.
+#: classes/class-mcp-woo-store.php:145
+#, php-format
+msgid "Passer la commande %1$d du statut « %2$s » au statut « %3$s ». WooCommerce envoie ses e-mails, ajuste le stock, peut encaisser le paiement ; « processing » et « completed » marquent la commande payée et ouvrent les téléchargements."
 msgstr ""
 
 #: classes/class-onboarding.php:58
@@ -1831,11 +1906,11 @@ msgstr ""
 msgid "Aucune version disponible au téléchargement pour le moment."
 msgstr ""
 
-#: classes/class-theme-options.php:362
+#: classes/class-theme-options.php:417
 msgid "G2RD"
 msgstr ""
 
-#: classes/class-theme-options.php:373
+#: classes/class-theme-options.php:428
 msgid "Console G2RD — Thème"
 msgstr ""
 
@@ -3192,6 +3267,7 @@ msgid "Clé"
 msgstr ""
 
 #: blocks/g2rd-block-api/build/index.js:1
+#: blocks/g2rd-options-page/build/index.js:16
 #: blocks/g2rd-progress-bar/index.js:1
 msgid "Valeur"
 msgstr ""
@@ -3769,6 +3845,7 @@ msgid "Mode de lien"
 msgstr ""
 
 #: blocks/g2rd-card/build/index.js:2
+#: blocks/g2rd-options-page/build/index.js:15
 #: blocks/g2rd-toggle-content/index.js:1
 msgid "Désactivé"
 msgstr ""
@@ -4576,6 +4653,7 @@ msgstr ""
 
 #: blocks/g2rd-countdown/build/index.js:1
 #: blocks/g2rd-options-page/build/index.js:1
+#: blocks/g2rd-options-page/build/index.js:15
 msgid "Normal"
 msgstr ""
 
@@ -5352,6 +5430,7 @@ msgid "Titre A → Z"
 msgstr ""
 
 #: blocks/g2rd-filterable-grid/build/index.js:1
+#: blocks/g2rd-options-page/build/index.js:10
 msgid "Commentaires"
 msgstr ""
 
@@ -5978,6 +6057,7 @@ msgid "Masqué"
 msgstr ""
 
 #: blocks/g2rd-info/build/index.js:1
+#: blocks/g2rd-options-page/build/index.js:15
 msgid "Verrou"
 msgstr ""
 
@@ -6342,6 +6422,7 @@ msgid "Réactiver les accès"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:1
+#: blocks/g2rd-options-page/build/index.js:15
 msgid "Les tokens non révoqués retrouvent leurs droits."
 msgstr ""
 
@@ -6350,6 +6431,7 @@ msgid "Les écritures déjà rejetées ne sont pas rejouées."
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:1
+#: blocks/g2rd-options-page/build/index.js:15
 msgid "Écritures gelées"
 msgstr ""
 
@@ -6378,6 +6460,7 @@ msgid "L'API Abilities de WordPress est aussi concernée, même pour un utilisat
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:1
+#: blocks/g2rd-options-page/build/index.js:15
 msgid "Tout bloqué"
 msgstr ""
 
@@ -6394,6 +6477,7 @@ msgid "Tout bloquer"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:1
+#: blocks/g2rd-options-page/build/index.js:15
 msgid "Toutes les requêtes des agents sont refusées."
 msgstr ""
 
@@ -6417,6 +6501,7 @@ msgid "Verrou : %s."
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:4
+#: blocks/g2rd-options-page/build/index.js:15
 msgid "Le verrou n'a pas changé."
 msgstr ""
 
@@ -6465,6 +6550,8 @@ msgid "Pour un départ ou un poste compromis. Les autres utilisateurs ne sont pa
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:4
+#: blocks/g2rd-options-page/build/index.js:13
+#: blocks/g2rd-options-page/build/index.js:16
 msgid "Utilisateur"
 msgstr ""
 
@@ -6513,6 +6600,7 @@ msgid "Pour une fuite ou un doute sérieux. Tous les agents perdent l'accès imm
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Révoquer tous les tokens du site ?"
 msgstr ""
 
@@ -6521,18 +6609,22 @@ msgid "Les tokens de tous les utilisateurs perdent l'accès immédiatement."
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Chaque agent devra être reconfiguré avec un nouveau token."
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "Tout révoquer"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "RÉVOQUER"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
+#: blocks/g2rd-options-page/build/index.js:15
 msgid "Tous les tokens du site sont révoqués."
 msgstr ""
 
@@ -6561,11 +6653,47 @@ msgid "Menus"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
+msgid "Éditeur de site"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Révisions et corbeille"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
 msgid "Extensions"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
 msgid "Réglages"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Rôles"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Événements planifiés (WP-Cron)"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Diagnostics"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Système et sécurité"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Toutes les taxonomies"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Création et éléments de menus"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Conception de formulaires"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
@@ -6577,11 +6705,99 @@ msgid "Lots d’opérations"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
+msgid "Tâches en arrière-plan"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Champs personnalisés (ACF)"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Traductions"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Événements"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Actions planifiées"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
 msgid "Commandes"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
+msgid "Remboursements"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Coupons"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Taxes et livraison"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Ventes"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Abonnements"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Notifications e-mail"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Statistiques"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
 msgid "Formulaires"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Espaces"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Publications"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Membres"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Cours"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Contacts"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Listes et campagnes"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Notes internes"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Tickets"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "Réservations"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "État des envois"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
@@ -6602,6 +6818,14 @@ msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
 msgid "supprimer"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "changer le statut"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:10
+msgid "exporter en clair"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:10
@@ -6631,65 +6855,514 @@ msgid "%d droit(s)"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:13
+msgid "« lire » a été coché avec ce droit."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Sans « lire », les droits d’écriture de la même ligne sont aussi décochés."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
 msgid "La portée « Lecture seule » grise les droits d’écriture. Les réglages du thème, les droits WordPress du compte, la confirmation par e-mail et le verrou s’appliquent toujours en plus."
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:13
-msgid "Actif"
+msgid "La clé ne change pas."
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:13
-msgid "Expiré"
+msgid "Le client MCP déjà configuré garde son accès, avec les nouveaux droits dès l’enregistrement."
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:13
-msgid "Révoqué"
+msgid "Portée"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:13
-msgid "Refusé : autre site"
+msgid "Lecture seule"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:13
-msgid "Refusé : autre environnement"
+msgid "Éditeur"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:13
-msgid "Refusé : périmé"
-msgstr ""
-
-#: blocks/g2rd-options-page/build/index.js:13
-msgid "Token révoqué."
-msgstr ""
-
-#: blocks/g2rd-options-page/build/index.js:13
-msgid "Erreur lors de la révocation."
-msgstr ""
-
-#: blocks/g2rd-options-page/build/index.js:13
-msgid "Révoquer ce token ?"
+msgid "Token « Standard » : l’enregistrement le rend « Personnalisé », sans retour possible. Ses droits « articles » se limitent alors aux contenus publics."
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:13
 #, js-format
-msgid "« %s » perd l'accès immédiatement."
+msgid "%1$d droit(s) — %2$d ajout(s), %3$d retrait(s)"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:13
-msgid "Révoquer"
-msgstr ""
-
-#: blocks/g2rd-options-page/build/index.js:13
+#: blocks/g2rd-options-page/build/index.js:16
 msgid "Cochez au moins un droit"
 msgstr ""
 
 #: blocks/g2rd-options-page/build/index.js:13
+msgid "Ajouter des droits à ce token ?"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "+ Portée Éditeur"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Toute personne qui détient la clé obtient ces droits."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Ajouter les droits"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Enregistrer les droits"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Vue d'ensemble"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Intégrité et anomalies"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Tâches et historique"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Intégrations et quotas"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Adresse IP"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Token"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Outil"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Écritures"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Erreur lors du chargement."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Tout refuser et révoquer ?"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Toutes les requêtes des agents sont refusées jusqu'au retour à la normale."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Les tokens de tous les utilisateurs sont révoqués, définitivement."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "Bloquer et révoquer"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "le verrou n'a pas changé"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:13
+msgid "la révocation a échoué"
+msgstr ""
+
+#. translators: %s: list of failed steps.
+#: blocks/g2rd-options-page/build/index.js:15
+#, js-format
+msgid "Attention : %s."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Accès bloqué et tous les tokens révoqués."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Serveur MCP"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Actif"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Environnement"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Tokens actifs"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Refus (24 h)"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Confirmations en attente"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "État du MCP"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Activation et diagnostic"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "MCP activé"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Réactiver le MCP ?"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Désactiver le MCP ?"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "L'API Abilities de WordPress est aussi concernée."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Réactiver"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Désactiver"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Contrôle"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Résultat"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "HTTPS exigé"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Verrou imposé par wp-config.php"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Journal intègre"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Pas encore vérifié"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Le diagnostic a échoué."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Lancer le diagnostic"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Coupure complète"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Pour une fuite ou un doute sérieux."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Tout refuser et révoquer…"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Révoquer tous les tokens…"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Critique"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Élevée"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+#: blocks/g2rd-sliding-panel/index.js:1
+msgid "Moyenne"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Refus répétés depuis une adresse"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Taux de refus élevé d'un token"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Pic de requêtes"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Intégrité du journal"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Détection seulement : du code disposant des clés du site peut tout réécrire."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:15
+msgid "Chaîne intacte"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+#, js-format
+msgid "Chaîne rompue à l'entrée %s : purge suspendue"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Vérifier à nouveau"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Repartir de la dernière entrée ?"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "À faire seulement après avoir examiné la rupture."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "La décision est inscrite au journal et la purge reprend."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "J'ai examiné, repartir"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "La référence n'a pas changé."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "J'ai examiné, repartir de la dernière entrée"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Anomalies"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Calculées sur le journal, rafraîchies toutes les 5 minutes."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Aucune anomalie détectée."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Gravité"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Signal"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Détail"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Créé"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Tâches"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Consultation seule, tous tokens confondus. Les 20 dernières."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Aucune tâche."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Avancement"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Échecs"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "État"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Opérations"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Les 20 dernières demandes d'écriture. La validation se fait dans l'onglet File."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Aucune opération."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Risque"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Historique (30 jours)"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Les valeurs avant et après restent chiffrées et ne sont pas affichées."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Aucun changement enregistré."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Cible"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Restauré"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Réglage du site"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Activée"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Intégrations"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Les interrupteurs se règlent dans l'onglet des modules."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Aucune extension reconnue."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Extension"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Détectée"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Lecture"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Écriture"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Quotas par minute"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Lecture seule : les valeurs se changent par le filtre g2rd_mcp_rate_limits."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Limite"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Expiré"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Révoqué"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Refusé : autre site"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Refusé : autre environnement"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Refusé : périmé"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Droits enregistrés. La clé est inchangée."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Droits non modifiés."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Token révoqué."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Erreur lors de la révocation."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Révoquer ce token ?"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+#, js-format
+msgid "« %s » perd l'accès immédiatement."
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Révoquer"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
 #, js-format
 msgid "%d droit(s) choisi(s)"
 msgstr ""
 
-#: blocks/g2rd-options-page/build/index.js:13
+#: blocks/g2rd-options-page/build/index.js:16
 msgid "Créer le token"
+msgstr ""
+
+#: blocks/g2rd-options-page/build/index.js:16
+msgid "Modifier les droits"
 msgstr ""
 
 #: blocks/g2rd-pin-scroll/build/index.js:1
@@ -7496,10 +8169,6 @@ msgstr ""
 
 #: blocks/g2rd-sliding-panel/index.js:1
 msgid "Étroite"
-msgstr ""
-
-#: blocks/g2rd-sliding-panel/index.js:1
-msgid "Moyenne"
 msgstr ""
 
 #: blocks/g2rd-sliding-panel/index.js:1
